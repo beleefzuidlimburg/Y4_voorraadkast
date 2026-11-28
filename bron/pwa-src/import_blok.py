@@ -53,7 +53,6 @@ function bonFlow(){
 rep('''    const bonWinkel = herkenWinkel(winkel) || (winkel ? String(winkel).trim().slice(0,24) : "");''',
     '''    const winkelKaal = String(winkel || "").replace(/\\s*\\(bon \\d+ van \\d+\\)$/, "");
     const bonWinkel = herkenWinkel(winkelKaal) || (winkelKaal ? winkelKaal.trim().slice(0,24) : "");''')
-rep('''<strong>Kassabon scannen</strong><span>${ai ? "Claude leest de bon en zet alles klaar om toe te voegen." : "Werkt als je de app via Claude opent."}</span>''',
-    '''<strong>Bonnen importeren</strong><span>Plak de code uit de Bonnenlezer. Alles staat dan klaar om toe te voegen.</span>''')
-rep('''<span>Maak een foto van de streepjescode. Bekende producten gaan er meteen bij.</span>''',
-    '''<span>Richt de camera op de streepjescode. Bekende producten gaan er meteen bij.</span>''')
+rep('''<strong>Kassabon</strong><span>${ai ? "Claude leest de bon" : "Werkt via Claude"}</span>''',
+    '''<strong>Kassabonnen</strong><span>Code uit de Bonnenlezer</span>''')
+

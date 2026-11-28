@@ -1,5 +1,13 @@
 [
   {
+    "versie": "3.0",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Toevoegen is duidelijker: vier grote knoppen (Scannen, Zonder barcode, Kassabonnen, Recept) en apart 'Iets is op'",
+      "Ligt iets ergens anders of koop je het in een andere winkel? Kies 'Anders…' of 'Andere winkel' en typ de naam. Die komt dan ook in je lijst bij Instellingen"
+    ]
+  },
+  {
     "versie": "2.9",
     "datum": "28 nov 2026",
     "nieuw": [

@@ -283,6 +283,23 @@ body:not([data-tab="gezin"]) #view > :first-child:not(.toolbar){margin-right:48p
 body:not([data-tab="gezin"]) .toolbar > .zoekrij{margin-right:48px}
 body:not([data-tab="gezin"]) #banner .banner{margin-right:48px}
 .wrap{padding-top:calc(10px + env(safe-area-inset-top,0px))!important}
+/* Toevoegen: grote heldere keuzes */
+.tkop{font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
+.keuzes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+@media (min-width:640px){.keuzes{grid-template-columns:repeat(4,1fr)}}
+.keuze{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--fg);font:inherit;min-height:132px;justify-content:center}
+.keuze .ic{width:52px;height:52px;border-radius:16px;background:#FFE27A;color:#3A2C00;display:flex;align-items:center;justify-content:center}
+.keuze .ic svg{width:28px;height:28px}
+.keuze strong{font-size:1.02rem}
+.keuze span:not(.ic){font-size:.8rem;color:var(--muted);line-height:1.25}
+.keuze:active{transform:scale(.98)}
+.keuze.breed{width:100%;flex-direction:row;text-align:left;min-height:0;display:grid;grid-template-columns:52px 1fr;column-gap:12px;row-gap:2px;align-items:center}
+.keuze.breed .ic{grid-row:span 2}
+.keuze.op .ic{background:var(--nee-soft,#FBE3E0);color:var(--nee)}
+@media (prefers-color-scheme: dark){.keuze .ic{background:#4A3D0A;color:#FFE27A}}
+.intypen{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--surface)}
+.intypen summary{cursor:pointer;font-weight:600;font-size:.9rem;color:var(--muted)}
+.intypen form{margin-top:10px}
 /* compact: zoveel mogelijk producten in beeld */
 header.top{align-items:center;padding-block:6px 8px;gap:8px}
 header.top .logo{width:34px;height:34px;border-radius:9px}
@@ -758,18 +775,20 @@ function fmtDate(d){ try{ const [y,m,dd] = d.split("-"); return `${+dd}-${+m}`; 
 
 function viewToevoegen(){
   const ai = S.sample && S.imagesOk;
-  return `<div class="actions">
-    <button class="action" data-act="barcode"><span class="ic">${I.barcode}</span><strong>Barcode scannen</strong><span>Maak een foto van de streepjescode. Bekende producten gaan er meteen bij.</span></button>
-    <button class="action" data-act="opscan"><span class="ic">${I.barcode}</span><strong>Iets is op</strong><span>Scan de lege verpakking. Er gaat er één af, en is het op, dan komt het op de boodschappenlijst.</span></button>
-    <button class="action" data-act="bon"><span class="ic">${I.bon}</span><strong>Kassabon scannen</strong><span>${ai ? "Claude leest de bon en zet alles klaar om toe te voegen." : "Werkt als je de app via Claude opent."}</span></button>
-    <button class="action" data-act="los"><span class="ic">${I.appel}</span><strong>Zonder barcode</strong><span>Bananen, los fruit, groente of iets van de markt.</span></button>
+  const boek = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21a2 2 0 0 1 2-2h13v2H6"/><path d="M9 7h6M9 11h4"/></svg>';
+  const leeg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10l-1 4H8z"/><path d="M8 7v12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V7"/><path d="M10 12l4 4M14 12l-4 4"/></svg>';
+  return `<h3 class="tkop">Iets erbij</h3>
+  <div class="keuzes">
+    <button class="keuze" data-act="barcode"><span class="ic">${I.barcode}</span><strong>Scannen</strong><span>Streepjescode van een product</span></button>
+    <button class="keuze" data-act="los"><span class="ic">${I.appel}</span><strong>Zonder barcode</strong><span>Fruit, groente, van de markt</span></button>
+    <button class="keuze" data-act="bon"><span class="ic">${I.bon}</span><strong>Kassabon</strong><span>${ai ? "Claude leest de bon" : "Werkt via Claude"}</span></button>
+    <button class="keuze" data-act="rnieuw"><span class="ic">${boek}</span><strong>Recept</strong><span>Van een site, foto of zelf</span></button>
   </div>
-  <div style="height:16px"></div>
-  <div class="panel">
-    <h2>Barcode intypen</h2>
-    <p class="small">Lukt de foto niet? Typ de cijfers onder de streepjes over.</p>
+  <h3 class="tkop">Iets op</h3>
+  <button class="keuze breed op" data-act="opscan"><span class="ic">${leeg}</span><strong>Iets is op</strong><span>Scan de lege verpakking. Is het op, dan komt het op de boodschappenlijst.</span></button>
+  <details class="intypen"><summary>Lukt scannen niet? Barcode intypen</summary>
     <form class="row" id="eanForm"><input type="text" id="eanIn" inputmode="numeric" pattern="[0-9]*" placeholder="bijv. 8710400000000" aria-label="Barcode cijfers" style="flex:1 1 200px"><button class="btn primary" type="submit">Zoeken</button></form>
-  </div>`;
+  </details>`;
 }
 
 // Winkel herkennen aan de naam op de bon of aan het (huis)merk
@@ -792,6 +811,20 @@ function herkenWinkel(tekst){
   const t = norm(tekst); if (!t) return "";
   for (const [w, re] of WINKEL_HERKEN) if (re.test(t)) return w;
   const eigen = winkels().find(w => t.startsWith(norm(w))); return eigen || "";
+}
+function plekErbij(w){
+  if (!w || PLEKKEN.some(x => norm(x) === norm(w))) return;
+  const lijst = PLEKKEN.filter(x => x !== "Overig"); lijst.push(w);
+  S.settings.plekken = [...lijst, "Overig"]; store.saveSettings();
+}
+// Kleine invoer voor "Anders…": naam kiezen of typen
+function andersSheet(titel, lijst, klaar){
+  const sh = openSheet(sheetHead(titel) + `<div class="body">
+    ${lijst.length ? `<div class="quick">${lijst.map(x => `<button class="chip" data-kiesnaam="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}
+    <form class="row" id="andersForm" style="gap:8px"><input type="text" id="andersIn" maxlength="30" placeholder="Of typ een nieuwe naam" style="flex:1 1 160px"><button class="btn primary" type="submit">Kiezen</button></form></div>`);
+  sh.addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; if (b.hasAttribute("data-close")) return closeSheet(); if (b.dataset.kiesnaam){ closeSheet(); klaar(b.dataset.kiesnaam); } });
+  $("#andersForm", sh).addEventListener("submit", ev => { ev.preventDefault(); ev.stopPropagation(); const v = ($("#andersIn", sh).value || "").trim().slice(0, 30); if (!v) return; closeSheet(); klaar(v); });
+  setTimeout(() => $("#andersIn", sh)?.focus(), 50);
 }
 async function winkelErbij(w){
   if (!w || winkels().some(x => norm(x) === norm(w))) return;
@@ -826,7 +859,7 @@ function shopRow(it){
   return `<div class="shop ${it.inMandje?"done":""}">
     <button class="check" data-mand="${esc(it.id)}" aria-label="${it.inMandje?"Niet in mandje":"In mandje"}">${it.inMandje?I.check:""}</button>
     <div class="body"><div class="naamrij"><div class="naam">${fotoHtml(it, true)}${esc(it.naam)}${it.lijstAantal>1?` <span class="small">× ${it.lijstAantal}</span>`:""}</div>${it.nieuw ? "" : allergieStippen(it)}</div>${it.lijstNotitie || it.merk ? `<div class="small">${esc([it.lijstNotitie, it.merk].filter(Boolean).join(" · "))}</div>` : ""}
-    <div class="row" style="margin-top:4px;gap:8px"><button class="winkel" data-winkel="${esc(it.id)}" aria-label="Winkel kiezen">${esc(winkelsVan(it).join(" / ") || "Winkel?")}</button><label class="plekkies"><span class="small">Komt in:</span><select data-lplek="${esc(it.id)}" aria-label="Plek in huis">${(PLEKKEN.includes(it.plek) ? PLEKKEN : [it.plek || "Overig", ...PLEKKEN]).map(p => `<option ${it.plek === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></label>${(() => { const l = winkelLink(it); return l ? `<a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.tekst)}</a>` : ""; })()}</div></div>
+    <div class="row" style="margin-top:4px;gap:8px"><button class="winkel" data-winkel="${esc(it.id)}" aria-label="Winkel kiezen">${esc(winkelsVan(it).join(" / ") || "Winkel?")}</button><label class="plekkies"><span class="small">Komt in:</span><select data-lplek="${esc(it.id)}" aria-label="Plek in huis">${(PLEKKEN.includes(it.plek) ? PLEKKEN : [it.plek || "Overig", ...PLEKKEN]).map(p => `<option ${it.plek === p ? "selected" : ""}>${esc(p)}</option>`).join("")}<option value="__anders">Anders…</option></select></label>${(() => { const l = winkelLink(it); return l ? `<a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.tekst)}</a>` : ""; })()}</div></div>
     <button class="iconbtn" data-open="${esc(it.id)}" aria-label="Details">›</button>
   </div>`;
 }
@@ -1603,12 +1636,13 @@ function editSheet(item, opts={}){
       <label class="f"><span>Inhoud per verpakking (bijv. 1 kg, 500 ml, 6 stuks)</span><input type="text" id="e-inhoud" autocomplete="off" value="${esc(inhoudTekst(it))}" placeholder="bijv. 700 g"></label>
       <label class="f"><span>Over in de open verpakking (mag leeg)</span><input type="text" id="e-open" autocomplete="off" value="${esc(it.open != null && it.inhoud ? fmtHoeveel(it.open, it.inhoud.e) : "")}" placeholder="bijv. 300 g"></label>
       <label class="f"><span>Op de lijst zetten als er nog … over zijn</span><input type="number" id="e-min" min="0" step="1" inputmode="numeric" value="${esc(it.min||0)}"></label>
-      <label class="f"><span>Plek</span><select id="e-plek">${(PLEKKEN.includes(it.plek)?PLEKKEN:[it.plek,...PLEKKEN]).map(p=>`<option ${it.plek===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
+      <label class="f"><span>Plek</span><select id="e-plek">${(PLEKKEN.includes(it.plek)?PLEKKEN:[it.plek,...PLEKKEN]).map(p=>`<option ${it.plek===p?"selected":""}>${esc(p)}</option>`).join("")}<option value="__anders">Anders… (zelf typen)</option></select><input type="text" id="e-plekNieuw" maxlength="30" placeholder="bijv. Schuur" hidden style="margin-top:6px"></label>
       <label class="f"><span>Soort</span><select id="e-cat">${CATS.map(p=>`<option ${it.cat===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
     </div>
     <label class="f"><span>Houdbaar tot (mag leeg)</span><input type="date" id="e-tht" value="${esc(it.tht||"")}"></label>
     <div class="fotorij"><div id="e-fotovak">${it.foto ? `<img class="thumb groot" src="${esc(it.foto)}" alt="">` : `<span class="thumb groot leeg">${I.cam}</span>`}</div><div class="row" style="gap:8px"><button class="btn small ghost" type="button" id="e-foto">${I.cam}${it.foto ? "Andere foto" : "Foto van product"}</button>${it.foto ? `<button class="btn small ghost" type="button" id="e-fotoweg">Foto weg</button>` : ""}</div></div>
-    <div class="f"><span>Te koop bij (kies er één of meer)</span><div class="quick" id="e-winkels">${[...new Set([...winkels(), ...winkelsVan(it)])].map(w => `<button type="button" class="chip" data-ewinkel="${esc(w)}" aria-pressed="${winkelsVan(it).includes(w)}">${esc(w)}</button>`).join("")}</div></div>
+    <div class="f"><span>Te koop bij (kies er één of meer)</span><div class="quick" id="e-winkels">${[...new Set([...winkels(), ...winkelsVan(it)])].map(w => `<button type="button" class="chip" data-ewinkel="${esc(w)}" aria-pressed="${winkelsVan(it).includes(w)}">${esc(w)}</button>`).join("")}<button type="button" class="chip" id="e-winkelAnders">${I.plus}Andere winkel</button></div>
+      <div class="row" id="e-winkelRij" hidden style="gap:8px;margin-top:6px"><input type="text" id="e-winkelNieuw" maxlength="24" placeholder="bijv. Slager of Markt" style="flex:1 1 140px"><button type="button" class="btn small ghost" id="e-winkelErbij">Erbij</button></div></div>
     <label class="f"><span>Link naar dit product in de webwinkel (mag leeg, bijv. van ah.nl)</span><input type="text" id="e-link" inputmode="url" autocomplete="off" value="${esc(it.link||"")}" placeholder="https://www.ah.nl/producten/…"></label>
     <hr class="sep">
     <h2>Allergenen</h2>
@@ -1657,6 +1691,15 @@ function editSheet(item, opts={}){
         catch{ toast("Deze foto kon niet geopend worden."); }
       }); return;
     }
+    if (b.id === "e-winkelAnders"){ $("#e-winkelRij", sh).hidden = false; $("#e-winkelNieuw", sh).focus(); return; }
+    if (b.id === "e-winkelErbij"){
+      const w = ($("#e-winkelNieuw", sh).value || "").trim().slice(0, 24); if (!w) return;
+      let chip = [...sh.querySelectorAll("[data-ewinkel]")].find(x => norm(x.dataset.ewinkel) === norm(w));
+      if (!chip){ chip = document.createElement("button"); chip.type = "button"; chip.className = "chip"; chip.dataset.ewinkel = w; chip.textContent = w; $("#e-winkelAnders", sh).before(chip); }
+      chip.setAttribute("aria-pressed", "true"); sh.dataset.vuil = "1";
+      $("#e-winkelNieuw", sh).value = ""; $("#e-winkelRij", sh).hidden = true;
+      await winkelErbij(w); toast(w + " staat nu ook bij je winkels"); return;
+    }
     if (b.dataset.ewinkel !== undefined){ b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); return; }
     if (b.id === "e-save" && $("#e-zelfde", sh) && $("#e-zelfde", sh).value){
       const ex = clone(S.items.get($("#e-zelfde", sh).value)); if (!ex) return;
@@ -1696,6 +1739,11 @@ function readForm(it, sh){
   it.min = Math.max(0, Math.min(99, parseInt((($("#e-min", sh) || {}).value), 10) || 0));
   it.plek = $("#e-plek", sh).value; it.cat = $("#e-cat", sh).value;
   it.tht = $("#e-tht", sh).value || "";
+  const pk = $("#e-plek", sh);
+  if (pk && pk.value === "__anders"){
+    const nw = (($("#e-plekNieuw", sh) || {}).value || "").trim().slice(0, 30);
+    if (nw){ it.plek = nw; plekErbij(nw); } else it.plek = it.plek && it.plek !== "__anders" ? it.plek : "Overig";
+  }
   if ($("#e-winkels", sh)){ const ws = [...sh.querySelectorAll("[data-ewinkel][aria-pressed=true]")].map(x => x.dataset.ewinkel); it.winkel = ws[0] || ""; it.winkels = ws.slice(1); }
   const link = (($("#e-link", sh) || {}).value || "").trim(); it.link = /^https:\/\/\S+$/.test(link) ? link.slice(0, 500) : "";
 }
@@ -2173,6 +2221,11 @@ document.addEventListener("toggle", ev => {
 }, true);
 document.addEventListener("change", ev => {
   if (ev.target.id === "fPersoon"){ S.filterPersoon = ev.target.value; render(); }
+  if (ev.target.id === "e-plek"){ const n = $("#e-plekNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
+  if (ev.target.dataset && ev.target.dataset.lplek && ev.target.value === "__anders"){
+    const id = ev.target.dataset.lplek; render();
+    return andersSheet("Waar komt het?", PLEKKEN, async naam => { const it = clone(S.items.get(id)); if (!it) return; plekErbij(naam); it.plek = naam; await store.saveItem(it); toast(`${it.naam} komt in ${naam}`); });
+  }
   if (ev.target.dataset && ev.target.dataset.lplek){ const it = clone(S.items.get(ev.target.dataset.lplek)); if (!it) return; it.plek = ev.target.value; store.saveItem(it); toast(`${it.naam} komt in ${it.plek}`); }
 });
 document.addEventListener("submit", ev => {
