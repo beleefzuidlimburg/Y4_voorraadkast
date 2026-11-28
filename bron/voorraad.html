@@ -42,17 +42,21 @@ details.group > summary{list-style:none;cursor:pointer}
 details.group > summary::-webkit-details-marker{display:none}
 details.group > summary h3::before{content:"▸";display:inline-block;margin-right:6px;transition:transform .15s}
 details.group[open] > summary h3::before{transform:rotate(90deg)}
-.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.tegel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:10px;display:grid;gap:8px}
-.tegel.leeg{opacity:.6}
-.tegel .tmain{background:none;border:0;padding:0;text-align:left;display:grid;gap:6px;color:inherit;font:inherit}
-.tfoto{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--surface-2)}
-.tfoto.leeg{display:flex;align-items:center;justify-content:center;font:700 2rem var(--f-display);color:var(--muted)}
-.tnaam{font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.tstap{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;background:var(--surface-2);border-radius:12px}
-.tstap button{height:44px;border:0;background:none;font-size:1.3rem;font-weight:700;color:var(--fg)}
-.tstap output{text-align:center;font-weight:700}
-.tal .tag{font-size:.72rem}
+.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.tegel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;display:grid;grid-template-rows:auto 34px;gap:6px;min-width:0;contain:layout}
+.tegel.leeg{opacity:.55}
+.tegel .tmain{background:none;border:0;padding:0;text-align:left;display:grid;grid-template-rows:auto 2.4em;gap:4px;color:inherit;font:inherit;min-width:0}
+.tfoto{position:relative;display:block;width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:var(--surface-2)}
+.tfoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tletter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 1.6rem var(--f-display);color:var(--muted)}
+.tal{position:absolute;top:4px;right:4px;display:flex}
+.tal .stippen{padding:0;margin:0;gap:2px}
+.tal .stip{min-width:20px;height:20px;font-size:.66rem;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.tal .stip.onb,.tal .stip.ok{background:var(--surface)}
+.tnaam{font-weight:700;font-size:.82rem;line-height:1.2;height:2.4em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.tstap{display:grid;grid-template-columns:32px 1fr 32px;align-items:center;background:var(--surface-2);border-radius:10px;height:34px}
+.tstap button{height:34px;border:0;background:none;font-size:1.15rem;font-weight:700;color:var(--fg);padding:0}
+.tstap output{text-align:center;font-weight:700;font-size:.9rem}
 .sectiekop{font-family:var(--f-display);font-size:1.15rem;margin:0 0 10px}
 html,body,button,a,input,select,textarea,label,summary{touch-action:manipulation}
 input,select,textarea{font-size:max(16px,1em)}
@@ -714,11 +718,10 @@ function viewVoorraad(){
 }
 function tegelRow(it){
   const n = it.aantal || 0;
-  const tag = allergieStippen(it);
+  const foto = it.foto && /^(data:image\/|https:\/\/)/.test(it.foto) ? `<img src="${esc(it.foto)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="tletter">${esc((it.naam||"?").charAt(0).toUpperCase())}</span>`;
   return `<div class="tegel ${n<=0?"leeg":""}">
-    <button class="tmain" data-open="${esc(it.id)}">${it.foto && /^(data:image\/|https:\/\/)/.test(it.foto) ? `<img class="tfoto" src="${esc(it.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="tfoto leeg">${esc((it.naam||"?").charAt(0).toUpperCase())}</span>`}<span class="tnaam">${esc(it.naam||"Naamloos")}</span>${inhoudTekst(it) ? `<span class="small">${esc([inhoudTekst(it), openTekst(it)].filter(Boolean).join(" · "))}</span>` : ""}</button>
+    <button class="tmain" data-open="${esc(it.id)}" title="${esc([it.naam, inhoudTekst(it)].filter(Boolean).join(" · "))}"><span class="tfoto">${foto}<span class="tal">${allergieStippen(it)}</span></span><span class="tnaam">${esc(it.naam||"Naamloos")}</span></button>
     <div class="tstap"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
-    <div class="tal">${tag}</div>
   </div>`;
 }
 function itemRow(it){
