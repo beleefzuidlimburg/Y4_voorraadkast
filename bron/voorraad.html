@@ -241,6 +241,10 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .ctrl .seg{grid-template-columns:repeat(3,1fr)}
 .seg button[aria-pressed="true"].c-genoeg{background:var(--ok);color:#fff}
 .seg button[aria-pressed="true"].c-bijna{background:var(--sporen);color:#fff}
+.dgerecht + .dgerecht{border-top:1px dashed var(--line);margin-top:10px;padding-top:10px}
+.dgerecht{display:grid;gap:6px}
+.moment{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.day > .btn.ghost.small{margin-top:8px}
 .seg button[aria-pressed="true"].c-op{background:var(--nee);color:#fff}
 /* compact: zoveel mogelijk producten in beeld */
 header.top{align-items:center;padding-block:6px 8px;gap:8px}
@@ -995,6 +999,20 @@ function viewMenu(){
   const sub = `<div class="subtabs" role="group"><button data-mview="week" aria-pressed="${S.menuView!=="recepten"}">Weekmenu</button><button data-mview="recepten" aria-pressed="${S.menuView==="recepten"}">Receptenboek</button></div>`;
   return sub + (S.menuView === "recepten" ? viewRecepten() : viewWeek());
 }
+const MOMENTEN = ["Ontbijt", "Lunch", "Tussendoor", "Avondeten", "Toetje", "Bakken"];
+function dagVan(k){ return String(k).split("_")[0]; }
+function dagNaamVan(k){ return DAGEN[DAG_KEYS.indexOf(dagVan(k))] || ""; }
+function gerechtKeys(week, dag){
+  const dg = (week && week.dagen) || {};
+  return Object.keys(dg).filter(k => dagVan(k) === dag && dg[k] && dg[k].gerecht)
+    .sort((a, b) => MOMENTEN.indexOf(dg[a].moment || "Avondeten") - MOMENTEN.indexOf(dg[b].moment || "Avondeten") || a.localeCompare(b));
+}
+function nieuweKey(week, dag){
+  const dg = (week && week.dagen) || {};
+  if (!dg[dag] || !dg[dag].gerecht) return dag;
+  let n = 2; while (dg[dag + "_" + n] && dg[dag + "_" + n].gerecht) n++;
+  return dag + "_" + n;
+}
 function viewWeek(){
   const ma = maandagVan(S.weekOffset); const id = weekId(ma);
   const zo = new Date(ma); zo.setDate(zo.getDate()+6);
@@ -1004,16 +1022,19 @@ function viewWeek(){
   let html = `<div class="weeknav"><button class="btn small ghost" data-week="-1" aria-label="Vorige week">‹</button><strong>${esc(label)} · ${esc(fmtDag(ma))} – ${esc(fmtDag(zo))}</strong><button class="btn small ghost" data-week="1" aria-label="Volgende week">›</button></div>`;
   html += S.sample && S.imagesOk ? `<div style="margin-bottom:12px"><button class="btn small ghost" data-act="restaurant">${I.cam}Restaurantmenu checken</button></div>` : "";
   let totHalen = 0;
-  html += `<div class="days">` + DAG_KEYS.map((k, i) => {
+  html += `<div class="days">` + DAG_KEYS.map((dag, i) => {
     const d = new Date(ma); d.setDate(d.getDate()+i);
-    const g = (week.dagen||{})[k];
     const isVandaag = d.toDateString() === vandaag.toDateString();
-    if (!g || !g.gerecht) return `<div class="day ${isVandaag?"vandaag":""}"><div class="dh"><span class="dn">${DAGEN[i]}${isVandaag?" · vandaag":""}</span><span class="small">${esc(fmtDag(d))}</span></div>
-      <button class="btn ghost small" data-dag="${k}" data-wk="${esc(id)}">${I.plus}Gerecht kiezen</button></div>`;
+    const kop = `<div class="dh"><span class="dn">${DAGEN[i]}${isVandaag?" · vandaag":""}</span><span class="small">${esc(fmtDag(d))}</span></div>`;
+    const keys = gerechtKeys(week, dag);
+    if (!keys.length) return `<div class="day ${isVandaag?"vandaag":""}">${kop}
+      <button class="btn ghost small" data-dag="${dag}" data-wk="${esc(id)}">${I.plus}Gerecht kiezen</button></div>`;
+    return `<div class="day ${isVandaag?"vandaag":""}">${kop}` + keys.map(k => {
+    const g = week.dagen[k];
     const info = gerechtInfo(g, dagFactor(g));
     const halen = info.rows.filter(r => !r.thuis).length;
     if (!g.gekookt) totHalen += halen;
-    return `<div class="day ${isVandaag?"vandaag":""}"><div class="dh"><span class="dn">${DAGEN[i]}${isVandaag?" · vandaag":""}</span><span class="small">${esc(fmtDag(d))}</span></div>
+    return `<div class="dgerecht">${keys.length > 1 || g.moment && g.moment !== "Avondeten" ? `<div class="moment">${esc(g.moment || "Avondeten")}</div>` : ""}
       <div class="gerecht">${esc(g.gerecht)}${g.gekookt?` <span class="tag ok">${I.ok}Gegeten</span>`:""}</div>
       ${g.extern ? `<div class="small">Niet koken vandaag</div>` : `<div class="small">Voor ${esc(g.personen || stdPersonen())} personen${g.gekookt ? "" : halen ? ` · <b>${halen} nog halen</b>` : info.rows.length ? " · alles in huis" : ""}</div>`}
       ${info.rows.length ? `<div class="ingr">${info.rows.map(r => `<span class="tag ${g.gekookt?"smaak":r.thuis?"thuis":"halen"}">${esc(r.tekst)}</span>`).join("")}</div>` : ""}
@@ -1024,6 +1045,7 @@ function viewWeek(){
         ${halen && !g.gekookt ? `<button class="btn small ghost" data-halen="${k}" data-wk="${esc(id)}">${I.plus}Op de lijst</button>` : ""}
         ${!g.gekookt && info.rows.some(r => r.thuis) ? `<button class="btn small primary" data-gekookt="${k}" data-wk="${esc(id)}">${I.check}Gekookt</button>` : ""}
       </div></div>`;
+  }).join("") + `<button class="btn ghost small" data-dag="${nieuweKey(week, dag)}" data-wk="${esc(id)}">${I.plus}Nog een gerecht</button></div>`;
   }).join("") + `</div>`;
   const andere = Object.keys(S.menu).filter(x => x !== id && Object.values((S.menu[x]||{}).dagen||{}).some(g => g && g.gerecht));
   if (andere.length) html += `<div style="height:12px"></div><button class="btn ghost" data-weekkopie="${esc(id)}">Menu van een eerdere week overnemen</button>`;
@@ -1034,7 +1056,7 @@ function viewWeek(){
 function ruilSheet(wk, k){
   const w = S.menu[wk] || {dagen:{}};
   const sh = openSheet(sheetHead("Ruilen met welke dag?") + `<div class="body"><div class="list">${DAG_KEYS.filter(x => x !== k).map(x => {
-    const g = (w.dagen||{})[x]; return `<button class="rcard" data-naar="${x}"><span class="small">${DAGEN[DAG_KEYS.indexOf(x)]}</span><span class="naam">${esc(g && g.gerecht ? g.gerecht : "Nog niets")}</span></button>`;
+    const g = (w.dagen||{})[x]; return `<button class="rcard" data-naar="${x}"><span class="small">${dagNaamVan(x)}</span><span class="naam">${esc(g && g.gerecht ? g.gerecht : "Nog niets")}</span></button>`;
   }).join("")}</div></div>`);
   sh.addEventListener("click", async ev => {
     const b = ev.target.closest("button"); if (!b) return;
@@ -1175,9 +1197,10 @@ function receptSheet(id){
     }
     if (b.dataset.rdag){
       const wk = weekId(maandagVan(S.weekOffset)); const w = S.menu[wk] = S.menu[wk] || {dagen:{}}; w.dagen = w.dagen || {};
-      w.dagen[b.dataset.rdag] = {gerecht: r.naam, ingredienten: r.ingredienten || [], receptId: r.id, basisPersonen: basis, personen: pers, gekookt: false};
+      const rk = nieuweKey(w, b.dataset.rdag);
+      w.dagen[rk] = {moment: r.soort === "Bakken" ? "Bakken" : "Avondeten", gerecht: r.naam, ingredienten: r.ingredienten || [], receptId: r.id, basisPersonen: basis, personen: pers, gekookt: false};
       await store.saveWeek(wk); closeSheet(); S.menuView = "week"; lsSet("vk.menuView","week"); render();
-      toast(`${r.naam} staat op ${DAGEN[DAG_KEYS.indexOf(b.dataset.rdag)].toLowerCase()}`); return;
+      toast(`${r.naam} staat op ${dagNaamVan(b.dataset.rdag).toLowerCase()}`); return;
     }
   });
 }
@@ -1362,10 +1385,12 @@ function dagSheet(wk, k){
   const g = clone((w.dagen||{})[k] || {gerecht:"", ingredienten:[], personen: stdPersonen()});
   let pers = +g.personen || stdPersonen();
   let gekozen = g.receptId ? {id: g.receptId, basis: +g.basisPersonen || pers} : null;
-  const dagNaam = DAGEN[DAG_KEYS.indexOf(k)];
-  const recepten = receptenLijst().filter(r => r.soort !== "Bakken");
+  const dagNaam = dagNaamVan(k);
+  let moment = g.moment || "Avondeten";
+  const recepten = receptenLijst();
   const eerder = eerdereGerechten();
   const sh = openSheet(sheetHead(dagNaam) + `<div class="body">
+    <div><div class="small" style="font-weight:600;margin-bottom:6px">Wanneer?</div><div class="quick" id="g-momenten">${MOMENTEN.map(m => `<button class="chip" data-moment="${m}" aria-pressed="${m === moment}">${m}</button>`).join("")}</div></div>
     <div class="pers"><span><b>Met hoeveel eten we?</b></span><div class="stepper"><button data-dp="-1" aria-label="Minder">−</button><output id="d-pers">${pers}</output><button data-dp="1" aria-label="Meer">+</button></div></div>
     <div><div class="small" style="font-weight:600;margin-bottom:6px">Snel</div><div class="quick">${SNEL.map((x,i)=>`<button class="chip" data-snel="${i}">${esc(x)}</button>`).join("")}</div></div>
     ${recepten.length ? `<div><div class="small" style="font-weight:600;margin-bottom:6px">Uit het receptenboek</div><div class="quick">${recepten.slice(0,30).map(r=>`<button class="chip" data-kies="${esc(r.id)}" aria-pressed="${gekozen&&gekozen.id===r.id}">${esc(r.naam)}</button>`).join("")}</div></div>` : `<p class="small">Tip: zet vaste gerechten in het Receptenboek, dan kies je ze hier met één tik.</p>`}
@@ -1381,9 +1406,10 @@ function dagSheet(wk, k){
     if (b.hasAttribute("data-close")) return closeSheet();
     if (b.dataset.snel){
       const ww = S.menu[wk] = S.menu[wk] || {dagen:{}}; ww.dagen = ww.dagen || {};
-      ww.dagen[k] = {gerecht: SNEL[+b.dataset.snel], ingredienten: [], personen: pers, basisPersonen: pers, receptId: "", extern: true, gekookt: false};
+      ww.dagen[k] = {moment, gerecht: SNEL[+b.dataset.snel], ingredienten: [], personen: pers, basisPersonen: pers, receptId: "", extern: true, gekookt: false};
       await store.saveWeek(wk); closeSheet(); toast(`${dagNaam}: ${SNEL[+b.dataset.snel].toLowerCase()}`); return;
     }
+    if (b.dataset.moment){ moment = b.dataset.moment; sh.querySelectorAll("[data-moment]").forEach(x => x.setAttribute("aria-pressed", x === b)); return; }
     if (b.dataset.dp){ pers = Math.max(1, Math.min(40, pers + +b.dataset.dp)); $("#d-pers", sh).textContent = pers; return; }
     if (b.dataset.kies){ const r = S.recepten[b.dataset.kies]; if (!r) return; gekozen = {id: r.id, basis: +r.personen || stdPersonen()};
       $("#g-naam", sh).value = r.naam; $("#g-ingr", sh).value = (r.ingredienten||[]).join("\n");
@@ -1397,16 +1423,16 @@ function dagSheet(wk, k){
       else {
         const naam = $("#g-naam", sh).value.trim(); if (!naam){ toast("Vul een gerecht in."); return; }
         if (gekozen && S.recepten[gekozen.id] && S.recepten[gekozen.id].naam !== naam) gekozen = null;
-        ww.dagen[k] = {gerecht: naam, ingredienten: $("#g-ingr", sh).value.split("\n").map(x => x.trim()).filter(Boolean).slice(0,40), personen: pers,
+        ww.dagen[k] = {moment, gerecht: naam, ingredienten: $("#g-ingr", sh).value.split("\n").map(x => x.trim()).filter(Boolean).slice(0,40), personen: pers,
           basisPersonen: gekozen ? gekozen.basis : pers, receptId: gekozen ? gekozen.id : "", gekookt: false};
       }
       let bewaard = false;
       const dg = ww.dagen[k];
       if (dg && !dg.receptId && !dg.extern && !receptenLijst().some(r => norm(r.naam) === norm(dg.gerecht))){
-        const r = {id: "r-" + Date.now().toString(36), naam: dg.gerecht, soort: "Avondeten", personen: dg.personen || stdPersonen(), ingredienten: dg.ingredienten || [], stappen: ""};
+        const r = {id: "r-" + Date.now().toString(36), naam: dg.gerecht, soort: dg.moment === "Bakken" ? "Bakken" : "Avondeten", personen: dg.personen || stdPersonen(), ingredienten: dg.ingredienten || [], stappen: ""};
         await store.saveRecept(r); dg.receptId = r.id; dg.basisPersonen = r.personen; bewaard = true;
       }
-      await store.saveWeek(wk); closeSheet(); toast(b.id === "g-del" ? "Dag leeggemaakt" : bewaard ? "Op het menu gezet en bewaard in het receptenboek" : "Op het menu gezet");
+      await store.saveWeek(wk); closeSheet(); toast(b.id === "g-del" ? "Gerecht weggehaald" : bewaard ? "Op het menu gezet en bewaard in het receptenboek" : "Op het menu gezet");
     }
   });
 }

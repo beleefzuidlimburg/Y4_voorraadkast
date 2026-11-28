@@ -253,6 +253,10 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .ctrl .seg{grid-template-columns:repeat(3,1fr)}
 .seg button[aria-pressed="true"].c-genoeg{background:var(--ok);color:#fff}
 .seg button[aria-pressed="true"].c-bijna{background:var(--sporen);color:#fff}
+.dgerecht + .dgerecht{border-top:1px dashed var(--line);margin-top:10px;padding-top:10px}
+.dgerecht{display:grid;gap:6px}
+.moment{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.day > .btn.ghost.small{margin-top:8px}
 .seg button[aria-pressed="true"].c-op{background:var(--nee);color:#fff}
 /* compact: zoveel mogelijk producten in beeld */
 header.top{align-items:center;padding-block:6px 8px;gap:8px}
@@ -307,6 +311,53 @@ nav.tabs button{min-height:54px}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+<style>
+#splash{position:fixed;inset:0;z-index:200;background:#FBF8F0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .35s ease;font-family:system-ui,-apple-system,sans-serif}
+@media (prefers-color-scheme: dark){#splash{background:#15140F;color:#F4EFE2}}
+#splash.weg{opacity:0;pointer-events:none}
+#splash .slogo{width:64px;height:64px;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.18);animation:sIn .4s ease both}
+#splash .kast{position:relative;width:150px;height:168px;border-radius:14px;background:#FFD23F;border:4px solid #2B2410;box-sizing:border-box;perspective:520px;animation:sIn .4s .1s ease both}
+#splash .binnen{position:absolute;inset:6px;border-radius:8px;background:#FFF6D6;display:grid;grid-template-rows:repeat(3,1fr);overflow:hidden}
+#splash .plank{border-bottom:4px solid #2B2410;display:flex;align-items:flex-end;justify-content:center;gap:6px;padding:0 6px}
+#splash .plank:last-child{border-bottom:0}
+#splash .pot{width:16px;border-radius:4px 4px 2px 2px;opacity:0;animation:sPot .3s ease both}
+#splash .deur{position:absolute;top:2px;bottom:2px;width:calc(50% - 3px);background:#FFC21A;border:3px solid #2B2410;border-radius:8px;box-sizing:border-box;animation-duration:.7s;animation-delay:.45s;animation-timing-function:cubic-bezier(.3,.7,.3,1);animation-fill-mode:both}
+#splash .deur::after{content:"";position:absolute;top:50%;width:6px;height:18px;margin-top:-9px;border-radius:3px;background:#2B2410}
+#splash .links{left:2px;transform-origin:left center;animation-name:sLinks}
+#splash .links::after{right:8px}
+#splash .rechts{right:2px;transform-origin:right center;animation-name:sRechts}
+#splash .rechts::after{left:8px}
+#splash .stekst{font-weight:700;font-size:1rem;animation:sIn .4s .3s ease both}
+#splash .stekst span{display:inline-block;animation:sDot 1s infinite}
+#splash .stekst span:nth-child(2){animation-delay:.2s}#splash .stekst span:nth-child(3){animation-delay:.4s}
+@keyframes sIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes sLinks{to{transform:rotateY(-72deg)}}
+@keyframes sRechts{to{transform:rotateY(72deg)}}
+@keyframes sPot{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@keyframes sDot{0%,100%{opacity:.2}50%{opacity:1}}
+@media (prefers-reduced-motion: reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
+</style>
+<img class="slogo" src="icon-192.png" alt="">
+<div class="kast">
+  <div class="binnen">
+    <div class="plank"><i class="pot" style="height:26px;background:#E0533D;animation-delay:.9s"></i><i class="pot" style="height:20px;background:#3E8E5A;animation-delay:1s"></i><i class="pot" style="height:30px;background:#2F6FB5;animation-delay:1.1s"></i></div>
+    <div class="plank"><i class="pot" style="height:22px;background:#F08A24;animation-delay:1s"></i><i class="pot" style="height:28px;background:#8C5BB8;animation-delay:1.1s"></i><i class="pot" style="height:18px;background:#E0533D;animation-delay:1.2s"></i></div>
+    <div class="plank"><i class="pot" style="height:24px;background:#3E8E5A;animation-delay:1.1s"></i><i class="pot" style="height:16px;background:#2F6FB5;animation-delay:1.2s"></i><i class="pot" style="height:26px;background:#F08A24;animation-delay:1.3s"></i></div>
+  </div>
+  <div class="deur links"></div><div class="deur rechts"></div>
+</div>
+<div class="stekst">Voorraad bijwerken<span>.</span><span>.</span><span>.</span></div>
+</div>
+<script>
+(function(){
+  var t0 = Date.now(), sp = document.getElementById("splash"); if (!sp) return;
+  function klaar(){ var st = document.getElementById("synctxt"); return st && !/Verbinden/.test(st.textContent); }
+  function weg(){ clearInterval(iv); sp.classList.add("weg"); setTimeout(function(){ sp.remove(); }, 400); }
+  var iv = setInterval(function(){ var t = Date.now() - t0; if ((t > 1700 && klaar()) || t > 3000) weg(); }, 100);
+  sp.addEventListener("click", weg);
+})();
+</script>
 <div class="wrap" id="app">
   <header class="top">
     <div class="titel"><img class="logo" src="icon-192.png" alt="" width="44" height="44"><div>
@@ -807,8 +858,8 @@ function shopRow(it){
   </div>`;
 }
 
-const APP_VERSIE = "2.4";
-const APP_VERSIES = [{"versie": "2.4", "datum": "28 nov 2026", "nieuw": ["Veel compacter: geen dubbele titel meer bovenin, kleinere kop, zodat je meer producten ziet", "Voorraad: zoeken en één rij filters (Bijna op, Datum, plekken). Persoon, tellen en weekcontrole zitten achter de knop met schuifjes", "Knop naast zoeken om te wisselen tussen lijst en tegels", "Toevoegen: kleinere knoppen"]}, {"versie": "2.3", "datum": "28 nov 2026", "nieuw": ["Instellingen zit nu rechtsboven (tandwieltje), niet meer in de balk onderin", "De vraag 'Wijzigingen opslaan?' komt nu ook als je in Instellingen iets aanvinkt, een naam verandert of een winkel of plek weghaalt. 'Niet opslaan' zet alles terug zoals het was"]}, {"versie": "2.2", "datum": "28 nov 2026", "nieuw": ["Per product de inhoud: bijv. pot appelmoes 700 g of knijpzakjes 100 g. Bij scannen vult de app dit zelf in als Open Food Facts het weet", "Recepten rekenen met de inhoud: is er te weinig, dan staat er 'Te weinig' en gaat het op de boodschappenlijst", "Gemaakt of Gekookt haalt precies de gebruikte hoeveelheid eraf; een open pak zie je als 'open, nog ±500 g'"]}, {"versie": "2.1", "datum": "28 nov 2026", "nieuw": ["Iets veranderd en nog niet opgeslagen? De app vraagt eerst 'Wijzigingen opslaan?' voordat je naar een ander scherm gaat of een venster sluit"]}, {"versie": "2.0", "datum": "28 nov 2026", "nieuw": ["Gezin staat nu onder Instellingen (tandwieltje), samen met winkels, plekken, vervangers en versie", "Plekken in huis zelf toevoegen of weghalen", "Op de boodschappenlijst zie en kies je waar iets thuis komt te liggen", "Per product een winkel kiezen en een foto toevoegen; gescande producten krijgen de foto van Open Food Facts", "Frisser uiterlijk in de Y4-kleuren", "Voorraad overzichtelijker: groepen per plek in- en uitklappen, filters 'Bijna op' en 'Datum bijna/over', en weergave als tegels met foto", "Iets op? Tik op − of scan de lege verpakking bij Toevoegen > 'Iets is op'", "Per product instellen wanneer het op de lijst moet, bijv. melk al bij 1 pak over"]}, {"versie": "1.11", "datum": "28 nov 2026", "nieuw": ["Inzoomen met knijpen of dubbel tikken staat nu helemaal uit"]}, {"versie": "1.10", "datum": "28 nov 2026", "nieuw": ["Zoekknop in de boodschappenlijst hoort nu bij de winkel die je per product kiest: AH, Jumbo, Lidl, Plus of een eigen winkel", "Zonder gekozen winkel geen zoekknop meer"]}, {"versie": "1.9", "datum": "28 nov 2026", "nieuw": ["Boodschappenlijst toont 'Zout' in plaats van 'snufje zout', en wat je al in huis hebt komt er niet op", "Bij elk product een link naar de webwinkel (bijv. ah.nl), met in de lijst 'Open product' of 'Zoek bij AH'", "Knop 'Lijst delen' om de lijst naar WhatsApp, Notities of iemand anders te sturen", "Twee keer tikken zoomt niet meer in"]}, {"versie": "1.8", "datum": "28 nov 2026", "nieuw": ["Recept van een foto lezen: maak een foto of kies er een uit je fotobibliotheek", "Recept live scannen met Tekst scannen van de iPhone", "Foto van het gerecht bij een recept, ook uit je fotobibliotheek", "Slimmer invullen als er kopjes als Ingrediënten en Bereiding in de tekst staan"]}, {"versie": "1.7", "datum": "28 nov 2026", "nieuw": ["App herkent veel meer keukenspullen, zoals keukenfolie, keukenpapier en vormpjes", "Knop 'Geen eten' bij elk ingrediënt in een recept: het gaat dan naar Benodigdheden en de app onthoudt het", "Knop 'Is eten' als de app iets ten onrechte bij Benodigdheden zet"]}, {"versie": "1.6", "datum": "28 nov 2026", "nieuw": ["Versienummer staat nu bovenin elk scherm: tik erop voor wat er nieuw is", "Na een update zie je één keer wat er veranderd is", "Keukenspullen in oude recepten komen niet meer op de boodschappenlijst"]}, {"versie": "1.5", "datum": "28 nov 2026", "nieuw": ["Versienummer en 'Wat is nieuw' onder Gezin", "Melding als er een nieuwe versie klaarstaat", "Keukenspullen (bakplaat, mengkom...) apart onder Benodigdheden"]}, {"versie": "1.4", "datum": "28 nov 2026", "nieuw": ["App laadt altijd de nieuwste versie", "Duidelijker foutmelding bij recept ophalen"]}, {"versie": "1.3", "datum": "28 nov 2026", "nieuw": ["Nieuwe barcodescanner voor iPhone en iPad", "Camera gaat uit na scannen, er wordt niets opgenomen"]}, {"versie": "1.2", "datum": "28 nov 2026", "nieuw": ["Recept van een website ophalen met een link of geplakte tekst", "Recept nakijken op allergieën per persoon en op voorraad", "Hoeveelheid per persoon in het receptenboek"]}, {"versie": "1.1", "datum": "28 nov 2026", "nieuw": ["Duidelijker melding als de opslag niet bereikbaar is"]}, {"versie": "1.0", "datum": "28 nov 2026", "nieuw": ["Eerste losse versie: live barcode scannen, bonnen importeren, gedeelde voorraad, Y4-icoon"]}];
+const APP_VERSIE = "2.5";
+const APP_VERSIES = [{"versie": "2.5", "datum": "28 nov 2026", "nieuw": ["Opstartscherm: het Y4-logo en een kastje waarvan de deurtjes opengaan, terwijl de voorraad wordt bijgewerkt. Tik erop om het over te slaan", "Weekmenu: meerdere gerechten per dag, zoals ontbijt, lunch, avondeten, toetje of bakken. Elk gerecht met eigen allergiecheck en boodschappen"]}, {"versie": "2.4", "datum": "28 nov 2026", "nieuw": ["Veel compacter: geen dubbele titel meer bovenin, kleinere kop, zodat je meer producten ziet", "Voorraad: zoeken en één rij filters (Bijna op, Datum, plekken). Persoon, tellen en weekcontrole zitten achter de knop met schuifjes", "Knop naast zoeken om te wisselen tussen lijst en tegels", "Toevoegen: kleinere knoppen"]}, {"versie": "2.3", "datum": "28 nov 2026", "nieuw": ["Instellingen zit nu rechtsboven (tandwieltje), niet meer in de balk onderin", "De vraag 'Wijzigingen opslaan?' komt nu ook als je in Instellingen iets aanvinkt, een naam verandert of een winkel of plek weghaalt. 'Niet opslaan' zet alles terug zoals het was"]}, {"versie": "2.2", "datum": "28 nov 2026", "nieuw": ["Per product de inhoud: bijv. pot appelmoes 700 g of knijpzakjes 100 g. Bij scannen vult de app dit zelf in als Open Food Facts het weet", "Recepten rekenen met de inhoud: is er te weinig, dan staat er 'Te weinig' en gaat het op de boodschappenlijst", "Gemaakt of Gekookt haalt precies de gebruikte hoeveelheid eraf; een open pak zie je als 'open, nog ±500 g'"]}, {"versie": "2.1", "datum": "28 nov 2026", "nieuw": ["Iets veranderd en nog niet opgeslagen? De app vraagt eerst 'Wijzigingen opslaan?' voordat je naar een ander scherm gaat of een venster sluit"]}, {"versie": "2.0", "datum": "28 nov 2026", "nieuw": ["Gezin staat nu onder Instellingen (tandwieltje), samen met winkels, plekken, vervangers en versie", "Plekken in huis zelf toevoegen of weghalen", "Op de boodschappenlijst zie en kies je waar iets thuis komt te liggen", "Per product een winkel kiezen en een foto toevoegen; gescande producten krijgen de foto van Open Food Facts", "Frisser uiterlijk in de Y4-kleuren", "Voorraad overzichtelijker: groepen per plek in- en uitklappen, filters 'Bijna op' en 'Datum bijna/over', en weergave als tegels met foto", "Iets op? Tik op − of scan de lege verpakking bij Toevoegen > 'Iets is op'", "Per product instellen wanneer het op de lijst moet, bijv. melk al bij 1 pak over"]}, {"versie": "1.11", "datum": "28 nov 2026", "nieuw": ["Inzoomen met knijpen of dubbel tikken staat nu helemaal uit"]}, {"versie": "1.10", "datum": "28 nov 2026", "nieuw": ["Zoekknop in de boodschappenlijst hoort nu bij de winkel die je per product kiest: AH, Jumbo, Lidl, Plus of een eigen winkel", "Zonder gekozen winkel geen zoekknop meer"]}, {"versie": "1.9", "datum": "28 nov 2026", "nieuw": ["Boodschappenlijst toont 'Zout' in plaats van 'snufje zout', en wat je al in huis hebt komt er niet op", "Bij elk product een link naar de webwinkel (bijv. ah.nl), met in de lijst 'Open product' of 'Zoek bij AH'", "Knop 'Lijst delen' om de lijst naar WhatsApp, Notities of iemand anders te sturen", "Twee keer tikken zoomt niet meer in"]}, {"versie": "1.8", "datum": "28 nov 2026", "nieuw": ["Recept van een foto lezen: maak een foto of kies er een uit je fotobibliotheek", "Recept live scannen met Tekst scannen van de iPhone", "Foto van het gerecht bij een recept, ook uit je fotobibliotheek", "Slimmer invullen als er kopjes als Ingrediënten en Bereiding in de tekst staan"]}, {"versie": "1.7", "datum": "28 nov 2026", "nieuw": ["App herkent veel meer keukenspullen, zoals keukenfolie, keukenpapier en vormpjes", "Knop 'Geen eten' bij elk ingrediënt in een recept: het gaat dan naar Benodigdheden en de app onthoudt het", "Knop 'Is eten' als de app iets ten onrechte bij Benodigdheden zet"]}, {"versie": "1.6", "datum": "28 nov 2026", "nieuw": ["Versienummer staat nu bovenin elk scherm: tik erop voor wat er nieuw is", "Na een update zie je één keer wat er veranderd is", "Keukenspullen in oude recepten komen niet meer op de boodschappenlijst"]}, {"versie": "1.5", "datum": "28 nov 2026", "nieuw": ["Versienummer en 'Wat is nieuw' onder Gezin", "Melding als er een nieuwe versie klaarstaat", "Keukenspullen (bakplaat, mengkom...) apart onder Benodigdheden"]}, {"versie": "1.4", "datum": "28 nov 2026", "nieuw": ["App laadt altijd de nieuwste versie", "Duidelijker foutmelding bij recept ophalen"]}, {"versie": "1.3", "datum": "28 nov 2026", "nieuw": ["Nieuwe barcodescanner voor iPhone en iPad", "Camera gaat uit na scannen, er wordt niets opgenomen"]}, {"versie": "1.2", "datum": "28 nov 2026", "nieuw": ["Recept van een website ophalen met een link of geplakte tekst", "Recept nakijken op allergieën per persoon en op voorraad", "Hoeveelheid per persoon in het receptenboek"]}, {"versie": "1.1", "datum": "28 nov 2026", "nieuw": ["Duidelijker melding als de opslag niet bereikbaar is"]}, {"versie": "1.0", "datum": "28 nov 2026", "nieuw": ["Eerste losse versie: live barcode scannen, bonnen importeren, gedeelde voorraad, Y4-icoon"]}];
 // Nieuwe versie online? Dan een melding om te verversen.
 async function checkVersie(){
   try{
@@ -1079,6 +1130,20 @@ function viewMenu(){
   const sub = `<div class="subtabs" role="group"><button data-mview="week" aria-pressed="${S.menuView!=="recepten"}">Weekmenu</button><button data-mview="recepten" aria-pressed="${S.menuView==="recepten"}">Receptenboek</button></div>`;
   return sub + (S.menuView === "recepten" ? viewRecepten() : viewWeek());
 }
+const MOMENTEN = ["Ontbijt", "Lunch", "Tussendoor", "Avondeten", "Toetje", "Bakken"];
+function dagVan(k){ return String(k).split("_")[0]; }
+function dagNaamVan(k){ return DAGEN[DAG_KEYS.indexOf(dagVan(k))] || ""; }
+function gerechtKeys(week, dag){
+  const dg = (week && week.dagen) || {};
+  return Object.keys(dg).filter(k => dagVan(k) === dag && dg[k] && dg[k].gerecht)
+    .sort((a, b) => MOMENTEN.indexOf(dg[a].moment || "Avondeten") - MOMENTEN.indexOf(dg[b].moment || "Avondeten") || a.localeCompare(b));
+}
+function nieuweKey(week, dag){
+  const dg = (week && week.dagen) || {};
+  if (!dg[dag] || !dg[dag].gerecht) return dag;
+  let n = 2; while (dg[dag + "_" + n] && dg[dag + "_" + n].gerecht) n++;
+  return dag + "_" + n;
+}
 function viewWeek(){
   const ma = maandagVan(S.weekOffset); const id = weekId(ma);
   const zo = new Date(ma); zo.setDate(zo.getDate()+6);
@@ -1088,16 +1153,19 @@ function viewWeek(){
   let html = `<div class="weeknav"><button class="btn small ghost" data-week="-1" aria-label="Vorige week">‹</button><strong>${esc(label)} · ${esc(fmtDag(ma))} – ${esc(fmtDag(zo))}</strong><button class="btn small ghost" data-week="1" aria-label="Volgende week">›</button></div>`;
   html += S.sample && S.imagesOk ? `<div style="margin-bottom:12px"><button class="btn small ghost" data-act="restaurant">${I.cam}Restaurantmenu checken</button></div>` : "";
   let totHalen = 0;
-  html += `<div class="days">` + DAG_KEYS.map((k, i) => {
+  html += `<div class="days">` + DAG_KEYS.map((dag, i) => {
     const d = new Date(ma); d.setDate(d.getDate()+i);
-    const g = (week.dagen||{})[k];
     const isVandaag = d.toDateString() === vandaag.toDateString();
-    if (!g || !g.gerecht) return `<div class="day ${isVandaag?"vandaag":""}"><div class="dh"><span class="dn">${DAGEN[i]}${isVandaag?" · vandaag":""}</span><span class="small">${esc(fmtDag(d))}</span></div>
-      <button class="btn ghost small" data-dag="${k}" data-wk="${esc(id)}">${I.plus}Gerecht kiezen</button></div>`;
+    const kop = `<div class="dh"><span class="dn">${DAGEN[i]}${isVandaag?" · vandaag":""}</span><span class="small">${esc(fmtDag(d))}</span></div>`;
+    const keys = gerechtKeys(week, dag);
+    if (!keys.length) return `<div class="day ${isVandaag?"vandaag":""}">${kop}
+      <button class="btn ghost small" data-dag="${dag}" data-wk="${esc(id)}">${I.plus}Gerecht kiezen</button></div>`;
+    return `<div class="day ${isVandaag?"vandaag":""}">${kop}` + keys.map(k => {
+    const g = week.dagen[k];
     const info = gerechtInfo(g, dagFactor(g));
     const halen = info.rows.filter(r => !r.thuis).length;
     if (!g.gekookt) totHalen += halen;
-    return `<div class="day ${isVandaag?"vandaag":""}"><div class="dh"><span class="dn">${DAGEN[i]}${isVandaag?" · vandaag":""}</span><span class="small">${esc(fmtDag(d))}</span></div>
+    return `<div class="dgerecht">${keys.length > 1 || g.moment && g.moment !== "Avondeten" ? `<div class="moment">${esc(g.moment || "Avondeten")}</div>` : ""}
       <div class="gerecht">${esc(g.gerecht)}${g.gekookt?` <span class="tag ok">${I.ok}Gegeten</span>`:""}</div>
       ${g.extern ? `<div class="small">Niet koken vandaag</div>` : `<div class="small">Voor ${esc(g.personen || stdPersonen())} personen${g.gekookt ? "" : halen ? ` · <b>${halen} nog halen</b>` : info.rows.length ? " · alles in huis" : ""}</div>`}
       ${info.rows.length ? `<div class="ingr">${info.rows.map(r => `<span class="tag ${g.gekookt?"smaak":r.thuis?"thuis":"halen"}">${esc(r.tekst)}</span>`).join("")}</div>` : ""}
@@ -1108,6 +1176,7 @@ function viewWeek(){
         ${halen && !g.gekookt ? `<button class="btn small ghost" data-halen="${k}" data-wk="${esc(id)}">${I.plus}Op de lijst</button>` : ""}
         ${!g.gekookt && info.rows.some(r => r.thuis) ? `<button class="btn small primary" data-gekookt="${k}" data-wk="${esc(id)}">${I.check}Gekookt</button>` : ""}
       </div></div>`;
+  }).join("") + `<button class="btn ghost small" data-dag="${nieuweKey(week, dag)}" data-wk="${esc(id)}">${I.plus}Nog een gerecht</button></div>`;
   }).join("") + `</div>`;
   const andere = Object.keys(S.menu).filter(x => x !== id && Object.values((S.menu[x]||{}).dagen||{}).some(g => g && g.gerecht));
   if (andere.length) html += `<div style="height:12px"></div><button class="btn ghost" data-weekkopie="${esc(id)}">Menu van een eerdere week overnemen</button>`;
@@ -1118,7 +1187,7 @@ function viewWeek(){
 function ruilSheet(wk, k){
   const w = S.menu[wk] || {dagen:{}};
   const sh = openSheet(sheetHead("Ruilen met welke dag?") + `<div class="body"><div class="list">${DAG_KEYS.filter(x => x !== k).map(x => {
-    const g = (w.dagen||{})[x]; return `<button class="rcard" data-naar="${x}"><span class="small">${DAGEN[DAG_KEYS.indexOf(x)]}</span><span class="naam">${esc(g && g.gerecht ? g.gerecht : "Nog niets")}</span></button>`;
+    const g = (w.dagen||{})[x]; return `<button class="rcard" data-naar="${x}"><span class="small">${dagNaamVan(x)}</span><span class="naam">${esc(g && g.gerecht ? g.gerecht : "Nog niets")}</span></button>`;
   }).join("")}</div></div>`);
   sh.addEventListener("click", async ev => {
     const b = ev.target.closest("button"); if (!b) return;
@@ -1259,9 +1328,10 @@ function receptSheet(id){
     }
     if (b.dataset.rdag){
       const wk = weekId(maandagVan(S.weekOffset)); const w = S.menu[wk] = S.menu[wk] || {dagen:{}}; w.dagen = w.dagen || {};
-      w.dagen[b.dataset.rdag] = {gerecht: r.naam, ingredienten: r.ingredienten || [], receptId: r.id, basisPersonen: basis, personen: pers, gekookt: false};
+      const rk = nieuweKey(w, b.dataset.rdag);
+      w.dagen[rk] = {moment: r.soort === "Bakken" ? "Bakken" : "Avondeten", gerecht: r.naam, ingredienten: r.ingredienten || [], receptId: r.id, basisPersonen: basis, personen: pers, gekookt: false};
       await store.saveWeek(wk); closeSheet(); S.menuView = "week"; lsSet("vk.menuView","week"); render();
-      toast(`${r.naam} staat op ${DAGEN[DAG_KEYS.indexOf(b.dataset.rdag)].toLowerCase()}`); return;
+      toast(`${r.naam} staat op ${dagNaamVan(b.dataset.rdag).toLowerCase()}`); return;
     }
   });
 }
@@ -1615,10 +1685,12 @@ function dagSheet(wk, k){
   const g = clone((w.dagen||{})[k] || {gerecht:"", ingredienten:[], personen: stdPersonen()});
   let pers = +g.personen || stdPersonen();
   let gekozen = g.receptId ? {id: g.receptId, basis: +g.basisPersonen || pers} : null;
-  const dagNaam = DAGEN[DAG_KEYS.indexOf(k)];
-  const recepten = receptenLijst().filter(r => r.soort !== "Bakken");
+  const dagNaam = dagNaamVan(k);
+  let moment = g.moment || "Avondeten";
+  const recepten = receptenLijst();
   const eerder = eerdereGerechten();
   const sh = openSheet(sheetHead(dagNaam) + `<div class="body">
+    <div><div class="small" style="font-weight:600;margin-bottom:6px">Wanneer?</div><div class="quick" id="g-momenten">${MOMENTEN.map(m => `<button class="chip" data-moment="${m}" aria-pressed="${m === moment}">${m}</button>`).join("")}</div></div>
     <div class="pers"><span><b>Met hoeveel eten we?</b></span><div class="stepper"><button data-dp="-1" aria-label="Minder">−</button><output id="d-pers">${pers}</output><button data-dp="1" aria-label="Meer">+</button></div></div>
     <div><div class="small" style="font-weight:600;margin-bottom:6px">Snel</div><div class="quick">${SNEL.map((x,i)=>`<button class="chip" data-snel="${i}">${esc(x)}</button>`).join("")}</div></div>
     ${recepten.length ? `<div><div class="small" style="font-weight:600;margin-bottom:6px">Uit het receptenboek</div><div class="quick">${recepten.slice(0,30).map(r=>`<button class="chip" data-kies="${esc(r.id)}" aria-pressed="${gekozen&&gekozen.id===r.id}">${esc(r.naam)}</button>`).join("")}</div></div>` : `<p class="small">Tip: zet vaste gerechten in het Receptenboek, dan kies je ze hier met één tik.</p>`}
@@ -1634,9 +1706,10 @@ function dagSheet(wk, k){
     if (b.hasAttribute("data-close")) return closeSheet();
     if (b.dataset.snel){
       const ww = S.menu[wk] = S.menu[wk] || {dagen:{}}; ww.dagen = ww.dagen || {};
-      ww.dagen[k] = {gerecht: SNEL[+b.dataset.snel], ingredienten: [], personen: pers, basisPersonen: pers, receptId: "", extern: true, gekookt: false};
+      ww.dagen[k] = {moment, gerecht: SNEL[+b.dataset.snel], ingredienten: [], personen: pers, basisPersonen: pers, receptId: "", extern: true, gekookt: false};
       await store.saveWeek(wk); closeSheet(); toast(`${dagNaam}: ${SNEL[+b.dataset.snel].toLowerCase()}`); return;
     }
+    if (b.dataset.moment){ moment = b.dataset.moment; sh.querySelectorAll("[data-moment]").forEach(x => x.setAttribute("aria-pressed", x === b)); return; }
     if (b.dataset.dp){ pers = Math.max(1, Math.min(40, pers + +b.dataset.dp)); $("#d-pers", sh).textContent = pers; return; }
     if (b.dataset.kies){ const r = S.recepten[b.dataset.kies]; if (!r) return; gekozen = {id: r.id, basis: +r.personen || stdPersonen()};
       $("#g-naam", sh).value = r.naam; $("#g-ingr", sh).value = (r.ingredienten||[]).join("\n");
@@ -1650,16 +1723,16 @@ function dagSheet(wk, k){
       else {
         const naam = $("#g-naam", sh).value.trim(); if (!naam){ toast("Vul een gerecht in."); return; }
         if (gekozen && S.recepten[gekozen.id] && S.recepten[gekozen.id].naam !== naam) gekozen = null;
-        ww.dagen[k] = {gerecht: naam, ingredienten: $("#g-ingr", sh).value.split("\n").map(x => x.trim()).filter(Boolean).slice(0,40), personen: pers,
+        ww.dagen[k] = {moment, gerecht: naam, ingredienten: $("#g-ingr", sh).value.split("\n").map(x => x.trim()).filter(Boolean).slice(0,40), personen: pers,
           basisPersonen: gekozen ? gekozen.basis : pers, receptId: gekozen ? gekozen.id : "", gekookt: false};
       }
       let bewaard = false;
       const dg = ww.dagen[k];
       if (dg && !dg.receptId && !dg.extern && !receptenLijst().some(r => norm(r.naam) === norm(dg.gerecht))){
-        const r = {id: "r-" + Date.now().toString(36), naam: dg.gerecht, soort: "Avondeten", personen: dg.personen || stdPersonen(), ingredienten: dg.ingredienten || [], stappen: ""};
+        const r = {id: "r-" + Date.now().toString(36), naam: dg.gerecht, soort: dg.moment === "Bakken" ? "Bakken" : "Avondeten", personen: dg.personen || stdPersonen(), ingredienten: dg.ingredienten || [], stappen: ""};
         await store.saveRecept(r); dg.receptId = r.id; dg.basisPersonen = r.personen; bewaard = true;
       }
-      await store.saveWeek(wk); closeSheet(); toast(b.id === "g-del" ? "Dag leeggemaakt" : bewaard ? "Op het menu gezet en bewaard in het receptenboek" : "Op het menu gezet");
+      await store.saveWeek(wk); closeSheet(); toast(b.id === "g-del" ? "Gerecht weggehaald" : bewaard ? "Op het menu gezet en bewaard in het receptenboek" : "Op het menu gezet");
     }
   });
 }

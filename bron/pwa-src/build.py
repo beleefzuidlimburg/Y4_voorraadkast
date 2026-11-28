@@ -218,7 +218,54 @@ head = f'''<!doctype html>
 {login_css}
 </head>
 <body>
-'''
+<div id="splash" aria-hidden="true">
+<style>
+#splash{{position:fixed;inset:0;z-index:200;background:#FBF8F0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .35s ease;font-family:system-ui,-apple-system,sans-serif}}
+@media (prefers-color-scheme: dark){{#splash{{background:#15140F;color:#F4EFE2}}}}
+#splash.weg{{opacity:0;pointer-events:none}}
+#splash .slogo{{width:64px;height:64px;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.18);animation:sIn .4s ease both}}
+#splash .kast{{position:relative;width:150px;height:168px;border-radius:14px;background:#FFD23F;border:4px solid #2B2410;box-sizing:border-box;perspective:520px;animation:sIn .4s .1s ease both}}
+#splash .binnen{{position:absolute;inset:6px;border-radius:8px;background:#FFF6D6;display:grid;grid-template-rows:repeat(3,1fr);overflow:hidden}}
+#splash .plank{{border-bottom:4px solid #2B2410;display:flex;align-items:flex-end;justify-content:center;gap:6px;padding:0 6px}}
+#splash .plank:last-child{{border-bottom:0}}
+#splash .pot{{width:16px;border-radius:4px 4px 2px 2px;opacity:0;animation:sPot .3s ease both}}
+#splash .deur{{position:absolute;top:2px;bottom:2px;width:calc(50% - 3px);background:#FFC21A;border:3px solid #2B2410;border-radius:8px;box-sizing:border-box;animation-duration:.7s;animation-delay:.45s;animation-timing-function:cubic-bezier(.3,.7,.3,1);animation-fill-mode:both}}
+#splash .deur::after{{content:"";position:absolute;top:50%;width:6px;height:18px;margin-top:-9px;border-radius:3px;background:#2B2410}}
+#splash .links{{left:2px;transform-origin:left center;animation-name:sLinks}}
+#splash .links::after{{right:8px}}
+#splash .rechts{{right:2px;transform-origin:right center;animation-name:sRechts}}
+#splash .rechts::after{{left:8px}}
+#splash .stekst{{font-weight:700;font-size:1rem;animation:sIn .4s .3s ease both}}
+#splash .stekst span{{display:inline-block;animation:sDot 1s infinite}}
+#splash .stekst span:nth-child(2){{animation-delay:.2s}}#splash .stekst span:nth-child(3){{animation-delay:.4s}}
+@keyframes sIn{{from{{opacity:0;transform:translateY(8px)}}to{{opacity:1;transform:none}}}}
+@keyframes sLinks{{to{{transform:rotateY(-72deg)}}}}
+@keyframes sRechts{{to{{transform:rotateY(72deg)}}}}
+@keyframes sPot{{from{{opacity:0;transform:translateY(-10px)}}to{{opacity:1;transform:none}}}}
+@keyframes sDot{{0%,100%{{opacity:.2}}50%{{opacity:1}}}}
+@media (prefers-reduced-motion: reduce){{#splash *{{animation-duration:.01s!important;animation-delay:0s!important}}}}
+</style>
+<img class="slogo" src="icon-192.png" alt="">
+<div class="kast">
+  <div class="binnen">
+    <div class="plank"><i class="pot" style="height:26px;background:#E0533D;animation-delay:.9s"></i><i class="pot" style="height:20px;background:#3E8E5A;animation-delay:1s"></i><i class="pot" style="height:30px;background:#2F6FB5;animation-delay:1.1s"></i></div>
+    <div class="plank"><i class="pot" style="height:22px;background:#F08A24;animation-delay:1s"></i><i class="pot" style="height:28px;background:#8C5BB8;animation-delay:1.1s"></i><i class="pot" style="height:18px;background:#E0533D;animation-delay:1.2s"></i></div>
+    <div class="plank"><i class="pot" style="height:24px;background:#3E8E5A;animation-delay:1.1s"></i><i class="pot" style="height:16px;background:#2F6FB5;animation-delay:1.2s"></i><i class="pot" style="height:26px;background:#F08A24;animation-delay:1.3s"></i></div>
+  </div>
+  <div class="deur links"></div><div class="deur rechts"></div>
+</div>
+<div class="stekst">Voorraad bijwerken<span>.</span><span>.</span><span>.</span></div>
+</div>
+<script>
+(function(){{
+  var t0 = Date.now(), sp = document.getElementById("splash"); if (!sp) return;
+  function klaar(){{ var st = document.getElementById("synctxt"); return st && !/Verbinden/.test(st.textContent); }}
+  function weg(){{ clearInterval(iv); sp.classList.add("weg"); setTimeout(function(){{ sp.remove(); }}, 400); }}
+  var iv = setInterval(function(){{ var t = Date.now() - t0; if ((t > 1700 && klaar()) || t > 3000) weg(); }}, 100);
+  sp.addEventListener("click", weg);
+}})();
+</script>
+'''''
 scripts = '''<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="shim.js"></script>
