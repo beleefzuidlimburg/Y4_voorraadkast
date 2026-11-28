@@ -1,5 +1,13 @@
 [
   {
+    "versie": "2.3",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Instellingen zit nu rechtsboven (tandwieltje), niet meer in de balk onderin",
+      "De vraag 'Wijzigingen opslaan?' komt nu ook als je in Instellingen iets aanvinkt, een naam verandert of een winkel of plek weghaalt. 'Niet opslaan' zet alles terug zoals het was"
+    ]
+  },
+  {
     "versie": "2.2",
     "datum": "28 nov 2026",
     "nieuw": [
