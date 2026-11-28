@@ -1,5 +1,13 @@
 [
   {
+    "versie": "2.7",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Eén product bij meerdere winkels: kies bij het product bijv. AH én Lidl. Het staat dan onder beide winkels op de boodschappenlijst",
+      "Nieuwe barcode van iets dat je al hebt (bijv. melk van Lidl)? Kies 'Hoort bij: Melk'. Beide barcodes tellen dan bij hetzelfde product"
+    ]
+  },
+  {
     "versie": "2.6",
     "datum": "28 nov 2026",
     "nieuw": [

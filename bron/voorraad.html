@@ -777,11 +777,12 @@ async function winkelErbij(w){
   S.settings.winkels = [...winkels(), w]; await store.saveSettings();
 }
 function winkels(){ const w = (S.settings && S.settings.winkels); return Array.isArray(w) && w.length ? w : ["AH","Lidl"]; }
-function winkelOk(i){ const f = S.winkelFilter; return f === "Alles" || (f === "Maakt niet uit" ? !i.winkel : i.winkel === f); }
+function winkelsVan(i){ return [...new Set([i.winkel, ...(Array.isArray(i.winkels) ? i.winkels : [])].filter(Boolean))]; }
+function winkelOk(i, f){ f = f || S.winkelFilter; return f === "Alles" || (f === "Maakt niet uit" ? !winkelsVan(i).length : winkelsVan(i).includes(f)); }
 function viewLijst(){
   const alle = [...S.items.values()].filter(i => i.opLijst);
   const items = alle.filter(winkelOk);
-  const wchips = ["Alles", ...winkels(), "Maakt niet uit"].map(w => `<button class="chip" data-wfilter="${esc(w)}" aria-pressed="${S.winkelFilter===w}">${esc(w)}${w!=="Alles"?` (${alle.filter(i => w==="Maakt niet uit" ? !i.winkel : i.winkel===w).length})`:""}</button>`).join("");
+  const wchips = ["Alles", ...winkels(), "Maakt niet uit"].map(w => `<button class="chip" data-wfilter="${esc(w)}" aria-pressed="${S.winkelFilter===w}">${esc(w)}${w!=="Alles"?` (${alle.filter(i => winkelOk(i, w)).length})`:""}</button>`).join("");
   let html = `<div class="chips" role="group" aria-label="Winkel" style="margin-bottom:10px">${wchips}</div><form class="row" id="lijstForm" style="margin-bottom:14px"><input type="text" id="lijstIn" placeholder="Iets toevoegen aan de lijst…" aria-label="Product voor de lijst" style="flex:1 1 200px"><button class="btn primary" type="submit">${I.plus}Toevoegen</button></form>`;
   if (!items.length && alle.length) return html + `<div class="empty"><p>Niets voor deze winkel.</p></div>`;
   if (!items.length) return html + `<div class="empty"><h2>Niets nodig</h2><p>Zet je een product in de voorraad op 0, dan komt het hier vanzelf op.</p></div>`;
@@ -802,7 +803,7 @@ function shopRow(it){
   return `<div class="shop ${it.inMandje?"done":""}">
     <button class="check" data-mand="${esc(it.id)}" aria-label="${it.inMandje?"Niet in mandje":"In mandje"}">${it.inMandje?I.check:""}</button>
     <div class="body"><div class="naamrij"><div class="naam">${fotoHtml(it, true)}${esc(it.naam)}${it.lijstAantal>1?` <span class="small">× ${it.lijstAantal}</span>`:""}</div>${it.nieuw ? "" : allergieStippen(it)}</div>${it.lijstNotitie || it.merk ? `<div class="small">${esc([it.lijstNotitie, it.merk].filter(Boolean).join(" · "))}</div>` : ""}
-    <div class="row" style="margin-top:4px;gap:8px"><button class="winkel" data-winkel="${esc(it.id)}" aria-label="Winkel kiezen">${esc(it.winkel || "Winkel?")}</button><label class="plekkies"><span class="small">Komt in:</span><select data-lplek="${esc(it.id)}" aria-label="Plek in huis">${(PLEKKEN.includes(it.plek) ? PLEKKEN : [it.plek || "Overig", ...PLEKKEN]).map(p => `<option ${it.plek === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></label>${(() => { const l = winkelLink(it); return l ? `<a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.tekst)}</a>` : ""; })()}</div></div>
+    <div class="row" style="margin-top:4px;gap:8px"><button class="winkel" data-winkel="${esc(it.id)}" aria-label="Winkel kiezen">${esc(winkelsVan(it).join(" / ") || "Winkel?")}</button><label class="plekkies"><span class="small">Komt in:</span><select data-lplek="${esc(it.id)}" aria-label="Plek in huis">${(PLEKKEN.includes(it.plek) ? PLEKKEN : [it.plek || "Overig", ...PLEKKEN]).map(p => `<option ${it.plek === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></label>${(() => { const l = winkelLink(it); return l ? `<a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.tekst)}</a>` : ""; })()}</div></div>
     <button class="iconbtn" data-open="${esc(it.id)}" aria-label="Details">›</button>
   </div>`;
 }
@@ -1568,7 +1569,8 @@ function editSheet(item, opts={}){
   const isNew = !S.items.has(it.id);
   const ps = S.settings.personen || [];
   const sh = openSheet(sheetHead(isNew ? (opts.titel || "Nieuw product") : "Product") + `<div class="body">
-    ${it.ean?`<div class="small">Barcode <span class="ean">${esc(it.ean)}</span></div>`:""}
+    ${it.ean || (it.eans||[]).length ? `<div class="small">Barcode${(it.eans||[]).length ? "s" : ""} <span class="ean">${esc([it.ean, ...(it.eans||[])].filter(Boolean).join(", "))}</span></div>` : ""}
+    ${isNew && it.ean && S.items.size ? `<label class="f koppel"><span>Hebben we dit al, maar van een andere winkel? (bijv. melk van AH en van Lidl)</span><select id="e-zelfde"><option value="">Nee, dit is een nieuw product</option>${[...S.items.values()].filter(x => x.naam).sort((a,b) => a.naam.localeCompare(b.naam, "nl")).map(x => `<option value="${esc(x.id)}">Ja, hoort bij: ${esc(x.naam)}${x.merk ? " (" + esc(x.merk) + ")" : ""}</option>`).join("")}</select></label>` : ""}
     <div id="verdict"></div>
     ${opts.labelKnop && S.sample && S.imagesOk ? `<div class="panel" style="padding:12px"><div class="row"><button class="btn primary" type="button" id="labelBtn">${I.cam}Foto van het etiket</button><span class="small" style="flex:1 1 180px">Claude leest naam en allergenen van de ingrediëntenlijst.</span></div><div id="labelOut"></div></div>` : ""}
     <label class="f"><span>Naam</span><input type="text" id="e-naam" value="${esc(it.naam)}" placeholder="bijv. Glutenvrije crackers"></label>
@@ -1583,7 +1585,7 @@ function editSheet(item, opts={}){
     </div>
     <label class="f"><span>Houdbaar tot (mag leeg)</span><input type="date" id="e-tht" value="${esc(it.tht||"")}"></label>
     <div class="fotorij"><div id="e-fotovak">${it.foto ? `<img class="thumb groot" src="${esc(it.foto)}" alt="">` : `<span class="thumb groot leeg">${I.cam}</span>`}</div><div class="row" style="gap:8px"><button class="btn small ghost" type="button" id="e-foto">${I.cam}${it.foto ? "Andere foto" : "Foto van product"}</button>${it.foto ? `<button class="btn small ghost" type="button" id="e-fotoweg">Foto weg</button>` : ""}</div></div>
-    <label class="f"><span>Winkel</span><select id="e-winkel"><option value="">Maakt niet uit</option>${[...new Set([...winkels(), ...(it.winkel ? [it.winkel] : [])])].map(w => `<option ${it.winkel === w ? "selected" : ""}>${esc(w)}</option>`).join("")}</select></label>
+    <div class="f"><span>Te koop bij (kies er één of meer)</span><div class="quick" id="e-winkels">${[...new Set([...winkels(), ...winkelsVan(it)])].map(w => `<button type="button" class="chip" data-ewinkel="${esc(w)}" aria-pressed="${winkelsVan(it).includes(w)}">${esc(w)}</button>`).join("")}</div></div>
     <label class="f"><span>Link naar dit product in de webwinkel (mag leeg, bijv. van ah.nl)</span><input type="text" id="e-link" inputmode="url" autocomplete="off" value="${esc(it.link||"")}" placeholder="https://www.ah.nl/producten/…"></label>
     <hr class="sep">
     <h2>Allergenen</h2>
@@ -1632,6 +1634,15 @@ function editSheet(item, opts={}){
         catch{ toast("Deze foto kon niet geopend worden."); }
       }); return;
     }
+    if (b.dataset.ewinkel !== undefined){ b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); return; }
+    if (b.id === "e-save" && $("#e-zelfde", sh) && $("#e-zelfde", sh).value){
+      const ex = clone(S.items.get($("#e-zelfde", sh).value)); if (!ex) return;
+      ex.eans = [...new Set([...(ex.eans||[]), it.ean].filter(x => x && x !== ex.ean))];
+      ex.aantal = (ex.aantal||0) + Math.max(1, parseInt(($("#e-aantal", sh)||{}).value, 10) || 1); ex.opLijst = false; ex.inMandje = false;
+      const ws = [...sh.querySelectorAll("[data-ewinkel][aria-pressed=true]")].map(x => x.dataset.ewinkel);
+      const alle = [...new Set([...winkelsVan(ex), ...ws])]; ex.winkel = alle[0] || ""; ex.winkels = alle.slice(1);
+      await store.saveItem(ex); closeSheet(); toast(`Barcode gekoppeld aan ${ex.naam}. Er staan er nu ${ex.aantal}.`); return;
+    }
     if (b.id === "e-fotoweg"){ it.foto = ""; $("#e-fotovak", sh).innerHTML = `<span class="thumb groot leeg">${I.cam}</span>`; b.remove(); return; }
     if (b.id === "e-save" || b.id === "e-op"){
       readForm(it, sh);
@@ -1662,7 +1673,7 @@ function readForm(it, sh){
   it.min = Math.max(0, Math.min(99, parseInt((($("#e-min", sh) || {}).value), 10) || 0));
   it.plek = $("#e-plek", sh).value; it.cat = $("#e-cat", sh).value;
   it.tht = $("#e-tht", sh).value || "";
-  if ($("#e-winkel", sh)) it.winkel = $("#e-winkel", sh).value;
+  if ($("#e-winkels", sh)){ const ws = [...sh.querySelectorAll("[data-ewinkel][aria-pressed=true]")].map(x => x.dataset.ewinkel); it.winkel = ws[0] || ""; it.winkels = ws.slice(1); }
   const link = (($("#e-link", sh) || {}).value || "").trim(); it.link = /^https:\/\/\S+$/.test(link) ? link.slice(0, 500) : "";
 }
 // Link naar de winkel: eigen link, anders zoeken in de webwinkel van de gekozen winkel
@@ -1673,12 +1684,14 @@ const WINKEL_ZOEK = [
   [/^plus$/i, "https://www.plus.nl/zoekresultaten?SearchTerm="]
 ];
 function winkelLink(it){
-  if (it.link && /^https:\/\//.test(it.link)) return {url: it.link, tekst: "Open product"};
-  if (!it.winkel) return null;
+  const alle = winkelsVan(it);
+  const wk = alle.includes(S.winkelFilter) ? S.winkelFilter : alle[0] || "";
+  if (it.link && /^https:\/\//.test(it.link) && (!wk || wk === it.winkel)) return {url: it.link, tekst: "Open product"};
+  if (!wk) return null;
   const q = encodeURIComponent(schoneNaam(it.naam) + (it.merk ? " " + it.merk : ""));
-  const w = WINKEL_ZOEK.find(([re]) => re.test(it.winkel.trim()));
-  if (w) return {url: w[1] + q, tekst: "Zoek bij " + it.winkel};
-  return {url: "https://www.google.com/search?q=" + encodeURIComponent(it.winkel + " ") + q, tekst: "Zoek bij " + it.winkel};
+  const w = WINKEL_ZOEK.find(([re]) => re.test(wk.trim()));
+  if (w) return {url: w[1] + q, tekst: "Zoek bij " + wk};
+  return {url: "https://www.google.com/search?q=" + encodeURIComponent(wk + " ") + q, tekst: "Zoek bij " + wk};
 }
 function bronTekst(it){
   if (it.bron === "etiket") return "Ingevuld door Claude vanaf de foto van het etiket. Kijk even mee of het klopt.";
@@ -1725,7 +1738,7 @@ function findByName(naam){
   return null;
 }
 function findByEan(ean){
-  for (const it of S.items.values()) if (it.ean && it.ean === ean) return it;
+  for (const it of S.items.values()) if ((it.ean && it.ean === ean) || (Array.isArray(it.eans) && it.eans.includes(ean))) return it;
   return null;
 }
 
@@ -2028,7 +2041,7 @@ document.addEventListener("click", async ev => {
   if (d.weekkopie){ return weekKopieSheet(d.weekkopie); }
   if (d.ruil){ return ruilSheet(d.wk, d.ruil); }
   if (d.weekhalen){ return weekHalen(d.weekhalen); }
-  if (d.winkel){ const it = clone(S.items.get(d.winkel)); if (!it) return; const opts = ["", ...winkels()]; it.winkel = opts[(opts.indexOf(it.winkel||"") + 1) % opts.length]; await store.saveItem(it); return; }
+  if (d.winkel){ const it = clone(S.items.get(d.winkel)); if (!it) return; if (winkelsVan(it).length > 1) return editSheet(it); const opts = ["", ...winkels()]; it.winkel = opts[(opts.indexOf(it.winkel||"") + 1) % opts.length]; await store.saveItem(it); return; }
   if (d.dag){ return dagSheet(d.wk, d.dag); }
   if (d.halen){ return menuHalen(d.wk, d.halen); }
   if (d.gekookt){ return menuGekookt(d.wk, d.gekookt); }
