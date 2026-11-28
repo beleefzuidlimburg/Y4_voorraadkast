@@ -101,6 +101,7 @@ rep('''  editSheet(newItem({ean: code, id: "ean-" + code}), {titel:"Nieuw produc
   editSheet(newItem({ean: code, id: "ean-" + code}), {titel:"Nieuw product", labelKnop:true});
   toast("Nog onbekend. Vul het één keer in, daarna herkent de app het.");''')
 
+exec(open(os.path.join(HIER, "scan_blok.py"), encoding="utf8").read())
 exec(open(os.path.join(HIER, "import_blok.py"), encoding="utf8").read())
 exec(open(os.path.join(HIER, "recept_blok.py"), encoding="utf8").read())
 
