@@ -57,9 +57,28 @@ function receptNakijken(lines){
   });
   return {regels, personen};
 }
+// Tekst van een foto lezen op de telefoon zelf (Tesseract, gratis, er gaat niets naar Claude)
+function laadScript(src){ return new Promise((ok, nee) => { if ([...document.scripts].some(x => x.src === src)) return ok(); const el = document.createElement("script"); el.src = src; el.onload = ok; el.onerror = nee; document.head.append(el); }); }
+async function leesFotoTekst(file, voortgang){
+  await laadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js");
+  const blob = await scaledBlob(file, 2200);
+  const w = await window.Tesseract.createWorker("nld", 1, {logger: m => { if (m && m.status === "recognizing text" && voortgang) voortgang(Math.round((m.progress || 0) * 100)); }});
+  try{ const r = await w.recognize(blob); return (r && r.data && r.data.text) || ""; }
+  finally{ try{ await w.terminate(); }catch{} }
+}
 function tekstNaarRecept(t){
-  const regels = String(t || "").split(/\n+/).map(x => x.replace(/^[\s•\-*·▢☐]+/, "").trim()).filter(Boolean);
+  const regels = String(t || "").split(/\n+/).map(x => x.replace(/^[\s•\-*·▢☐□○●◦]+/, "").trim()).filter(Boolean);
   if (regels.length < 2) return null;
+  // Met kopjes (Ingrediënten / Bereiding) uit een kookboek of papiertje
+  const iI = regels.findIndex(x => /^(ingredi[eë]nten|benodigdheden|nodig|boodschappen)\b/i.test(x));
+  const iB = regels.findIndex(x => /^(bereiding|werkwijze|zo maak je het|aan de slag|instructies)\b/i.test(x));
+  if (iI >= 0){
+    const eind = iB > iI ? iB : regels.length;
+    const ingrK = regels.slice(iI + 1, eind).filter(x => x.length < 90);
+    const stappenK = iB > iI ? regels.slice(iB + 1) : regels.slice(eind).filter(x => x.length > 40);
+    const naamK = regels.slice(0, iI).find(x => x.length < 70 && parseRegel(x).aantal == null) || "";
+    if (ingrK.length) return {naam: naamK.slice(0, 80), ingredienten: ingrK.slice(0, 40), stappen: stappenK.map((x, i) => (/^\d+[.)]/.test(x) ? x : (i + 1) + ". " + x)).join("\n").slice(0, 4000)};
+  }
   const ingr = regels.filter(x => x.length < 90 && parseRegel(x).aantal != null);
   if (!ingr.length) return null;
   const naam = regels.find(x => x.length < 70 && parseRegel(x).aantal == null) || "";
@@ -98,10 +117,27 @@ rep('''    <label class="f"><span>Ingrediënten, één per regel (met hoeveelhei
     '''    ${window.receptOphalen ? `<div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Recept van een website</div>
       <p class="small" style="margin:0">Kopieer in Safari de link van het recept (of de tekst) en tik op Plakken. De app vult alles in en kijkt het na. Daarna hoef je alleen nog aan te passen.</p>
       <div class="row"><textarea id="r-url" rows="2" autocomplete="off" placeholder="Link of tekst van het recept" aria-label="Link of tekst van het recept" style="flex:1 1 200px"></textarea><button class="btn small ghost" type="button" id="r-urlplak">Plakken</button></div>
-      <button class="btn primary" type="button" id="r-ophalen">Ophalen en nakijken</button><div id="r-urlout"></div></div>` : ""}
+      <div class="row"><button class="btn primary" type="button" id="r-ophalen">Invullen en nakijken</button><button class="btn ghost" type="button" id="r-fotolees">${I.cam}Foto van recept</button><button class="btn ghost" type="button" id="r-scanhulp">Live scannen</button></div>
+      <div id="r-scanuitleg" hidden class="small" style="line-height:1.55"><b>Zo scan je een recept uit een boek of van een briefje:</b><br>1. Tik in het vak hierboven.<br>2. Kies <b>Tekst scannen</b>. Zie je dat niet, houd het vak dan even ingedrukt.<br>3. Richt de camera op het recept, wacht tot de tekst geel omlijnd is en tik op <b>Voeg in</b>.<br>4. Tik op <b>Invullen en nakijken</b>.<br>Lukt <b>Foto van recept</b> niet goed? Open de foto in Foto's, houd de tekst ingedrukt, kies <b>Selecteer alles</b> en <b>Kopieer</b>, en tik hier op Plakken.</div>
+      <div id="r-urlout"></div></div>` : ""}
     <label class="f"><span>Ingrediënten, één per regel (met hoeveelheid)</span>''')
 rep('''    if (b.id === "r-claude") return claudeRecept(sh, b);''',
     '''    if (b.id === "r-claude") return claudeRecept(sh, b);
+    if (b.id === "r-fotolees"){
+      pickFile("fileBon", async f => {
+        const out = $("#r-urlout", sh); b.disabled = true;
+        out.innerHTML = `<div class="thinking" style="margin-top:8px"><span class="spin"></span><span id="r-ocrtxt">Tekst op de foto lezen… de eerste keer duurt dit even.</span></div>`;
+        try{
+          const tekst = await leesFotoTekst(f, pct => { const e = document.getElementById("r-ocrtxt"); if (e) e.textContent = "Tekst op de foto lezen… " + pct + "%"; });
+          if (!document.getElementById("sheet")) return;
+          if (!tekst || tekst.trim().length < 20){ out.innerHTML = `<p class="small" style="margin-top:8px">Er stond weinig leesbare tekst op de foto. Probeer een scherpere foto, recht van boven en met goed licht.</p>`; return; }
+          $("#r-url", sh).value = tekst.trim(); $("#r-url", sh).rows = 6;
+          $("#r-ophalen", sh).click();
+        }catch(e){ console.warn(e); out.innerHTML = `<p class="small" style="margin-top:8px">De foto lezen lukte niet${navigator.onLine ? "" : " (geen internet)"}. Probeer Live scannen.</p>`; }
+        finally{ b.disabled = false; }
+      }); return;
+    }
+    if (b.id === "r-scanhulp"){ const u = $("#r-scanuitleg", sh); u.hidden = !u.hidden; if (!u.hidden){ const v = $("#r-url", sh); v.rows = 6; v.focus(); } return; }
     if (b.id === "r-nakijk"){ $("#r-check", sh).innerHTML = nakijkHtml(splitsSpullen($("#r-ingr", sh).value.split("\\n")).ingr); return; }
     if (b.id === "r-urlplak"){ try{ $("#r-url", sh).value = (await navigator.clipboard.readText()).trim(); $("#r-ophalen", sh).click(); }catch{ toast("Plakken lukte niet. Houd het vak ingedrukt en kies Plakken."); } return; }
     if (b.id === "r-ophalen"){

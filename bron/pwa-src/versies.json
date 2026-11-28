@@ -1,5 +1,15 @@
 [
   {
+    "versie": "1.8",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Recept van een foto lezen: maak een foto of kies er een uit je fotobibliotheek",
+      "Recept live scannen met Tekst scannen van de iPhone",
+      "Foto van het gerecht bij een recept, ook uit je fotobibliotheek",
+      "Slimmer invullen als er kopjes als Ingrediënten en Bereiding in de tekst staan"
+    ]
+  },
+  {
     "versie": "1.7",
     "datum": "28 nov 2026",
     "nieuw": [

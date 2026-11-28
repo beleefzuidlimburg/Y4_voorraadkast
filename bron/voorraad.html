@@ -943,6 +943,7 @@ function receptSheet(id){
     const info = gerechtInfo(r, pers / basis);
     const halen = info.rows.filter(x => !x.thuis);
     $("#rbody", sh).innerHTML = `
+      ${r.foto && /^data:image\//.test(r.foto) ? `<img src="${esc(r.foto)}" alt="${esc(r.naam)}" style="width:100%;max-height:240px;object-fit:cover;border-radius:14px">` : ""}
       <div class="pers"><span><b>Voor hoeveel ${r.soort==="Bakken"?"stuks/porties":"personen"}?</b></span><div class="stepper"><button data-rp="-1" aria-label="Minder">−</button><output>${pers}</output><button data-rp="1" aria-label="Meer">+</button></div></div>
       <div id="verdict">${verdictHtml({allergenen: info.al})}</div>
       ${info.onbekendeIngr ? `<p class="small">${info.onbekendeIngr} ingrediënt${info.onbekendeIngr>1?"en staan":" staat"} nog niet in de app. Daarvan weet de app de allergenen nog niet.</p>` : ""}
@@ -1021,6 +1022,9 @@ function receptEdit(r){
     <label class="f"><span>Ingrediënten, één per regel (met hoeveelheid)</span><textarea id="r-ingr" rows="8" placeholder="250 g glutenvrije bloem&#10;200 ml havermelk&#10;2 bananen&#10;Bakpoeder">${esc((r.ingredienten||[]).join("\n"))}</textarea></label>
     <label class="f"><span>Benodigdheden: keukenspullen zoals bakplaat of mengkom (tellen niet mee)</span><textarea id="r-spullen" rows="3" placeholder="Bakplaat&#10;Bakpapier&#10;Mengkom">${esc((r.benodigdheden||[]).join("\n"))}</textarea></label>
     <label class="f"><span>Bereiding (mag leeg)</span><textarea id="r-stappen" rows="5">${esc(r.stappen||"")}</textarea></label>
+    <div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Foto van het gerecht (mag leeg)</div>
+      <div id="r-fotovak">${r.foto ? `<img src="${esc(r.foto)}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px">` : ""}</div>
+      <div class="row"><button class="btn small ghost" type="button" id="r-gfoto">${I.cam}${r.foto ? "Andere foto" : "Foto toevoegen"}</button>${r.foto ? `<button class="btn small ghost" type="button" id="r-gfotoweg">Foto weg</button>` : ""}</div></div>
     <label class="f"><span>Link naar het originele recept (mag leeg)</span><input type="text" id="r-bron" inputmode="url" value="${esc(r.bron||"")}" placeholder="https://…"></label>
     <div class="row"><button class="btn primary" id="r-save" style="flex:1 1 160px">${I.check}Opslaan</button>${isNew?"":`<button class="btn danger" id="r-del">${I.trash}Weg</button>`}</div>
     <div id="r-delc"></div>
@@ -1029,6 +1033,14 @@ function receptEdit(r){
     const b = ev.target.closest("button"); if (!b) return;
     if (b.hasAttribute("data-close")) return closeSheet();
     if (b.id === "r-claude") return claudeRecept(sh, b);
+    if (b.id === "r-gfoto"){
+      pickFile("fileBon", async f => {
+        try{ const blob = await scaledBlob(f, 720); r.foto = await new Promise((ok, nee) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = nee; fr.readAsDataURL(blob); });
+          $("#r-fotovak", sh).innerHTML = `<img src="${esc(r.foto)}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px">`; b.textContent = "Andere foto"; }
+        catch{ toast("Deze foto kon niet geopend worden."); }
+      }); return;
+    }
+    if (b.id === "r-gfotoweg"){ r.foto = ""; $("#r-fotovak", sh).innerHTML = ""; b.remove(); return; }
     if (b.id === "r-eigenvv"){
       const lines = $("#r-ingr", sh).value.split("\n"); for (const v of vervangVoorstellen(lines)) lines[v.i] = v.nieuw;
       $("#r-ingr", sh).value = lines.join("\n"); b.disabled = true; b.textContent = "Toegepast"; return;
