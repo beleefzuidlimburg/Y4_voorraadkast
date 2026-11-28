@@ -912,6 +912,11 @@ function viewRecepten(){
 }
 
 // Recept bekijken: aantal personen kiezen, zien wat er is
+// Keukenspullen (bakplaat, mengkom...) horen niet bij de ingrediënten
+const RE_SPULLEN = /(^|[^a-zà-ÿ])(bakplaat|bakplaten|bakpapier|bakmat|bakblik|mengkom|mengkommen|beslagkom|kom|kommen|ovenschaal|springvorm|cakevorm|bakvorm|taartvorm|quichevorm|muffinvorm\w*|cupcakevorm\w*|papiervorm\w*|vormpjes|uitsteekvorm\w*|pan|koekenpan|braadpan|steelpan|wokpan|garde|mixer|handmixer|staafmixer|keukenmachine|foodprocessor|blender|spatel|pannenlikker|lepel|houten lepel|deegroller|vershoudfolie|plasticfolie|aluminiumfolie|zeef|rasp|weegschaal|maatbeker|snijplank|mes|ovenrooster|rooster|spuitzak|spuitmondje|kwast|theedoek|ovenwant|prikker|satéstokjes|cocktailprikkers)([^a-zà-ÿ]|$)/i;
+const RE_ETEN_EENHEID = /\d\s*(g|gr|gram|kg|ml|cl|dl|l|liter|el|tl|eetlepels?|theelepels?)\b/i;
+function isSpullen(line){ const t = String(line || "").toLowerCase(); return RE_SPULLEN.test(t) && !RE_ETEN_EENHEID.test(t); }
+function splitsSpullen(lines){ const ingr = [], spullen = []; for (const l of lines.map(x => String(x).trim()).filter(Boolean)) (isSpullen(l) ? spullen : ingr).push(l); return {ingr, spullen}; }
 function perPersoon(ingr, i, basis){
   const line = (ingr || []).filter(Boolean)[i]; if (!line || !(basis > 1)) return "";
   const pr = parseRegel(line); if (pr.aantal == null) return "";
@@ -932,6 +937,7 @@ function receptSheet(id){
       <div class="ilist">${info.rows.map((x, i) => { const pp = perPersoon(r.ingredienten, i, basis); return `<div class="irow"><span class="st ${x.thuis?"thuis":"halen"}">${x.thuis?"In huis":"Halen"}</span><span>${esc(x.tekst)}${pp ? `<span class="small" style="display:block">${esc(pp)} per ${r.soort==="Bakken"?"stuk":"persoon"}</span>` : ""}</span></div>`; }).join("")}</div>
       ${(() => { const vs = vervangVoorstellen(r.ingredienten); return vs.length ? `<div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Jullie vervangers</div>${vs.map(v => `<div class="row" style="justify-content:space-between"><span class="small">${esc(v.oud)} → <b>${esc(v.nieuw)}</b></span><button class="btn small ghost" data-vv="${v.i}">Vervangen</button></div>`).join("")}${vs.length > 1 ? `<button class="btn small primary" data-vv="alle">Alles vervangen</button>` : ""}</div>` : ""; })()}
       ${r.bron && /^https:\/\//.test(r.bron) ? `<a href="${esc(r.bron)}" target="_blank" rel="noopener" class="small">Origineel recept openen</a>` : ""}
+      ${(r.benodigdheden||[]).length ? `<details><summary><b>Benodigdheden</b></summary><p style="white-space:pre-wrap">${esc(r.benodigdheden.join("\n"))}</p></details>` : ""}
       ${r.stappen ? `<details><summary><b>Bereiding</b></summary><p style="white-space:pre-wrap">${esc(r.stappen)}</p></details>` : ""}
       <div class="row">
         ${halen.length ? `<button class="btn primary" id="r-halen">${I.plus}${halen.length} op de boodschappenlijst</button>` : `<span class="tag ok">${I.ok}Alles in huis</span>`}
@@ -980,6 +986,7 @@ function receptEdit(r){
       <div id="r-inout"></div></div>` : ""}
     ${S.sample ? `<div class="panel" style="padding:12px"><div class="row"><button class="btn ghost" type="button" id="r-claude">Recept laten zoeken door Claude</button><span class="small" style="flex:1 1 180px">Typ eerst een naam, bijvoorbeeld "pepernoten". Claude maakt het zonder de allergieën van jullie gezin.</span></div><div id="r-out"></div></div>` : ""}
     <label class="f"><span>Ingrediënten, één per regel (met hoeveelheid)</span><textarea id="r-ingr" rows="8" placeholder="250 g glutenvrije bloem&#10;200 ml havermelk&#10;2 bananen&#10;Bakpoeder">${esc((r.ingredienten||[]).join("\n"))}</textarea></label>
+    <label class="f"><span>Benodigdheden: keukenspullen zoals bakplaat of mengkom (tellen niet mee)</span><textarea id="r-spullen" rows="3" placeholder="Bakplaat&#10;Bakpapier&#10;Mengkom">${esc((r.benodigdheden||[]).join("\n"))}</textarea></label>
     <label class="f"><span>Bereiding (mag leeg)</span><textarea id="r-stappen" rows="5">${esc(r.stappen||"")}</textarea></label>
     <label class="f"><span>Link naar het originele recept (mag leeg)</span><input type="text" id="r-bron" inputmode="url" value="${esc(r.bron||"")}" placeholder="https://…"></label>
     <div class="row"><button class="btn primary" id="r-save" style="flex:1 1 160px">${I.check}Opslaan</button>${isNew?"":`<button class="btn danger" id="r-del">${I.trash}Weg</button>`}</div>
@@ -1007,7 +1014,9 @@ function receptEdit(r){
     if (b.id === "r-save"){
       r.naam = $("#r-naam", sh).value.trim(); if (!r.naam){ toast("Vul een naam in."); return; }
       r.soort = $("#r-soort", sh).value; r.personen = Math.max(1, parseInt($("#r-pers", sh).value,10) || stdPersonen());
-      r.ingredienten = $("#r-ingr", sh).value.split("\n").map(x => x.trim()).filter(Boolean).slice(0,40);
+      const sp = splitsSpullen($("#r-ingr", sh).value.split("\n"));
+      r.ingredienten = sp.ingr.slice(0,40);
+      r.benodigdheden = [...new Set([...$("#r-spullen", sh).value.split("\n").map(x => x.trim()).filter(Boolean), ...sp.spullen])].slice(0,30);
       r.stappen = $("#r-stappen", sh).value.trim().slice(0,4000);
       const bron = $("#r-bron", sh).value.trim(); r.bron = /^https:\/\/\S+$/.test(bron) ? bron.slice(0,500) : "";
       await store.saveRecept(r); closeSheet(); S.tab = "menu"; S.menuView = "recepten"; render(); receptSheet(r.id);

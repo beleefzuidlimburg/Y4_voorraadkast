@@ -102,7 +102,7 @@ rep('''    <label class="f"><span>Ingrediënten, één per regel (met hoeveelhei
     <label class="f"><span>Ingrediënten, één per regel (met hoeveelheid)</span>''')
 rep('''    if (b.id === "r-claude") return claudeRecept(sh, b);''',
     '''    if (b.id === "r-claude") return claudeRecept(sh, b);
-    if (b.id === "r-nakijk"){ $("#r-check", sh).innerHTML = nakijkHtml($("#r-ingr", sh).value.split("\\n")); return; }
+    if (b.id === "r-nakijk"){ $("#r-check", sh).innerHTML = nakijkHtml(splitsSpullen($("#r-ingr", sh).value.split("\\n")).ingr); return; }
     if (b.id === "r-urlplak"){ try{ $("#r-url", sh).value = (await navigator.clipboard.readText()).trim(); $("#r-ophalen", sh).click(); }catch{ toast("Plakken lukte niet. Houd het vak ingedrukt en kies Plakken."); } return; }
     if (b.id === "r-ophalen"){
       const u = (($("#r-url", sh).value.match(/https?:\\/\\/[^\\s"'<>]+/) || [])[0] || "");
@@ -112,7 +112,9 @@ rep('''    if (b.id === "r-claude") return claudeRecept(sh, b);''',
         const r = tekstNaarRecept(t);
         if (!r){ out.innerHTML = `<p class="small" style="margin-top:8px">Plak een link die begint met https://, of de tekst van het recept.</p>`; return; }
         if (r.naam && !$("#r-naam", sh).value.trim()) $("#r-naam", sh).value = r.naam;
-        $("#r-ingr", sh).value = r.ingredienten.join("\\n");
+        const sp = splitsSpullen(r.ingredienten); r.ingredienten = sp.ingr;
+        $("#r-ingr", sh).value = sp.ingr.join("\\n");
+        if (sp.spullen.length) $("#r-spullen", sh).value = sp.spullen.join("\\n");
         if (r.stappen && !$("#r-stappen", sh).value.trim()) $("#r-stappen", sh).value = r.stappen;
         out.innerHTML = `<p class="small" style="margin-top:8px">Ingevuld uit de geplakte tekst. Kijk even of alle ingrediënten erin staan.</p>`;
         $("#r-check", sh).innerHTML = nakijkHtml(r.ingredienten);
@@ -125,7 +127,9 @@ rep('''    if (b.id === "r-claude") return claudeRecept(sh, b);''',
         if (r.naam && !$("#r-naam", sh).value.trim()) $("#r-naam", sh).value = r.naam;
         if (r.soort === "Bakken" || r.soort === "Avondeten") $("#r-soort", sh).value = r.soort;
         if (+r.personen > 0) $("#r-pers", sh).value = Math.min(40, Math.round(+r.personen));
-        $("#r-ingr", sh).value = (r.ingredienten || []).slice(0, 40).join("\\n");
+        const sp = splitsSpullen(r.ingredienten || []); r.ingredienten = sp.ingr;
+        $("#r-ingr", sh).value = sp.ingr.slice(0, 40).join("\\n");
+        $("#r-spullen", sh).value = sp.spullen.join("\\n");
         if (r.stappen) $("#r-stappen", sh).value = String(r.stappen).slice(0, 4000);
         $("#r-bron", sh).value = String(r.bron || u).slice(0, 500);
         out.innerHTML = `<p class="small" style="margin-top:8px">Opgehaald: <b>${esc(r.naam || "recept")}</b>. Hieronder staat de controle.</p>`;
