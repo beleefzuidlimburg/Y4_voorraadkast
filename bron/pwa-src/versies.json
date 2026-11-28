@@ -1,5 +1,13 @@
 [
   {
+    "versie": "1.10",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Zoekknop in de boodschappenlijst hoort nu bij de winkel die je per product kiest: AH, Jumbo, Lidl, Plus of een eigen winkel",
+      "Zonder gekozen winkel geen zoekknop meer"
+    ]
+  },
+  {
     "versie": "1.9",
     "datum": "28 nov 2026",
     "nieuw": [

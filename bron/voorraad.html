@@ -1410,13 +1410,20 @@ function readForm(it, sh){
   it.tht = $("#e-tht", sh).value || "";
   const link = (($("#e-link", sh) || {}).value || "").trim(); it.link = /^https:\/\/\S+$/.test(link) ? link.slice(0, 500) : "";
 }
-// Link naar de winkel: eigen link, anders zoeken bij AH of Jumbo
+// Link naar de winkel: eigen link, anders zoeken in de webwinkel van de gekozen winkel
+const WINKEL_ZOEK = [
+  [/^(ah|albert heijn)$/i, "https://www.ah.nl/zoeken?query="],
+  [/jumbo/i, "https://www.jumbo.com/zoeken/producten?searchTerms="],
+  [/lidl/i, "https://www.lidl.nl/q/search?q="],
+  [/^plus$/i, "https://www.plus.nl/zoekresultaten?SearchTerm="]
+];
 function winkelLink(it){
   if (it.link && /^https:\/\//.test(it.link)) return {url: it.link, tekst: "Open product"};
+  if (!it.winkel) return null;
   const q = encodeURIComponent(schoneNaam(it.naam) + (it.merk ? " " + it.merk : ""));
-  if (!it.winkel || /^(ah|albert heijn)$/i.test(it.winkel)) return {url: "https://www.ah.nl/zoeken?query=" + q, tekst: "Zoek bij AH"};
-  if (/jumbo/i.test(it.winkel)) return {url: "https://www.jumbo.com/zoeken/producten?searchTerms=" + q, tekst: "Zoek bij Jumbo"};
-  return null;
+  const w = WINKEL_ZOEK.find(([re]) => re.test(it.winkel.trim()));
+  if (w) return {url: w[1] + q, tekst: "Zoek bij " + it.winkel};
+  return {url: "https://www.google.com/search?q=" + encodeURIComponent(it.winkel + " ") + q, tekst: "Zoek bij " + it.winkel};
 }
 function bronTekst(it){
   if (it.bron === "etiket") return "Ingevuld door Claude vanaf de foto van het etiket. Kijk even mee of het klopt.";
