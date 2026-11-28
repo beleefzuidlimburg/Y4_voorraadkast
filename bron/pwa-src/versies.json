@@ -1,5 +1,19 @@
 [
   {
+    "versie": "2.0",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Gezin staat nu onder Instellingen (tandwieltje), samen met winkels, plekken, vervangers en versie",
+      "Plekken in huis zelf toevoegen of weghalen",
+      "Op de boodschappenlijst zie en kies je waar iets thuis komt te liggen",
+      "Per product een winkel kiezen en een foto toevoegen; gescande producten krijgen de foto van Open Food Facts",
+      "Frisser uiterlijk in de Y4-kleuren",
+      "Voorraad overzichtelijker: groepen per plek in- en uitklappen, filters 'Bijna op' en 'Datum bijna/over', en weergave als tegels met foto",
+      "Iets op? Tik op − of scan de lege verpakking bij Toevoegen > 'Iets is op'",
+      "Per product instellen wanneer het op de lijst moet, bijv. melk al bij 1 pak over"
+    ]
+  },
+  {
     "versie": "1.11",
     "datum": "28 nov 2026",
     "nieuw": [

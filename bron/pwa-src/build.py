@@ -74,7 +74,7 @@ const OFF_CAT = [[/fruit|vegetable|groente/, "Groente & fruit"], [/bread|breakfa
 async function zoekOFF(code){
   try{
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
-    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_nl,brands,allergens_tags,traces_tags,categories_tags`, {signal: ctl.signal});
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_nl,brands,allergens_tags,traces_tags,categories_tags,image_front_small_url,image_small_url`, {signal: ctl.signal});
     clearTimeout(t);
     if (!r.ok) return null;
     const j = await r.json(); if (!j || j.status !== 1 || !j.product) return null;
@@ -85,7 +85,8 @@ async function zoekOFF(code){
     const cats = (p.categories_tags || []).join(" ").toLowerCase();
     const cat = (OFF_CAT.find(([re]) => re.test(cats)) || [null, "Overig"])[1];
     const merk = String(p.brands || "").split(",")[0].trim();
-    return {naam: naam.slice(0, 80), merk: merk.slice(0, 60), allergenen: al, cat};
+    const foto = String(p.image_front_small_url || p.image_small_url || "");
+    return {naam: naam.slice(0, 80), merk: merk.slice(0, 60), allergenen: al, cat, foto: /^https:\/\//.test(foto) ? foto.slice(0, 400) : ""};
   }catch{ return null; }
 }
 ''' + s[b:]
@@ -95,7 +96,7 @@ rep('''  editSheet(newItem({ean: code, id: "ean-" + code}), {titel:"Nieuw produc
   const off = await zoekOFF(code);
   if (off){
     const w = herkenWinkel(off.merk);
-    editSheet(newItem({ean: code, id: "ean-" + code, naam: off.naam, merk: off.merk, cat: off.cat, allergenen: off.allergenen, bron: "off", winkel: w}), {titel:"Gevonden: controleer even", labelKnop:true});
+    editSheet(newItem({ean: code, id: "ean-" + code, naam: off.naam, merk: off.merk, cat: off.cat, allergenen: off.allergenen, bron: "off", winkel: w, foto: off.foto}), {titel:"Gevonden: controleer even", labelKnop:true});
     return;
   }
   editSheet(newItem({ean: code, id: "ean-" + code}), {titel:"Nieuw product", labelKnop:true});
@@ -154,7 +155,7 @@ setTimeout(() => {
   const plek = document.getElementById("synctxt");
   if (plek && !document.getElementById("versieKnop")){
     const k = document.createElement("button"); k.id = "versieKnop"; k.type = "button";
-    k.setAttribute("style", "border:0;background:none;color:var(--muted);font:inherit;font-size:12px;padding:2px 0 0;cursor:pointer;text-decoration:underline;display:block;margin-left:auto");
+    k.setAttribute("style", "border:0;background:none;color:var(--muted);font:inherit;font-size:12px;padding:2px 0 0;cursor:pointer;text-decoration:underline;display:block;margin-left:auto;white-space:nowrap");
     k.textContent = "Versie " + APP_VERSIE; k.onclick = wasNieuw;
     plek.parentElement.after(k);
   }
@@ -163,6 +164,17 @@ setTimeout(() => {
 }, 1500);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVersie(); });
 """ + s[_a:]
+
+# ---------- Y4-uiterlijk ----------
+rep("""  <header class="top">
+    <div>
+      <h1 id="title">Voorraad</h1>
+      <p class="sub" id="subtitle">Wat hebben we in huis?</p>
+    </div>""", """  <header class="top">
+    <div class="titel"><img class="logo" src="icon-192.png" alt="" width="44" height="44"><div>
+      <h1 id="title">Voorraad</h1>
+      <p class="sub" id="subtitle">Wat hebben we in huis?</p>
+    </div></div>""")
 
 # ---------- document opbouwen ----------
 knip = s.index('<div class="wrap" id="app">')
@@ -178,6 +190,16 @@ img{max-width:100%}
 .loginbox .row{gap:8px}
 *{touch-action:manipulation}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+header.top .titel{display:flex;gap:12px;align-items:center;min-width:0}
+.logo{width:44px;height:44px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.14);flex:0 0 auto}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#FBF8F0;--surface-2:#F3EEDF}}
+nav.tabs button[aria-current="page"]{background:#FFE27A;color:#3A2C00}
+@media (prefers-color-scheme: dark){nav.tabs button[aria-current="page"]{background:#4A3D0A;color:#FFE27A}}
+nav.tabs button{min-height:54px}
+.panel,.action,.item,.shop,.person{border-radius:18px}
+.action .ic{background:#FFE27A!important;color:#3A2C00!important}
+@media (prefers-color-scheme: dark){.action .ic{background:#4A3D0A!important;color:#FFE27A!important}}
+.btn{min-height:46px}
 </style>'''
 head = f'''<!doctype html>
 <html lang="nl">

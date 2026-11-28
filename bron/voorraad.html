@@ -28,6 +28,32 @@
   --shadow:0 10px 30px rgba(0,0,0,.5); color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+.thumb{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:0 0 auto;background:var(--surface-2)}
+.thumb.klein{width:28px;height:28px;border-radius:7px;vertical-align:middle;margin-right:8px}
+.thumb.groot{width:88px;height:88px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.thumb.leeg svg{width:28px;height:28px}
+.fotorij{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.item .main{display:flex;gap:10px;align-items:center}
+.item .main .mtekst{display:flex;flex-direction:column;min-width:0}
+.plekkies{display:flex;align-items:center;gap:6px;width:100%;order:3}
+.plekkies .small{white-space:nowrap}
+.plekkies select{font-size:16px;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);max-width:170px}
+details.group > summary{list-style:none;cursor:pointer}
+details.group > summary::-webkit-details-marker{display:none}
+details.group > summary h3::before{content:"▸";display:inline-block;margin-right:6px;transition:transform .15s}
+details.group[open] > summary h3::before{transform:rotate(90deg)}
+.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tegel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:10px;display:grid;gap:8px}
+.tegel.leeg{opacity:.6}
+.tegel .tmain{background:none;border:0;padding:0;text-align:left;display:grid;gap:6px;color:inherit;font:inherit}
+.tfoto{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--surface-2)}
+.tfoto.leeg{display:flex;align-items:center;justify-content:center;font:700 2rem var(--f-display);color:var(--muted)}
+.tnaam{font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tstap{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;background:var(--surface-2);border-radius:12px}
+.tstap button{height:44px;border:0;background:none;font-size:1.3rem;font-weight:700;color:var(--fg)}
+.tstap output{text-align:center;font-weight:700}
+.tal .tag{font-size:.72rem}
+.sectiekop{font-family:var(--f-display);font-size:1.15rem;margin:0 0 10px}
 html,body,button,a,input,select,textarea,label,summary{touch-action:manipulation}
 input,select,textarea{font-size:max(16px,1em)}
 html,body{background:var(--bg)}
@@ -228,7 +254,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
     <button data-tab="toevoegen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Toevoegen</button>
     <button data-tab="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 14h3M7.5 17h6"/></svg>Menu</button>
     <button data-tab="lijst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.2"/><circle cx="17" cy="20.5" r="1.2"/></svg>Boodschappen<span class="badge-n" id="lijstn" hidden></span></button>
-    <button data-tab="gezin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20c.6-3.4 2.9-5.5 5.5-5.5s4.9 2.1 5.5 5.5M14 15.2c.9-.5 1.9-.7 3-.7 2.3 0 4 1.7 4.5 4.5"/></svg>Gezin</button>
+    <button data-tab="gezin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Instellingen</button>
   </div>
 </nav>
 
@@ -267,7 +293,12 @@ const AL_WAARDEN = [
   {v:"vrij", label:"Vrij"},
   {v:"onbekend", label:"Weet niet"}
 ];
-const PLEKKEN = ["Koelkast","Snoepjesla","Lunchla","Avondeten-la","Fruitschaal","Kelder plank 1","Kelder plank 2","Kelder plank 3","Kelder koelkast","Kelder vriezer","Overig"];
+const STD_PLEKKEN = ["Koelkast","Snoepjesla","Lunchla","Avondeten-la","Fruitschaal","Kelder plank 1","Kelder plank 2","Kelder plank 3","Kelder koelkast","Kelder vriezer","Overig"];
+const PLEKKEN = STD_PLEKKEN.slice();
+function syncPlekken(){
+  const l = (S && S.settings && Array.isArray(S.settings.plekken) && S.settings.plekken.length) ? S.settings.plekken : STD_PLEKKEN;
+  PLEKKEN.splice(0, PLEKKEN.length, ...l.filter(x => x !== "Overig"), "Overig");
+}
 const CATS = ["Groente & fruit","Brood & ontbijt","Zuivel & eieren","Vlees & vis","Pasta, rijst & bakken","Conserven & sauzen","Snacks & snoep","Drinken","Diepvries","Allergie-vrij","Overig"];
 const LOS = [
   ["Bananen","Groente & fruit","Fruitschaal"],["Appels","Groente & fruit","Fruitschaal"],["Peren","Groente & fruit","Fruitschaal"],
@@ -326,6 +357,8 @@ const S = {
   settingsLoaded: false,
   mode: "laden", // laden | gedeeld | lokaal
   filterPlek: "Alles",
+  snelFilter: "", alleDicht: false,
+  weergave: (() => { try{ return JSON.parse(localStorage.getItem("vk.weergave")) || "lijst"; }catch{ return "lijst"; } })(),
   filterPersoon: "",
   zoek: "",
   sample: null,
@@ -510,9 +543,10 @@ const TITLES = {
   toevoegen:["Toevoegen","Barcode, kassabon of met de hand"],
   menu:["Weekmenu","Wat eten we vanavond?"],
   lijst:["Boodschappen","Wat moet er gehaald worden?"],
-  gezin:["Gezin","Wie heeft welke allergie?"]
+  gezin:["Instellingen","Gezin, winkels, plekken en meer"]
 };
 function render(){
+  syncPlekken();
   const [t, s] = TITLES[S.tab] || TITLES.voorraad;
   $("#title").textContent = t; $("#subtitle").textContent = s;
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === S.tab ? "page" : "false"));
@@ -546,6 +580,15 @@ function viewVoorraad(){
   if (S.filterPlek !== "Alles") list = list.filter(i => (i.plek||"Overig") === S.filterPlek);
   if (S.filterPersoon) list = list.filter(i => veiligVoor(i, S.filterPersoon) && (i.aantal||0) > 0);
   if (S.zoek){ const q = norm(S.zoek); list = list.filter(i => norm(i.naam + " " + (i.merk||"")).includes(q)); }
+  const snel = S.snelFilter || "";
+  const vandaagISO = new Date().toISOString().slice(0, 10);
+  const over3 = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+  const bijnaOp = i => (i.aantal || 0) <= Math.max(1, i.min || 0);
+  const overDatum = i => i.tht && i.tht <= over3;
+  if (snel === "bijna") list = list.filter(bijnaOp);
+  if (snel === "datum") list = list.filter(overDatum);
+  const nBijna = all.filter(bijnaOp).length, nDatum = all.filter(overDatum).length;
+  const tegels = S.weergave === "tegels";
   const tellen = p => all.filter(i => (i.plek||"Overig") === p).length;
   const extra = uniq(all.map(i => i.plek || "Overig").filter(p => !PLEKKEN.includes(p)));
   const plekChips = ["Alles", ...PLEKKEN.filter(p => tellen(p)), ...extra].map(p => `<button class="chip" data-plek="${esc(p)}" aria-pressed="${S.filterPlek===p}">${esc(p)}</button>`).join("");
@@ -553,6 +596,14 @@ function viewVoorraad(){
   let html = `<div class="toolbar">
     <div class="row"><input type="search" id="zoek" placeholder="Zoek product…" value="${esc(S.zoek)}" aria-label="Zoek product"><select id="fPersoon" aria-label="Toon wat veilig is voor">${persOpts}</select></div>
     <div class="chips" role="group" aria-label="Plek">${plekChips}</div>
+    <div class="chips" role="group" aria-label="Snel filteren">
+      <button class="chip" data-snel="" aria-pressed="${!snel}">Alles</button>
+      <button class="chip" data-snel="bijna" aria-pressed="${snel === "bijna"}">Bijna op${nBijna ? ` (${nBijna})` : ""}</button>
+      <button class="chip" data-snel="datum" aria-pressed="${snel === "datum"}">Datum bijna/over${nDatum ? ` (${nDatum})` : ""}</button>
+      <span style="flex:1"></span>
+      <button class="chip" data-weergave="${tegels ? "lijst" : "tegels"}" aria-label="Weergave wisselen">${tegels ? "Als lijst" : "Als tegels"}</button>
+      ${(() => { const iets = Object.keys(lsGet("vk.dicht", {})).length > 0; return `<button class="chip" data-klap="${iets ? "open" : "dicht"}">${iets ? "Alles open" : "Alles dicht"}</button>`; })()}
+    </div>
     ${all.length ? `<div><button class="btn small ghost" data-act="tellen">Voorraad tellen per plek</button></div>` : ""}
     ${controleItems().length ? `<div><button class="btn small ghost" data-act="controle">${I.check}Weekcontrole snoep en fruit</button> <span class="small">${S.settings.laatsteControle ? "Laatst: " + fmtDag(new Date(S.settings.laatsteControle)) : "Nog niet gedaan"}</span></div>` : ""}
   </div>`;
@@ -564,17 +615,32 @@ function viewVoorraad(){
   list.sort((a,b) => (a.naam||"").localeCompare(b.naam||"", "nl"));
   for (const it of list){ const g = it.plek || "Overig"; (groups[g] = groups[g] || []).push(it); }
   const order = [...PLEKKEN.filter(p => groups[p]), ...Object.keys(groups).filter(p => !PLEKKEN.includes(p))];
-  html += `<div class="cols ${order.length>1?"two":""}">` + order.map(g => `<section class="group"><h3><span>${esc(g)}</span><span>${groups[g].length}</span></h3><div class="list">${groups[g].map(itemRow).join("")}</div></section>`).join("") + `</div>`;
+  const dicht = lsGet("vk.dicht", {});
+  const open = g => S.zoek || snel ? true : !dicht[g];
+  html += `<div class="cols ${order.length>1 && !tegels?"two":""}">` + order.map(g => `<details class="group" data-groep="${esc(g)}" ${open(g) ? "open" : ""}><summary><h3><span>${esc(g)}</span><span>${groups[g].length}</span></h3></summary><div class="${tegels ? "tegels" : "list"}">${groups[g].map(tegels ? tegelRow : itemRow).join("")}</div></details>`).join("") + `</div>`;
   return html;
+}
+function tegelRow(it){
+  const n = it.aantal || 0;
+  const tag = allergieTags(it, true);
+  return `<div class="tegel ${n<=0?"leeg":""}">
+    <button class="tmain" data-open="${esc(it.id)}">${it.foto && /^(data:image\/|https:\/\/)/.test(it.foto) ? `<img class="tfoto" src="${esc(it.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="tfoto leeg">${esc((it.naam||"?").charAt(0).toUpperCase())}</span>`}<span class="tnaam">${esc(it.naam||"Naamloos")}</span></button>
+    <div class="tstap"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
+    <div class="tal">${tag}</div>
+  </div>`;
 }
 function itemRow(it){
   const n = it.aantal || 0;
   const meta = [it.merk, it.tht ? "THT " + fmtDate(it.tht) : ""].filter(Boolean).join(" · ");
   return `<div class="item ${n<=0?"leeg":""}">
-    <button class="main" data-open="${esc(it.id)}"><div class="naam">${esc(it.naam||"Naamloos")}</div>${meta?`<div class="meta">${esc(meta)}</div>`:""}</button>
+    <button class="main" data-open="${esc(it.id)}">${fotoHtml(it)}<span class="mtekst"><span class="naam">${esc(it.naam||"Naamloos")}</span>${meta?`<span class="meta">${esc(meta)}</span>`:""}</span></button>
     <div class="stepper"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
     <div class="al">${allergieTags(it, true)}${smaakTags(it)}</div>
   </div>`;
+}
+function fotoHtml(it, klein){
+  if (!it.foto || !/^(data:image\/|https:\/\/)/.test(it.foto)) return "";
+  return `<img class="thumb${klein ? " klein" : ""}" src="${esc(it.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
 }
 function fmtDate(d){ try{ const [y,m,dd] = d.split("-"); return `${+dd}-${+m}`; }catch{ return d; } }
 
@@ -582,6 +648,7 @@ function viewToevoegen(){
   const ai = S.sample && S.imagesOk;
   return `<div class="actions">
     <button class="action" data-act="barcode"><span class="ic">${I.barcode}</span><strong>Barcode scannen</strong><span>Maak een foto van de streepjescode. Bekende producten gaan er meteen bij.</span></button>
+    <button class="action" data-act="opscan"><span class="ic">${I.barcode}</span><strong>Iets is op</strong><span>Scan de lege verpakking. Er gaat er één af, en is het op, dan komt het op de boodschappenlijst.</span></button>
     <button class="action" data-act="bon"><span class="ic">${I.bon}</span><strong>Kassabon scannen</strong><span>${ai ? "Claude leest de bon en zet alles klaar om toe te voegen." : "Werkt als je de app via Claude opent."}</span></button>
     <button class="action" data-act="los"><span class="ic">${I.appel}</span><strong>Zonder barcode</strong><span>Bananen, los fruit, groente of iets van de markt.</span></button>
   </div>
@@ -643,8 +710,8 @@ function viewLijst(){
 function shopRow(it){
   return `<div class="shop ${it.inMandje?"done":""}">
     <button class="check" data-mand="${esc(it.id)}" aria-label="${it.inMandje?"Niet in mandje":"In mandje"}">${it.inMandje?I.check:""}</button>
-    <div class="body"><div class="naam">${esc(it.naam)}${it.lijstAantal>1?` <span class="small">× ${it.lijstAantal}</span>`:""}</div>${it.lijstNotitie?`<div class="small">${esc(it.lijstNotitie)}</div>`:""}${it.merk?`<div class="small">${esc(it.merk)}</div>`:""}
-    <div class="row" style="margin-top:4px;gap:8px"><button class="winkel" data-winkel="${esc(it.id)}" aria-label="Winkel kiezen">${esc(it.winkel || "Winkel?")}</button>${(() => { const l = winkelLink(it); return l ? `<a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.tekst)}</a>` : ""; })()}</div><div class="al">${it.nieuw?"":allergieTags(it,true)}</div></div>
+    <div class="body"><div class="naam">${fotoHtml(it, true)}${esc(it.naam)}${it.lijstAantal>1?` <span class="small">× ${it.lijstAantal}</span>`:""}</div>${it.lijstNotitie?`<div class="small">${esc(it.lijstNotitie)}</div>`:""}${it.merk?`<div class="small">${esc(it.merk)}</div>`:""}
+    <div class="row" style="margin-top:4px;gap:8px"><button class="winkel" data-winkel="${esc(it.id)}" aria-label="Winkel kiezen">${esc(it.winkel || "Winkel?")}</button><label class="plekkies"><span class="small">Komt in:</span><select data-lplek="${esc(it.id)}" aria-label="Plek in huis">${(PLEKKEN.includes(it.plek) ? PLEKKEN : [it.plek || "Overig", ...PLEKKEN]).map(p => `<option ${it.plek === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></label>${(() => { const l = winkelLink(it); return l ? `<a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.tekst)}</a>` : ""; })()}</div><div class="al">${it.nieuw?"":allergieTags(it,true)}</div></div>
     <button class="iconbtn" data-open="${esc(it.id)}" aria-label="Details">${I.q}</button>
   </div>`;
 }
@@ -661,7 +728,7 @@ function viewGezin(){
     <p class="psum">${persoonSamenvatting(p)}</p></div>
     ${ps.length>1?`<div><button class="btn small ghost" data-pdel="${esc(p.id)}">${I.trash}Verwijderen</button></div>`:""}
   </div>`).join("");
-  return `<div class="cols two">${html}</div>
+  return `<h2 class="sectiekop">Gezin en allergieën</h2><div class="cols two">${html}</div>
   <div style="height:14px"></div>
   <div class="row"><button class="btn ghost" data-act="padd">${I.plus}Persoon toevoegen</button>${S.settings.ingesteld?"":`<button class="btn primary" data-act="pklaar">${I.check}Klopt zo</button>`}</div>
   <div style="height:22px"></div>
@@ -682,6 +749,13 @@ function viewGezin(){
     <p class="small">Deze winkels kun je kiezen op de boodschappenlijst.</p>
     <div class="quick">${winkels().map(w => `<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${esc(w)}<button class="iconbtn" style="width:26px;height:26px" data-wdel="${esc(w)}" aria-label="${esc(w)} verwijderen">${I.x}</button></span>`).join("")}</div>
     <form class="row" id="winkelForm"><input type="text" id="winkelIn" placeholder="bijv. Jumbo" aria-label="Winkel toevoegen" style="flex:1 1 160px"><button class="btn small ghost" type="submit">${I.plus}Winkel toevoegen</button></form>
+  </div>
+  <div style="height:14px"></div>
+  <div class="panel">
+    <h2>Plekken in huis</h2>
+    <p class="small">Waar ligt het thuis? Deze plekken zie je bij de voorraad en op de boodschappenlijst.</p>
+    <div class="quick">${PLEKKEN.map(w => `<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${esc(w)}${w === "Overig" ? "" : `<button class="iconbtn" style="width:26px;height:26px" data-pldel="${esc(w)}" aria-label="${esc(w)} verwijderen">${I.x}</button>`}</span>`).join("")}</div>
+    <form class="row" id="plekForm"><input type="text" id="plekIn" placeholder="bijv. Garage of Kelder plank 4" aria-label="Plek toevoegen" style="flex:1 1 160px"><button class="btn small ghost" type="submit">${I.plus}Plek toevoegen</button></form>
   </div>
   <div style="height:22px"></div>
   <div class="panel">
@@ -1338,10 +1412,13 @@ function editSheet(item, opts={}){
     <div class="grid2">
       <label class="f"><span>Merk</span><input type="text" id="e-merk" value="${esc(it.merk)}"></label>
       <label class="f"><span>Aantal in huis</span><input type="number" id="e-aantal" min="0" step="1" inputmode="numeric" value="${esc(it.aantal||0)}"></label>
+      <label class="f"><span>Op de lijst zetten als er nog … over zijn</span><input type="number" id="e-min" min="0" step="1" inputmode="numeric" value="${esc(it.min||0)}"></label>
       <label class="f"><span>Plek</span><select id="e-plek">${(PLEKKEN.includes(it.plek)?PLEKKEN:[it.plek,...PLEKKEN]).map(p=>`<option ${it.plek===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
       <label class="f"><span>Soort</span><select id="e-cat">${CATS.map(p=>`<option ${it.cat===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
     </div>
     <label class="f"><span>Houdbaar tot (mag leeg)</span><input type="date" id="e-tht" value="${esc(it.tht||"")}"></label>
+    <div class="fotorij"><div id="e-fotovak">${it.foto ? `<img class="thumb groot" src="${esc(it.foto)}" alt="">` : `<span class="thumb groot leeg">${I.cam}</span>`}</div><div class="row" style="gap:8px"><button class="btn small ghost" type="button" id="e-foto">${I.cam}${it.foto ? "Andere foto" : "Foto van product"}</button>${it.foto ? `<button class="btn small ghost" type="button" id="e-fotoweg">Foto weg</button>` : ""}</div></div>
+    <label class="f"><span>Winkel</span><select id="e-winkel"><option value="">Maakt niet uit</option>${[...new Set([...winkels(), ...(it.winkel ? [it.winkel] : [])])].map(w => `<option ${it.winkel === w ? "selected" : ""}>${esc(w)}</option>`).join("")}</select></label>
     <label class="f"><span>Link naar dit product in de webwinkel (mag leeg, bijv. van ah.nl)</span><input type="text" id="e-link" inputmode="url" autocomplete="off" value="${esc(it.link||"")}" placeholder="https://www.ah.nl/producten/…"></label>
     <hr class="sep">
     <h2>Allergenen</h2>
@@ -1383,6 +1460,14 @@ function editSheet(item, opts={}){
       it.bron = "handmatig"; $("#bronTxt", sh).textContent = bronTekst(it); upd(); return;
     }
     if (b.id === "labelBtn"){ pickFile("fileLabel", f => leesEtiket(f, it, sh, upd)); return; }
+    if (b.id === "e-foto"){
+      pickFile("fileBon", async f => {
+        try{ const blob = await scaledBlob(f, 360); it.foto = await new Promise((ok, nee) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = nee; fr.readAsDataURL(blob); });
+          $("#e-fotovak", sh).innerHTML = `<img class="thumb groot" src="${esc(it.foto)}" alt="">`; b.innerHTML = I.cam + "Andere foto"; }
+        catch{ toast("Deze foto kon niet geopend worden."); }
+      }); return;
+    }
+    if (b.id === "e-fotoweg"){ it.foto = ""; $("#e-fotovak", sh).innerHTML = `<span class="thumb groot leeg">${I.cam}</span>`; b.remove(); return; }
     if (b.id === "e-save" || b.id === "e-op"){
       readForm(it, sh);
       if (!it.naam.trim()){ $("#e-naam", sh).focus(); toast("Vul een naam in."); return; }
@@ -1406,8 +1491,10 @@ function readForm(it, sh){
   it.naam = $("#e-naam", sh).value.trim();
   it.merk = $("#e-merk", sh).value.trim();
   it.aantal = Math.max(0, parseInt($("#e-aantal", sh).value, 10) || 0);
+  it.min = Math.max(0, Math.min(99, parseInt((($("#e-min", sh) || {}).value), 10) || 0));
   it.plek = $("#e-plek", sh).value; it.cat = $("#e-cat", sh).value;
   it.tht = $("#e-tht", sh).value || "";
+  if ($("#e-winkel", sh)) it.winkel = $("#e-winkel", sh).value;
   const link = (($("#e-link", sh) || {}).value || "").trim(); it.link = /^https:\/\/\S+$/.test(link) ? link.slice(0, 500) : "";
 }
 // Link naar de winkel: eigen link, anders zoeken in de webwinkel van de gekozen winkel
@@ -1565,6 +1652,19 @@ async function handleEan(code){
   code = String(code).replace(/\D/g, "");
   if (!code) return;
   const ex = findByEan(code);
+  if (S.scanOp){
+    if (!ex){ toast("Dit product kent de app nog niet. Scan het eerst bij Barcode scannen."); S.scanOp = false; return; }
+    const it = clone(ex); it.aantal = Math.max(0, (it.aantal||0) - 1);
+    const naarLijst = it.aantal <= (it.min || 0) && !it.opLijst;
+    if (naarLijst){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; }
+    await store.saveItem(it);
+    const sh = openSheet(sheetHead(it.naam) + `<div class="body"><p>${it.aantal ? `Er ${it.aantal === 1 ? "is" : "zijn"} er nog <b>${it.aantal}</b>.` : "<b>Op.</b>"} ${it.opLijst ? "Staat op de boodschappenlijst." : ""}</p>
+      <div class="row"><button class="btn primary" id="nog">${I.barcode}Nog iets is op</button><button class="btn ghost" id="ontdoe">Toch niet</button></div></div>`);
+    sh.querySelector(".head [data-close]").onclick = () => { S.scanOp = false; closeSheet(); };
+    $("#nog", sh).onclick = () => { closeSheet(); barcodeFlow(); };
+    $("#ontdoe", sh).onclick = async () => { const b = clone(S.items.get(it.id) || it); b.aantal = (b.aantal||0) + 1; if (naarLijst) b.opLijst = false; await store.saveItem(b); S.scanOp = false; closeSheet(); toast("Teruggezet"); };
+    return;
+  }
   if (ex){
     const it = clone(ex); it.aantal = (it.aantal||0) + 1; it.opLijst = false; it.inMandje = false;
     await store.saveItem(it);
@@ -1734,15 +1834,18 @@ document.addEventListener("click", async ev => {
   const d = b.dataset;
   if (d.go){ S.tab = d.go; lsSet("vk.tab", S.tab); window.scrollTo(0,0); render(); return; }
   if (d.plek){ S.filterPlek = d.plek; render(); return; }
+  if (d.snel !== undefined && b.closest('[aria-label="Snel filteren"]')){ S.snelFilter = d.snel; render(); return; }
+  if (d.weergave){ S.weergave = d.weergave; lsSet("vk.weergave", d.weergave); render(); return; }
+  if (d.klap){ const dicht = {}; if (d.klap === "dicht") document.querySelectorAll("details.group[data-groep]").forEach(x => dicht[x.dataset.groep] = true); S.alleDicht = d.klap === "dicht"; lsSet("vk.dicht", dicht); render(); return; }
   if (d.open){ const it = S.items.get(d.open); if (it) editSheet(it); return; }
   if (d.plus || d.min){
     const id = d.plus || d.min; const it = clone(S.items.get(id)); if (!it) return;
     it.aantal = Math.max(0, (it.aantal||0) + (d.plus ? 1 : -1));
     if (d.plus){ it.opLijst = false; it.inMandje = false; }
-    const werdOp = d.min && it.aantal === 0 && !it.opLijst;
+    const werdOp = d.min && it.aantal <= (it.min || 0) && !it.opLijst;
     if (werdOp){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; }
     await store.saveItem(it);
-    if (werdOp) toast(`${it.naam} is op en staat op de lijst`, "Toch niet", async () => { const x = clone(S.items.get(id)); x.opLijst = false; await store.saveItem(x); });
+    if (werdOp) toast(it.aantal ? `Nog ${it.aantal} ${it.naam}: staat op de lijst` : `${it.naam} is op en staat op de lijst`, "Toch niet", async () => { const x = clone(S.items.get(id)); x.opLijst = false; await store.saveItem(x); });
     return;
   }
   if (d.mand){ const it = clone(S.items.get(d.mand)); if (!it) return; it.inMandje = !it.inMandje; await store.saveItem(it); return; }
@@ -1763,8 +1866,14 @@ document.addEventListener("click", async ev => {
   if (d.act === "tellen") return telSheet();
   if (d.act === "restaurant") return restaurantFlow();
   if (d.vdel){ S.settings.vervangers = vervangers().filter((_, i) => i !== +d.vdel); store.saveSettings(); return; }
+  if (d.pldel){
+    const n = [...S.items.values()].filter(i => i.plek === d.pldel).length;
+    S.settings.plekken = PLEKKEN.filter(x => x !== d.pldel); store.saveSettings();
+    toast(d.pldel + " weggehaald" + (n ? `. ${n} product${n > 1 ? "en blijven" : " blijft"} daar staan tot je ze verplaatst.` : "")); return;
+  }
   if (d.wdel){ const lijst = winkels().filter(x => x !== d.wdel); if (!lijst.length){ toast("Er moet minstens één winkel blijven."); return; } S.settings.winkels = lijst; store.saveSettings(); return; }
-  if (d.act === "barcode") return barcodeFlow();
+  if (d.act === "barcode"){ S.scanOp = false; return barcodeFlow(); }
+  if (d.act === "opscan"){ S.scanOp = true; return barcodeFlow(); }
   if (d.act === "bon") return bonFlow();
   if (d.act === "los") return losSheet();
   if (d.act === "mandje"){
@@ -1800,8 +1909,13 @@ document.addEventListener("input", ev => {
     clearTimeout(naamTimer); naamTimer = setTimeout(() => { if (!p.naam.trim()) p.naam = "Naamloos"; store.saveSettings(); }, 700);
   }
 });
+document.addEventListener("toggle", ev => {
+  const g = ev.target && ev.target.dataset && ev.target.dataset.groep; if (g == null || S.zoek || S.snelFilter) return;
+  const dicht = lsGet("vk.dicht", {}); if (ev.target.open) delete dicht[g]; else dicht[g] = true; lsSet("vk.dicht", dicht);
+}, true);
 document.addEventListener("change", ev => {
   if (ev.target.id === "fPersoon"){ S.filterPersoon = ev.target.value; render(); }
+  if (ev.target.dataset && ev.target.dataset.lplek){ const it = clone(S.items.get(ev.target.dataset.lplek)); if (!it) return; it.plek = ev.target.value; store.saveItem(it); toast(`${it.naam} komt in ${it.plek}`); }
 });
 document.addEventListener("submit", ev => {
   ev.preventDefault();
@@ -1825,12 +1939,17 @@ document.addEventListener("submit", ev => {
     S.settings.vervangers = [...vervangers().filter(r => norm(r.van) !== norm(van)), regel];
     store.saveSettings(); toast("Vervanger bewaard"); return;
   }
+  if (ev.target.id === "plekForm"){
+    const w = ($("#plekIn").value || "").trim().slice(0,30); if (!w) return;
+    const lijst = PLEKKEN.filter(x => x !== "Overig"); if (!lijst.some(x => norm(x) === norm(w))) lijst.push(w);
+    S.settings.plekken = [...lijst, "Overig"]; store.saveSettings(); toast(w + " toegevoegd"); return;
+  }
   if (ev.target.id === "winkelForm"){
     const w = ($("#winkelIn").value || "").trim().slice(0,24); if (!w) return;
     const lijst = winkels().slice(); if (!lijst.some(x => norm(x) === norm(w))) lijst.push(w);
     S.settings.winkels = lijst; store.saveSettings(); toast(w + " toegevoegd"); return;
   }
-  if (ev.target.id === "eanForm"){ const v = $("#eanIn").value.replace(/\D/g,""); if (v.length < 6){ toast("Typ de cijfers onder de streepjescode."); return; } handleEan(v); }
+  if (ev.target.id === "eanForm"){ const v = $("#eanIn").value.replace(/\D/g,""); if (v.length < 6){ toast("Typ de cijfers onder de streepjescode."); return; } S.scanOp = false; handleEan(v); }
   if (ev.target.id === "lijstForm"){
     const naam = $("#lijstIn").value.trim(); if (!naam) return;
     const ex = findByName(naam);
