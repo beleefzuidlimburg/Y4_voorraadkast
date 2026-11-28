@@ -117,6 +117,37 @@ rep('''  <div class="panel">
   <div class="panel">
     <h2>Onze vervangers</h2>''')
 
+
+# ---------- versie ----------
+VERSIES = json.load(open(os.path.join(HIER, "versies.json"), encoding="utf8"))
+VERSIE = VERSIES[0]["versie"]
+rep("""    <p class="small"><b>Rood met streep-cirkel</b> = niet eten.""", """    <p class="small"><b>Rood met streep-cirkel</b> = niet eten.""")
+_eind = s.index("function viewGezin(){"); _eind = s.index("\n  </div>`;\n}", _eind)
+s = s[:_eind] + """
+  </div>
+  <div class="panel">
+    <h2>Versie ${APP_VERSIE}</h2>
+    <p class="small" style="margin:0">Bijgewerkt op ${esc(APP_VERSIES[0].datum)}. Komt er een nieuwe versie, dan zie je bovenin een melding.</p>
+    <details><summary><b>Wat is nieuw</b></summary>${APP_VERSIES.map(v => `<p class="small" style="margin:8px 0 2px"><b>${esc(v.versie)}</b> · ${esc(v.datum)}</p><ul class="small" style="margin:0;padding-left:18px">${v.nieuw.map(n => `<li>${esc(n)}</li>`).join("")}</ul>`).join("")}</details>""" + s[_eind:]
+_a = s.index("function viewGezin(){")
+s = s[:_a] + "const APP_VERSIE = " + json.dumps(VERSIE) + ";\nconst APP_VERSIES = " + json.dumps(VERSIES, ensure_ascii=False) + r""";
+// Nieuwe versie online? Dan een melding om te verversen.
+async function checkVersie(){
+  try{
+    const r = await fetch("versie.json?t=" + Date.now(), {cache: "no-store"}); if (!r.ok) return;
+    const j = await r.json();
+    if (j && j.versie && j.versie !== APP_VERSIE && !document.getElementById("nieuweVersie")){
+      const d = document.createElement("div"); d.id = "nieuweVersie";
+      d.setAttribute("style", "position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:90;background:var(--accent);color:var(--accent-fg);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:var(--shadow)");
+      d.innerHTML = `<span style="flex:1">Versie ${esc(j.versie)} staat klaar.</span><button class="btn small" style="background:var(--surface);color:var(--fg)" onclick="location.reload()">Nu bijwerken</button>`;
+      document.body.append(d);
+    }
+  }catch{}
+}
+setTimeout(checkVersie, 3000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVersie(); });
+""" + s[_a:]
+
 # ---------- document opbouwen ----------
 knip = s.index('<div class="wrap" id="app">')
 kop, lijf = s[:knip], s[knip:]
@@ -159,6 +190,9 @@ open(os.path.join(UIT, "index.html"), "w", encoding="utf8").write(html)
 shutil.copy(os.path.join(HIER, "shim.js"), os.path.join(UIT, "shim.js"))
 for f in ["sw.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable.png"]:
     shutil.copy(os.path.join(HIER, f), os.path.join(UIT, f))
+open(os.path.join(UIT, "versie.json"), "w", encoding="utf8").write(json.dumps({"versie": VERSIE}) + "\n")
+sw = open(os.path.join(HIER, "sw.js"), encoding="utf8").read()
+open(os.path.join(UIT, "sw.js"), "w", encoding="utf8").write(re.sub(r'const CACHE = "[^"]*"', 'const CACHE = "voorraad-' + VERSIE + '"', sw))
 if not os.path.exists(os.path.join(UIT, "config.js")):
     shutil.copy(os.path.join(HIER, "config.voorbeeld.js"), os.path.join(UIT, "config.js"))
 print("klaar:", os.path.join(UIT, "index.html"), len(html), "tekens")
