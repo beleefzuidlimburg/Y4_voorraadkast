@@ -185,12 +185,17 @@ window.receptOphalen = async url => {
   if (!(await klaar) || !client) throw {message: "Log eerst in. Dan kan de app recepten ophalen."};
   const {data} = await client.auth.getSession(); const token = data.session && data.session.access_token;
   if (!token) throw {message: "Log opnieuw in en probeer het nog eens."};
+  // De functie heet "recept"; staat er in config.js een andere naam, dan proberen we die ook.
+  const namen = [...new Set([CFG.receptFunctie, "recept"].filter(Boolean))];
   let res;
-  try{
-    res = await fetch(CFG.supabaseUrl + "/functions/v1/recept", {method: "POST",
-      headers: {"Content-Type": "application/json", "Authorization": "Bearer " + token, "apikey": CFG.supabaseAnonKey},
-      body: JSON.stringify({url})});
-  }catch{ throw {message: "Geen verbinding. Probeer het zo nog eens."}; }
+  for (const naam of namen){
+    try{
+      res = await fetch(CFG.supabaseUrl + "/functions/v1/" + encodeURIComponent(naam), {method: "POST",
+        headers: {"Content-Type": "application/json", "Authorization": "Bearer " + token, "apikey": CFG.supabaseAnonKey},
+        body: JSON.stringify({url})});
+    }catch{ throw {message: "Geen verbinding. Probeer het zo nog eens."}; }
+    if (res.status !== 404) break;
+  }
   const j = await res.json().catch(() => ({}));
   if (res.status === 404) throw {message: "Het ophalen van recepten is nog niet ingesteld in Supabase (functie \"recept\")."};
   if (!res.ok) throw {message: j.error || "Ophalen lukte niet."};

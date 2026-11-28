@@ -6,5 +6,6 @@ window.VOORRAAD_CONFIG = {
   supabaseUrl: "https://dmgggqadrnefpcdlliyv.supabase.co",
   supabaseAnonKey: "sb_publishable_SJR4vD3UdwgLM7EO9114uw_JTHrCayO",
   claudeAan: false,
+  receptFunctie: "bright-action",
   bonnenlezer: "https://claude.ai/artifact/QSKgGrRv79Citwp7tLteL8"
 };
