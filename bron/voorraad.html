@@ -414,7 +414,7 @@ async function initStore(){
     S.items = new Map(snap.docs.map(doc => [doc.id, Object.assign({}, doc.data(), {id:doc.id})]));
     if (!snap.metadata.fromCache){ gotItems = true; clearTimeout(timer); setSync("on","Gedeeld, bijgewerkt"); }
     render();
-  }, err => { clearTimeout(timer); console.warn(err); setSync("warn","Verbinding verbroken"); });
+  }, err => { clearTimeout(timer); console.warn(err); setSync("warn","Verbinding verbroken"); if (err && err.message) toast("Melding van de opslag: " + String(err.message).slice(0, 140)); });
   db.collection("recepten").onSnapshot(snap => {
     S.recepten = Object.fromEntries(snap.docs.map(doc => [doc.id, Object.assign(clone(doc.data()), {id: doc.id})]));
     render();

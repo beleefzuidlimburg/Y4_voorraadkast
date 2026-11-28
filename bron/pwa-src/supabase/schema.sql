@@ -33,6 +33,11 @@ create policy "gezin schrijft" on public.docs
   using (exists (select 1 from public.leden l where l.email = lower(auth.jwt() ->> 'email')))
   with check (exists (select 1 from public.leden l where l.email = lower(auth.jwt() ->> 'email')));
 
+-- Toegang voor ingelogde gebruikers (de regels hierboven bepalen wie wat ziet)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+grant select on public.leden to authenticated;
+
 -- Live bijwerken tussen telefoons
 alter table public.docs replica identity full;
 do $$ begin
