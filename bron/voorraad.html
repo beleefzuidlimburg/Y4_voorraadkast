@@ -1,0 +1,1767 @@
+<title>Onze Voorraadkast</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: één kolom op de telefoon, twee kolommen op iPad; vaste tabbalk onderin zoals een echte app. */
+:root{
+  --bg:#F3F6F5; --surface:#FFFFFF; --surface-2:#E7EEEC; --line:#D3DDDA;
+  --fg:#14211F; --muted:#5B6E6A; --accent:#0E6B5F; --accent-fg:#FFFFFF; --accent-soft:#D5EBE6;
+  --nee:#B42318; --nee-soft:#FDE4E1; --sporen:#A15C07; --sporen-soft:#FDEFD5;
+  --ok:#1E7A3C; --ok-soft:#DDF3E3; --onb:#5B6470; --onb-soft:#E8EBEF;
+  --shadow:0 10px 30px rgba(15,40,35,.16);
+  --f-display:"Bricolage Grotesque","Avenir Next",system-ui,sans-serif;
+  --f-body:"Figtree",-apple-system,system-ui,"Segoe UI",sans-serif;
+  --r:14px; --tab-h:64px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1716; --surface:#172220; --surface-2:#1F2D2A; --line:#2C3D3A;
+  --fg:#E6EFED; --muted:#93A8A3; --accent:#4FC2AF; --accent-fg:#06201B; --accent-soft:#173A34;
+  --nee:#FF8A7A; --nee-soft:#3D1A16; --sporen:#F5B95A; --sporen-soft:#3A2A10;
+  --ok:#6FD58F; --ok-soft:#14321E; --onb:#AAB4C0; --onb-soft:#262C33;
+  --shadow:0 10px 30px rgba(0,0,0,.5); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1716; --surface:#172220; --surface-2:#1F2D2A; --line:#2C3D3A;
+  --fg:#E6EFED; --muted:#93A8A3; --accent:#4FC2AF; --accent-fg:#06201B; --accent-soft:#173A34;
+  --nee:#FF8A7A; --nee-soft:#3D1A16; --sporen:#F5B95A; --sporen-soft:#3A2A10;
+  --ok:#6FD58F; --ok-soft:#14321E; --onb:#AAB4C0; --onb-soft:#262C33;
+  --shadow:0 10px 30px rgba(0,0,0,.5); color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg)}
+body{color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px calc(var(--tab-h) + 28px + env(safe-area-inset-bottom,0px))}
+header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-block:8px 14px}
+h1{font-family:var(--f-display);font-weight:800;font-size:1.7rem;letter-spacing:-.02em;margin:0;line-height:1.05;text-wrap:balance}
+h2{font-family:var(--f-display);font-weight:600;font-size:1.15rem;margin:0;text-wrap:balance}
+.sub{color:var(--muted);font-size:.9rem;margin:2px 0 0}
+.sync{font-size:.78rem;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--onb)}
+.dot.on{background:var(--ok)} .dot.warn{background:var(--sporen)}
+.banner{border-radius:var(--r);padding:12px 14px;font-size:.92rem;margin-bottom:14px;display:flex;gap:10px;align-items:flex-start}
+.banner.warn{background:var(--sporen-soft);color:var(--fg)}
+.banner.info{background:var(--accent-soft)}
+.banner b{display:block}
+.banner button{margin-left:auto;flex:none}
+
+/* tabbalk */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+  padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-right,0px))}
+nav.tabs .in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+nav.tabs button{background:none;border:0;border-radius:12px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.74rem;font-weight:600;color:var(--muted);position:relative}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+.badge-n{position:absolute;top:2px;right:calc(50% - 22px);background:var(--nee);color:#fff;font-size:.68rem;border-radius:9px;min-width:18px;height:18px;padding:0 5px;display:flex;align-items:center;justify-content:center}
+
+/* algemene controls */
+.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:600;background:var(--surface-2);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+.btn.primary{background:var(--accent);color:var(--accent-fg)}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn.danger{background:var(--nee-soft);color:var(--nee)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:.9rem}
+.btn:disabled{opacity:.5;cursor:default}
+.btn svg{width:20px;height:20px;flex:none}
+input[type=text],input[type=search],input[type=number],input[type=date],select,textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+textarea{min-height:80px}
+label.f{display:grid;gap:4px;font-size:.85rem;font-weight:600;color:var(--muted)}
+label.f > span{letter-spacing:.02em}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;font-size:.88rem;font-weight:600;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.toolbar{display:grid;gap:10px;margin-bottom:14px}
+.toolbar .row > *{flex:1 1 160px;min-width:0}
+
+/* voorraad lijst */
+.cols{display:grid;gap:18px}
+@media (min-width:760px){.cols.two{grid-template-columns:1fr 1fr;align-items:start}}
+.group h3{font-family:var(--f-display);font-weight:600;font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between}
+.list{display:grid;gap:8px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center}
+.item.leeg{opacity:.72}
+.item .main{min-width:0;background:none;border:0;text-align:left;padding:0}
+.item .naam{font-weight:700;font-size:1.02rem;line-height:1.2;overflow-wrap:anywhere}
+.item .meta{color:var(--muted);font-size:.82rem;margin-top:2px}
+.item .al{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}
+.stepper{display:flex;align-items:center;gap:2px;background:var(--surface-2);border-radius:12px;padding:3px}
+.stepper button{width:38px;height:38px;border:0;border-radius:10px;background:var(--surface);font-size:1.25rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+.stepper output{min-width:30px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.tag{display:inline-flex;align-items:center;gap:5px;border-radius:8px;padding:3px 8px;font-size:.78rem;font-weight:600;line-height:1.25}
+.tag svg{width:14px;height:14px;flex:none}
+.tag.nee{background:var(--nee-soft);color:var(--nee)}
+.tag.sporen{background:var(--sporen-soft);color:var(--sporen)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.onb{background:var(--onb-soft);color:var(--onb)}
+.tag.smaak{background:var(--surface-2);color:var(--fg)}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:22px;text-align:center;color:var(--muted)}
+.empty h2{color:var(--fg);margin-bottom:6px}
+
+/* toevoegen */
+.actions{display:grid;gap:12px}
+@media (min-width:640px){.actions{grid-template-columns:repeat(3,1fr)}}
+.action{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;text-align:left;display:grid;gap:6px;align-content:start}
+.action .ic{width:46px;height:46px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center}
+.action .ic svg{width:26px;height:26px}
+.action strong{font-family:var(--f-display);font-size:1.12rem}
+.action span{color:var(--muted);font-size:.9rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+.ean{font-family:ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+
+/* boodschappen */
+.shop{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.shop .check{width:30px;height:30px;border-radius:9px;border:2px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:center}
+.shop.done .check{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.shop.done .naam{text-decoration:line-through;color:var(--muted)}
+.shop .check svg{width:18px;height:18px}
+.shop .body{min-width:0}
+.shop .naam{font-weight:600;overflow-wrap:anywhere}
+.shop .al{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.iconbtn{width:38px;height:38px;border:0;border-radius:10px;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.iconbtn svg{width:20px;height:20px}
+
+/* gezin */
+.person{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:10px}
+.toggles{display:flex;gap:6px;flex-wrap:wrap}
+.cbx{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.tg{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;font-weight:600;font-size:.92rem;min-height:44px;display:flex;align-items:center;gap:8px;text-align:left}
+.tg .box{width:22px;height:22px;flex:none;border-radius:6px;border:2px solid var(--muted);display:flex;align-items:center;justify-content:center;background:var(--surface)}
+.tg .box svg{width:15px;height:15px;opacity:0}
+.tg[aria-pressed="true"]{border-color:var(--fg)}
+.tg[aria-pressed="true"] .box{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.tg[aria-pressed="true"] .box svg{opacity:1}
+.tg.wide{grid-column:1/-1}
+.ptitle{font-size:.85rem;font-weight:700;margin-bottom:6px}
+.psum{font-size:.88rem;color:var(--muted)}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(5,15,13,.45);z-index:40}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:92%;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:var(--shadow);
+  padding:8px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px))}
+@media (min-width:760px){.sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(620px,94vw);border-radius:20px;max-height:88%}}
+.sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.sheet .head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.sheet .body{display:grid;gap:14px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--surface-2);border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;border-radius:9px;padding:8px 2px;font-size:.8rem;font-weight:600;min-height:38px}
+.seg button[aria-pressed="true"].v-bevat{background:var(--nee);color:#fff}
+.seg button[aria-pressed="true"].v-sporen{background:var(--sporen);color:#fff}
+.seg button[aria-pressed="true"].v-vrij{background:var(--ok);color:#fff}
+.seg button[aria-pressed="true"].v-onbekend{background:var(--onb);color:#fff}
+.alrow{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center;font-weight:600}
+.verdict{border-radius:14px;padding:12px;display:grid;gap:6px}
+.verdict.nee{background:var(--nee-soft)} .verdict.sporen{background:var(--sporen-soft)} .verdict.ok{background:var(--ok-soft)} .verdict.onb{background:var(--onb-soft)}
+.verdict strong{font-family:var(--f-display);font-size:1.05rem}
+.smaakrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.smaakrow .seg{grid-template-columns:repeat(3,auto)}
+.smaakrow .seg button{padding:8px 10px}
+.seg button[aria-pressed="true"].s-lekker{background:var(--ok);color:#fff}
+.seg button[aria-pressed="true"].s-niet{background:var(--nee);color:#fff}
+.seg button[aria-pressed="true"].s-geen{background:var(--surface);}
+.thinking{display:flex;gap:10px;align-items:center;color:var(--muted)}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:sp 0.9s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+.bonrow{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
+.bonrow input[type=checkbox]{width:22px;height:22px;margin-top:10px;accent-color:var(--accent)}
+.bonrow .fields{display:grid;grid-template-columns:1fr 70px;gap:6px;min-width:0}
+.bonrow .fields .wide{grid-column:1/-1}
+.bonrow .hint{grid-column:1/-1;font-size:.8rem;color:var(--muted)}
+.small{font-size:.85rem;color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tab-h) + 18px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:.92rem;box-shadow:var(--shadow);max-width:calc(100vw - 32px)}
+.toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700;margin-left:10px}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
+.weeknav{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-bottom:14px}
+.weeknav strong{text-align:center;font-family:var(--f-display);font-size:1.05rem}
+.days{display:grid;gap:10px}
+@media (min-width:760px){.days{grid-template-columns:1fr 1fr}}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:grid;gap:8px;align-content:start}
+.day.vandaag{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.day .dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.day .dn{font-family:var(--f-display);font-weight:600;font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.day .gerecht{font-weight:700;font-size:1.08rem;overflow-wrap:anywhere}
+.ingr{display:flex;flex-wrap:wrap;gap:5px}
+.tag.thuis{background:var(--ok-soft);color:var(--ok)}
+.tag.halen{background:var(--sporen-soft);color:var(--sporen)}
+.subtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surface-2);border-radius:12px;padding:3px;margin-bottom:14px}
+.subtabs button{border:0;background:transparent;border-radius:9px;padding:9px;font-weight:700}
+.subtabs button[aria-pressed="true"]{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.rcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:grid;gap:6px;text-align:left;width:100%}
+.rcard .naam{font-weight:700;font-size:1.05rem}
+.pers{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pers .stepper output{min-width:24px}
+.ilist{display:grid;gap:6px}
+.irow{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.irow .st{font-size:.75rem;font-weight:700;border-radius:6px;padding:2px 7px}
+.irow .st.thuis{background:var(--ok-soft);color:var(--ok)} .irow .st.halen{background:var(--sporen-soft);color:var(--sporen)}
+.winkel{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:3px 8px;font-size:.78rem;font-weight:700;min-height:30px}
+.ctrl{display:grid;grid-template-columns:1fr;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
+.ctrl .seg{grid-template-columns:repeat(3,1fr)}
+.seg button[aria-pressed="true"].c-genoeg{background:var(--ok);color:#fff}
+.seg button[aria-pressed="true"].c-bijna{background:var(--sporen);color:#fff}
+.seg button[aria-pressed="true"].c-op{background:var(--nee);color:#fff}
+</style>
+
+<div class="wrap" id="app">
+  <header class="top">
+    <div>
+      <h1 id="title">Voorraad</h1>
+      <p class="sub" id="subtitle">Wat hebben we in huis?</p>
+    </div>
+    <div class="sync" id="sync"><span class="dot" id="syncdot"></span><span id="synctxt">Verbinden…</span></div>
+  </header>
+  <div id="banner"></div>
+  <main id="view"></main>
+</div>
+
+<nav class="tabs" aria-label="Onderdelen">
+  <div class="in">
+    <button data-tab="voorraad" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 10h16M4 15h16M9 10v10"/></svg>Voorraad</button>
+    <button data-tab="toevoegen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Toevoegen</button>
+    <button data-tab="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 14h3M7.5 17h6"/></svg>Menu</button>
+    <button data-tab="lijst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.2"/><circle cx="17" cy="20.5" r="1.2"/></svg>Boodschappen<span class="badge-n" id="lijstn" hidden></span></button>
+    <button data-tab="gezin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20c.6-3.4 2.9-5.5 5.5-5.5s4.9 2.1 5.5 5.5M14 15.2c.9-.5 1.9-.7 3-.7 2.3 0 4 1.7 4.5 4.5"/></svg>Gezin</button>
+  </div>
+</nav>
+
+<input type="file" id="fileBarcode" accept="image/*" capture="environment" hidden>
+<input type="file" id="fileLabel" accept="image/*" capture="environment" hidden>
+<input type="file" id="fileBon" accept="image/*" hidden>
+
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+(() => {
+"use strict";
+// ---------- constants ----------
+const BASIS_AL = [
+  {k:"gluten", label:"Gluten", hint:"tarwe, spelt, kamut, rogge, gerst, haver (tenzij glutenvrij), tarwebloem, griesmeel, couscous, bulgur, mout, seitan"},
+  {k:"ei", label:"Ei", hint:"ei, kippenei, eiwit, eigeel, eipoeder, albumine, lysozym"},
+  {k:"melk", label:"Melk", hint:"melk, room, boter, kaas, wei, weipoeder, lactose, caseïne, caseïnaat, yoghurt, karnemelk, melkeiwit, ghee"}
+];
+const EXTRA_AL = [
+  {k:"pinda", label:"Pinda", hint:"pinda, aardnoot, arachide, pindakaas, pinda-olie"},
+  {k:"noten", label:"Noten", hint:"hazelnoot, amandel, walnoot, cashew, pistache, pecan, macadamia, paranoot"},
+  {k:"soja", label:"Soja", hint:"soja, sojabonen, sojalecithine, sojaeiwit, tofu, sojasaus"},
+  {k:"sesam", label:"Sesam", hint:"sesam, sesamzaad, tahin, sesamolie"},
+  {k:"vis", label:"Vis", hint:"vis, ansjovis, visolie, vissaus, tonijn, zalm"}
+];
+// Alle allergenen die in dit huishouden tellen: altijd gluten/ei/melk, plus wat iemand heeft aangevinkt.
+function AL(){
+  const ps = (S && S.settings && S.settings.personen) || [];
+  const heeft = k => ps.some(p => p.allergie && p.allergie[k]);
+  const eigen = ((S && S.settings && S.settings.eigenAllergenen) || []).filter(a => heeft(a.k)).map(a => ({k:a.k, label:a.label, hint:a.label}));
+  return [...BASIS_AL, ...EXTRA_AL.filter(a => heeft(a.k)), ...eigen];
+}
+function alleKeuzes(){ return [...BASIS_AL, ...EXTRA_AL, ...(((S.settings||{}).eigenAllergenen)||[])]; }
+const AL_WAARDEN = [
+  {v:"bevat", label:"Bevat"},
+  {v:"sporen", label:"Sporen"},
+  {v:"vrij", label:"Vrij"},
+  {v:"onbekend", label:"Weet niet"}
+];
+const PLEKKEN = ["Koelkast","Snoepjesla","Lunchla","Avondeten-la","Fruitschaal","Kelder plank 1","Kelder plank 2","Kelder plank 3","Kelder koelkast","Kelder vriezer","Overig"];
+const CATS = ["Groente & fruit","Brood & ontbijt","Zuivel & eieren","Vlees & vis","Pasta, rijst & bakken","Conserven & sauzen","Snacks & snoep","Drinken","Diepvries","Allergie-vrij","Overig"];
+const LOS = [
+  ["Bananen","Groente & fruit","Fruitschaal"],["Appels","Groente & fruit","Fruitschaal"],["Peren","Groente & fruit","Fruitschaal"],
+  ["Mandarijnen","Groente & fruit","Fruitschaal"],["Druiven","Groente & fruit","Koelkast"],["Tomaten","Groente & fruit","Koelkast"],
+  ["Komkommer","Groente & fruit","Koelkast"],["Paprika","Groente & fruit","Koelkast"],["Wortels","Groente & fruit","Koelkast"],
+  ["Broccoli","Groente & fruit","Koelkast"],["Aardappelen","Groente & fruit","Kelder plank 1"],["Uien","Groente & fruit","Kelder plank 1"],
+  ["Knoflook","Groente & fruit","Kelder plank 1"],["Citroenen","Groente & fruit","Fruitschaal"],["Avocado","Groente & fruit","Fruitschaal"]
+];
+const CONTROLE_PLEKKEN = ["Snoepjesla","Fruitschaal"];
+const CONTROLE_CATS = ["Snacks & snoep","Groente & fruit"];
+const DAGEN = ["Maandag","Dinsdag","Woensdag","Donderdag","Vrijdag","Zaterdag","Zondag"];
+const DAG_KEYS = ["ma","di","wo","do","vr","za","zo"];
+const MAANDEN = ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
+function maandagVan(offset){ const d = new Date(); d.setHours(12,0,0,0); const wd = (d.getDay()+6)%7; d.setDate(d.getDate()-wd+7*offset); return d; }
+function weekId(maandag){ const d = new Date(maandag); d.setDate(d.getDate()+3); const y = d.getFullYear(); const jan4 = new Date(y,0,4,12); const wk = 1 + Math.round(((d - jan4)/86400000 - 3 + ((jan4.getDay()+6)%7))/7); return y + "-W" + String(wk).padStart(2,"0"); }
+const fmtDag = d => d.getDate() + " " + MAANDEN[d.getMonth()];
+const DEFAULT_SETTINGS = {
+  personen:[
+    {id:"p1",naam:"Persoon 1",allergie:{gluten:true,ei:true,melk:true},sporenMijden:true},
+    {id:"p2",naam:"Persoon 2",allergie:{gluten:true,ei:true,melk:true},sporenMijden:true},
+    {id:"p3",naam:"Persoon 3",allergie:{gluten:true,ei:true,melk:true},sporenMijden:true},
+    {id:"p4",naam:"Persoon 4",allergie:{gluten:true,ei:true,melk:true},sporenMijden:true}
+  ],
+  ingesteld:false
+};
+const I = {
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>',
+  q:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17v.5"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  stop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>',
+  barcode:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>',
+  bon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>',
+  appel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7c-2-1.5-6-1.5-7 2.5S6 19 9 20.5c1.3.6 2 0 3 0s1.7.6 3 0C18 19 20 13.5 19 9.5S14 5.5 12 7z"/><path d="M12 7c0-2 1-3.5 3-4"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>'
+};
+
+// ---------- helpers ----------
+const $ = (s, el=document) => el.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => "x-" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
+const clone = o => JSON.parse(JSON.stringify(o ?? null));
+function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch{ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
+
+// ---------- state ----------
+const S = {
+  tab: lsGet("vk.tab","voorraad"),
+  items: new Map(),
+  settings: clone(DEFAULT_SETTINGS),
+  settingsLoaded: false,
+  mode: "laden", // laden | gedeeld | lokaal
+  filterPlek: "Alles",
+  filterPersoon: "",
+  zoek: "",
+  sample: null,
+  imagesOk: false,
+  menu: {},
+  weekOffset: 0,
+  recepten: {},
+  menuView: lsGet("vk.menuView","week"),
+  receptFilter: "Alles",
+  winkelFilter: "Alles"
+};
+
+// ---------- store (gedeelde db of lokaal) ----------
+const writeChains = new Map();
+function queued(key, fn){
+  const prev = writeChains.get(key) || Promise.resolve();
+  const next = prev.catch(()=>{}).then(fn);
+  writeChains.set(key, next);
+  return next;
+}
+let db = null;
+const store = {
+  saveItem(item){
+    item.bijgewerkt = Date.now();
+    S.items.set(item.id, item);
+    render();
+    if (S.mode === "gedeeld"){
+      const body = clone(item); delete body.id;
+      return queued("items/"+item.id, () => db.collection("items").doc(item.id).set(body)).catch(writeFail);
+    }
+    persistLocal();
+    return Promise.resolve();
+  },
+  deleteItem(id){
+    S.items.delete(id); render();
+    if (S.mode === "gedeeld") return queued("items/"+id, () => db.collection("items").doc(id).delete()).catch(writeFail);
+    persistLocal(); return Promise.resolve();
+  },
+  saveRecept(r){
+    r.bijgewerkt = Date.now(); S.recepten[r.id] = r; render();
+    if (S.mode === "gedeeld"){ const body = clone(r); delete body.id; return queued("recepten/"+r.id, () => db.collection("recepten").doc(r.id).set(body)).catch(writeFail); }
+    persistLocal(); return Promise.resolve();
+  },
+  deleteRecept(id){
+    delete S.recepten[id]; render();
+    if (S.mode === "gedeeld") return queued("recepten/"+id, () => db.collection("recepten").doc(id).delete()).catch(writeFail);
+    persistLocal(); return Promise.resolve();
+  },
+  saveWeek(id){
+    const w = S.menu[id] || {dagen:{}}; w.bijgewerkt = Date.now(); S.menu[id] = w;
+    render();
+    if (S.mode === "gedeeld") return queued("menu/"+id, () => db.collection("menu").doc(id).set(clone(w))).catch(writeFail);
+    persistLocal(); return Promise.resolve();
+  },
+  saveSettings(){
+    render();
+    if (S.mode === "gedeeld") return queued("huis/instellingen", () => db.doc("huis/instellingen").set(clone(S.settings))).catch(writeFail);
+    persistLocal(); return Promise.resolve();
+  }
+};
+function persistLocal(){ lsSet("vk.local", {items:[...S.items.values()], settings:S.settings, menu:S.menu, recepten:S.recepten}); }
+function writeFail(e){
+  console.warn("opslaan mislukt", e);
+  if (e && e.code === "quota_exceeded") toast("De opslag is vol. Verwijder oude producten.");
+  else if (e && e.code === "invalid_argument") toast("Je kunt hier alleen kijken, niet wijzigen.");
+  else toast("Opslaan lukte niet. Probeer het zo nog eens.");
+}
+function setSync(state, txt){
+  S.mode = state === "on" ? "gedeeld" : (state === "local" ? "lokaal" : S.mode);
+  $("#syncdot").className = "dot" + (state==="on"?" on":state==="warn"||state==="local"?" warn":"");
+  $("#synctxt").textContent = txt;
+}
+
+async function initStore(){
+  let d = null;
+  try { d = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch { d = null; }
+  if (!d){
+    const loc = lsGet("vk.local", null);
+    if (loc){ (loc.items||[]).forEach(it => S.items.set(it.id, it)); if (loc.settings) S.settings = loc.settings; if (loc.menu) S.menu = loc.menu; if (loc.recepten) S.recepten = loc.recepten; }
+    S.settingsLoaded = true;
+    setSync("local","Alleen op dit apparaat");
+    render(); return;
+  }
+  db = d; S.mode = "gedeeld";
+  let gotItems = false;
+  const timer = setTimeout(() => { if (!gotItems) setSync("warn","Nog niet bereikbaar"); }, 10000);
+  db.collection("items").onSnapshot(snap => {
+    S.items = new Map(snap.docs.map(doc => [doc.id, Object.assign({}, doc.data(), {id:doc.id})]));
+    if (!snap.metadata.fromCache){ gotItems = true; clearTimeout(timer); setSync("on","Gedeeld, bijgewerkt"); }
+    render();
+  }, err => { clearTimeout(timer); console.warn(err); setSync("warn","Verbinding verbroken"); });
+  db.collection("recepten").onSnapshot(snap => {
+    S.recepten = Object.fromEntries(snap.docs.map(doc => [doc.id, Object.assign(clone(doc.data()), {id: doc.id})]));
+    render();
+  }, err => { console.warn(err); });
+  db.collection("menu").onSnapshot(snap => {
+    S.menu = Object.fromEntries(snap.docs.map(doc => [doc.id, clone(doc.data())]));
+    render();
+  }, err => { console.warn(err); });
+  db.doc("huis/instellingen").onSnapshot(snap => {
+    if (snap.exists) S.settings = Object.assign(clone(DEFAULT_SETTINGS), clone(snap.data()));
+    S.settingsLoaded = true;
+    render();
+  }, err => { console.warn(err); });
+}
+async function initSample(){
+  try{
+    const s = window.claude && window.claude.use ? await window.claude.use("sample") : null;
+    if (!s) return;
+    S.sample = s;
+    const lim = await s.limits().catch(() => null);
+    S.imagesOk = !!(lim && lim.images);
+    render();
+  }catch{}
+}
+
+// ---------- allergie logica ----------
+function persoonStatus(item, p){
+  // geeft {niveau: 'nee'|'sporen'|'onb'|'ok', redenen:[]}
+  const al = item.allergenen || {};
+  let niveau = "ok"; const redenen = [];
+  const rank = {ok:0, onb:1, sporen:2, nee:3};
+  for (const a of AL()){
+    if (!p.allergie || !p.allergie[a.k]) continue;
+    const v = al[a.k] || (item.bron === "los" && !a.k.startsWith("e-") ? "vrij" : "onbekend");
+    let n = "ok";
+    if (v === "bevat") n = "nee";
+    else if (v === "sporen") n = p.sporenMijden ? "nee" : "sporen";
+    else if (v === "onbekend") n = "onb";
+    if (n !== "ok") redenen.push(v === "sporen" ? "sporen " + a.label.toLowerCase() : v === "onbekend" ? a.label.toLowerCase() + "?" : a.label.toLowerCase());
+    if (rank[n] > rank[niveau]) niveau = n;
+  }
+  return {niveau, redenen};
+}
+function itemOordeel(item){
+  const ps = S.settings.personen || [];
+  const per = ps.map(p => ({p, ...persoonStatus(item, p)}));
+  return per;
+}
+function allergieTags(item, compact){
+  const per = itemOordeel(item);
+  const allergisch = per.filter(x => AL().some(a => x.p.allergie && x.p.allergie[a.k]));
+  if (!allergisch.length) return "";
+  const nee = per.filter(x => x.niveau === "nee");
+  const sp = per.filter(x => x.niveau === "sporen");
+  const onb = per.filter(x => x.niveau === "onb");
+  const out = [];
+  if (nee.length){
+    if (nee.length === allergisch.length && compact) out.push(`<span class="tag nee">${I.stop}Niet voor ${nee.length === 4 ? "allergie" : esc(names(nee))}: ${esc(uniq(nee.flatMap(x=>x.redenen)).join(", "))}</span>`);
+    else nee.forEach(x => out.push(`<span class="tag nee">${I.stop}Niet voor ${esc(x.p.naam)} (${esc(x.redenen.join(", "))})</span>`));
+  }
+  sp.forEach(x => out.push(`<span class="tag sporen">${I.warn}${esc(x.p.naam)}: ${esc(x.redenen.join(", "))}</span>`));
+  if (onb.length) out.push(`<span class="tag onb">${I.q}Allergie nog controleren</span>`);
+  if (!nee.length && !sp.length && !onb.length) out.push(`<span class="tag ok">${I.ok}Veilig voor iedereen</span>`);
+  return out.join("");
+}
+function smaakTags(item){
+  const sm = item.smaak || {}; const ps = S.settings.personen || [];
+  const l = ps.filter(p => sm[p.id] === "lekker").map(p => p.naam);
+  const n = ps.filter(p => sm[p.id] === "niet").map(p => p.naam);
+  let out = "";
+  if (l.length) out += `<span class="tag smaak">Lekker: ${esc(l.join(", "))}</span>`;
+  if (n.length) out += `<span class="tag smaak">Niet lekker: ${esc(n.join(", "))}</span>`;
+  return out;
+}
+const names = arr => arr.map(x => x.p.naam).join(", ");
+const uniq = a => [...new Set(a)];
+function veiligVoor(item, pid){
+  const p = (S.settings.personen||[]).find(x => x.id === pid);
+  if (!p) return true;
+  return persoonStatus(item, p).niveau === "ok";
+}
+
+function persoonSamenvatting(p){
+  const lijst = alleKeuzes().filter(a => p.allergie && p.allergie[a.k]).map(a => a.label.toLowerCase());
+  if (!lijst.length) return "Geen allergie: alles is veilig voor " + esc(p.naam) + ".";
+  return esc(p.naam) + " mag geen " + esc(lijst.join(", ")) + (p.sporenMijden ? ", ook geen sporen." : ". Sporen mogen wel.");
+}
+// ---------- render ----------
+const TITLES = {
+  voorraad:["Voorraad","Wat hebben we in huis?"],
+  toevoegen:["Toevoegen","Barcode, kassabon of met de hand"],
+  menu:["Weekmenu","Wat eten we vanavond?"],
+  lijst:["Boodschappen","Wat moet er gehaald worden?"],
+  gezin:["Gezin","Wie heeft welke allergie?"]
+};
+function render(){
+  const [t, s] = TITLES[S.tab] || TITLES.voorraad;
+  $("#title").textContent = t; $("#subtitle").textContent = s;
+  document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === S.tab ? "page" : "false"));
+  const nl = [...S.items.values()].filter(i => i.opLijst && !i.inMandje).length;
+  const badge = $("#lijstn"); badge.hidden = !nl; badge.textContent = nl;
+  renderBanner();
+  const v = $("#view");
+  const keep = document.activeElement && document.activeElement.id === "zoek" ? {pos: document.activeElement.selectionStart} : null;
+  if (S.tab === "voorraad") v.innerHTML = viewVoorraad();
+  else if (S.tab === "toevoegen") v.innerHTML = viewToevoegen();
+  else if (S.tab === "lijst") v.innerHTML = viewLijst();
+  else if (S.tab === "menu") v.innerHTML = viewMenu();
+  else v.innerHTML = viewGezin();
+  if (keep){ const z = $("#zoek"); if (z){ z.focus(); try{ z.setSelectionRange(keep.pos, keep.pos); }catch{} } }
+}
+function renderBanner(){
+  const b = $("#banner");
+  if (S.settingsLoaded && !S.settings.ingesteld && S.tab !== "gezin"){
+    b.innerHTML = `<div class="banner warn"><div><b>Stel eerst het gezin in</b>Nu gaat de app ervan uit dat iedereen gluten, ei en melk moet vermijden. Vul namen en allergieën in.</div><button class="btn small primary" data-go="gezin">Instellen</button></div>`;
+  } else if (S.tab === "voorraad" && controleNodig()){
+    b.innerHTML = `<div class="banner warn"><div><b>Tijd voor de weekcontrole</b>Kijk even in de snoepjesla en bij het fruit wat er nog is.</div><button class="btn small primary" data-act="controle">Nu doen</button></div>`;
+  } else if (S.mode === "lokaal"){
+    b.innerHTML = `<div class="banner info"><div><b>Alleen op dit apparaat</b>Open de app via Claude om de voorraad met het hele gezin te delen.</div></div>`;
+  } else b.innerHTML = "";
+}
+
+function viewVoorraad(){
+  const all = [...S.items.values()].filter(i => (i.aantal||0) > 0 || !i.opLijst);
+  const ps = S.settings.personen || [];
+  let list = all;
+  if (S.filterPlek !== "Alles") list = list.filter(i => (i.plek||"Overig") === S.filterPlek);
+  if (S.filterPersoon) list = list.filter(i => veiligVoor(i, S.filterPersoon) && (i.aantal||0) > 0);
+  if (S.zoek){ const q = norm(S.zoek); list = list.filter(i => norm(i.naam + " " + (i.merk||"")).includes(q)); }
+  const tellen = p => all.filter(i => (i.plek||"Overig") === p).length;
+  const extra = uniq(all.map(i => i.plek || "Overig").filter(p => !PLEKKEN.includes(p)));
+  const plekChips = ["Alles", ...PLEKKEN.filter(p => tellen(p)), ...extra].map(p => `<button class="chip" data-plek="${esc(p)}" aria-pressed="${S.filterPlek===p}">${esc(p)}</button>`).join("");
+  const persOpts = `<option value="">Alles tonen</option>` + ps.map(p => `<option value="${esc(p.id)}" ${S.filterPersoon===p.id?"selected":""}>Veilig voor ${esc(p.naam)}</option>`).join("");
+  let html = `<div class="toolbar">
+    <div class="row"><input type="search" id="zoek" placeholder="Zoek product…" value="${esc(S.zoek)}" aria-label="Zoek product"><select id="fPersoon" aria-label="Toon wat veilig is voor">${persOpts}</select></div>
+    <div class="chips" role="group" aria-label="Plek">${plekChips}</div>
+    ${all.length ? `<div><button class="btn small ghost" data-act="tellen">Voorraad tellen per plek</button></div>` : ""}
+    ${controleItems().length ? `<div><button class="btn small ghost" data-act="controle">${I.check}Weekcontrole snoep en fruit</button> <span class="small">${S.settings.laatsteControle ? "Laatst: " + fmtDag(new Date(S.settings.laatsteControle)) : "Nog niet gedaan"}</span></div>` : ""}
+  </div>`;
+  if (!all.length){
+    return html + `<div class="empty"><h2>De voorraadkast is nog leeg</h2><p>Scan een barcode, een kassabon, of voeg bananen en ander los fruit met de hand toe.</p><button class="btn primary" data-go="toevoegen">${I.plus}Eerste product toevoegen</button></div>`;
+  }
+  if (!list.length) return html + `<div class="empty"><p>Niets gevonden met deze filters.</p></div>`;
+  const groups = {};
+  list.sort((a,b) => (a.naam||"").localeCompare(b.naam||"", "nl"));
+  for (const it of list){ const g = it.plek || "Overig"; (groups[g] = groups[g] || []).push(it); }
+  const order = [...PLEKKEN.filter(p => groups[p]), ...Object.keys(groups).filter(p => !PLEKKEN.includes(p))];
+  html += `<div class="cols ${order.length>1?"two":""}">` + order.map(g => `<section class="group"><h3><span>${esc(g)}</span><span>${groups[g].length}</span></h3><div class="list">${groups[g].map(itemRow).join("")}</div></section>`).join("") + `</div>`;
+  return html;
+}
+function itemRow(it){
+  const n = it.aantal || 0;
+  const meta = [it.merk, it.tht ? "THT " + fmtDate(it.tht) : ""].filter(Boolean).join(" · ");
+  return `<div class="item ${n<=0?"leeg":""}">
+    <button class="main" data-open="${esc(it.id)}"><div class="naam">${esc(it.naam||"Naamloos")}</div>${meta?`<div class="meta">${esc(meta)}</div>`:""}</button>
+    <div class="stepper"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
+    <div class="al">${allergieTags(it, true)}${smaakTags(it)}</div>
+  </div>`;
+}
+function fmtDate(d){ try{ const [y,m,dd] = d.split("-"); return `${+dd}-${+m}`; }catch{ return d; } }
+
+function viewToevoegen(){
+  const ai = S.sample && S.imagesOk;
+  return `<div class="actions">
+    <button class="action" data-act="barcode"><span class="ic">${I.barcode}</span><strong>Barcode scannen</strong><span>Maak een foto van de streepjescode. Bekende producten gaan er meteen bij.</span></button>
+    <button class="action" data-act="bon"><span class="ic">${I.bon}</span><strong>Kassabon scannen</strong><span>${ai ? "Claude leest de bon en zet alles klaar om toe te voegen." : "Werkt als je de app via Claude opent."}</span></button>
+    <button class="action" data-act="los"><span class="ic">${I.appel}</span><strong>Zonder barcode</strong><span>Bananen, los fruit, groente of iets van de markt.</span></button>
+  </div>
+  <div style="height:16px"></div>
+  <div class="panel">
+    <h2>Barcode intypen</h2>
+    <p class="small">Lukt de foto niet? Typ de cijfers onder de streepjes over.</p>
+    <form class="row" id="eanForm"><input type="text" id="eanIn" inputmode="numeric" pattern="[0-9]*" placeholder="bijv. 8710400000000" aria-label="Barcode cijfers" style="flex:1 1 200px"><button class="btn primary" type="submit">Zoeken</button></form>
+  </div>`;
+}
+
+// Winkel herkennen aan de naam op de bon of aan het (huis)merk
+const WINKEL_HERKEN = [
+  ["AH", /^(ah|albert ?heijn|ah basic|ah excellent|ah terra|ah biologisch)\b/],
+  ["Jumbo", /^jumbo\b/],
+  ["Lidl", /^(lidl|milbona|crownfield|solevita|fin carre|chef select|freshona|combino|snack day|pilos|kania|trattoria alfredo|deluxe|vemondo|alesto|golden seafood|dulano|mcennedy|bellarom|cien|w5|perlenbacher|oaklands|sondey|favorina)\b/],
+  ["Aldi", /^(aldi|g woon|g'woon)\b/],
+  ["Plus", /^plus\b/],
+  ["Dirk", /^(dirk|1 de beste)\b/],
+  ["Coop", /^coop\b/],
+  ["Spar", /^spar\b/],
+  ["Ekoplaza", /^ekoplaza\b/],
+  ["Hoogvliet", /^hoogvliet\b/],
+  ["Vomar", /^vomar\b/],
+  ["Kruidvat", /^kruidvat\b/],
+  ["Etos", /^etos\b/]
+];
+function herkenWinkel(tekst){
+  const t = norm(tekst); if (!t) return "";
+  for (const [w, re] of WINKEL_HERKEN) if (re.test(t)) return w;
+  const eigen = winkels().find(w => t.startsWith(norm(w))); return eigen || "";
+}
+async function winkelErbij(w){
+  if (!w || winkels().some(x => norm(x) === norm(w))) return;
+  S.settings.winkels = [...winkels(), w]; await store.saveSettings();
+}
+function winkels(){ const w = (S.settings && S.settings.winkels); return Array.isArray(w) && w.length ? w : ["AH","Lidl"]; }
+function winkelOk(i){ const f = S.winkelFilter; return f === "Alles" || (f === "Maakt niet uit" ? !i.winkel : i.winkel === f); }
+function viewLijst(){
+  const alle = [...S.items.values()].filter(i => i.opLijst);
+  const items = alle.filter(winkelOk);
+  const wchips = ["Alles", ...winkels(), "Maakt niet uit"].map(w => `<button class="chip" data-wfilter="${esc(w)}" aria-pressed="${S.winkelFilter===w}">${esc(w)}${w!=="Alles"?` (${alle.filter(i => w==="Maakt niet uit" ? !i.winkel : i.winkel===w).length})`:""}</button>`).join("");
+  let html = `<div class="chips" role="group" aria-label="Winkel" style="margin-bottom:10px">${wchips}</div><form class="row" id="lijstForm" style="margin-bottom:14px"><input type="text" id="lijstIn" placeholder="Iets toevoegen aan de lijst…" aria-label="Product voor de lijst" style="flex:1 1 200px"><button class="btn primary" type="submit">${I.plus}Toevoegen</button></form>`;
+  if (!items.length && alle.length) return html + `<div class="empty"><p>Niets voor deze winkel.</p></div>`;
+  if (!items.length) return html + `<div class="empty"><h2>Niets nodig</h2><p>Zet je een product in de voorraad op 0, dan komt het hier vanzelf op.</p></div>`;
+  const groups = {};
+  items.sort((a,b) => (a.naam||"").localeCompare(b.naam||"", "nl"));
+  for (const it of items){ const g = it.cat || "Overig"; (groups[g] = groups[g] || []).push(it); }
+  const order = [...CATS.filter(c => groups[c]), ...Object.keys(groups).filter(c => !CATS.includes(c))];
+  const inMandje = items.filter(i => i.inMandje).length;
+  html += `<div class="cols">` + order.map(g => `<section class="group"><h3><span>${esc(g)}</span><span>${groups[g].length}</span></h3><div class="list">${groups[g].map(shopRow).join("")}</div></section>`).join("") + `</div>`;
+  html += `<div style="height:16px"></div><div class="row">
+    <button class="btn primary" data-act="mandje" ${inMandje?"":"disabled"}>${I.check}${inMandje} afgevinkt naar voorraad</button>
+    <button class="btn ghost" data-act="kopieer">${I.copy}Lijst kopiëren</button>
+  </div><p class="small" style="margin-top:8px">Vink af wat in je mandje ligt. Thuis zet je het met één tik in de voorraad. Tik op het winkellabel om te kiezen of iets bij AH of Lidl gehaald wordt; de app onthoudt dat voor de volgende keer.</p>`;
+  return html;
+}
+function shopRow(it){
+  return `<div class="shop ${it.inMandje?"done":""}">
+    <button class="check" data-mand="${esc(it.id)}" aria-label="${it.inMandje?"Niet in mandje":"In mandje"}">${it.inMandje?I.check:""}</button>
+    <div class="body"><div class="naam">${esc(it.naam)}${it.lijstAantal>1?` <span class="small">× ${it.lijstAantal}</span>`:""}</div>${it.lijstNotitie?`<div class="small">${esc(it.lijstNotitie)}</div>`:""}${it.merk?`<div class="small">${esc(it.merk)}</div>`:""}
+    <div style="margin-top:4px"><button class="winkel" data-winkel="${esc(it.id)}" aria-label="Winkel kiezen">${esc(it.winkel || "Winkel?")}</button></div><div class="al">${it.nieuw?"":allergieTags(it,true)}</div></div>
+    <button class="iconbtn" data-open="${esc(it.id)}" aria-label="Details">${I.q}</button>
+  </div>`;
+}
+
+function viewGezin(){
+  const ps = S.settings.personen || [];
+  const html = ps.map((p, idx) => `<div class="person">
+    <label class="f"><span>Naam</span><input type="text" id="pn-${esc(p.id)}" data-pnaam="${esc(p.id)}" value="${esc(p.naam)}"></label>
+    <div><div class="ptitle">Allergisch voor (aanvinken):</div><div class="cbx">
+      ${alleKeuzes().map(a => `<button class="tg" data-pal="${esc(p.id)}" data-a="${esc(a.k)}" aria-pressed="${!!(p.allergie&&p.allergie[a.k])}"><span class="box">${I.check}</span>${esc(a.label)}</button>`).join("")}
+      <button class="tg wide" data-psp="${esc(p.id)}" aria-pressed="${!!p.sporenMijden}"><span class="box">${I.check}</span>Ook "kan sporen bevatten" vermijden</button>
+    </div>
+    <form class="row" data-eigenform="${esc(p.id)}" style="margin-top:8px"><input type="text" id="eigen-${esc(p.id)}" placeholder="Andere allergie, bijv. kiwi" aria-label="Andere allergie" style="flex:1 1 160px"><button class="btn small ghost" type="submit">${I.plus}Toevoegen</button></form>
+    <p class="psum">${persoonSamenvatting(p)}</p></div>
+    ${ps.length>1?`<div><button class="btn small ghost" data-pdel="${esc(p.id)}">${I.trash}Verwijderen</button></div>`:""}
+  </div>`).join("");
+  return `<div class="cols two">${html}</div>
+  <div style="height:14px"></div>
+  <div class="row"><button class="btn ghost" data-act="padd">${I.plus}Persoon toevoegen</button>${S.settings.ingesteld?"":`<button class="btn primary" data-act="pklaar">${I.check}Klopt zo</button>`}</div>
+  <div style="height:22px"></div>
+  <div class="panel">
+    <h2>Onze vervangers</h2>
+    <p class="small">Zit dit in een recept, dan stelt de app jullie vervanger voor.</p>
+    <div class="list">${vervangers().map((r, i) => `<div class="row" style="justify-content:space-between;gap:6px"><span>${esc(regelLabel(r))}</span><button class="iconbtn" data-vdel="${i}" aria-label="Verwijderen">${I.x}</button></div>`).join("")}</div>
+    <form class="grid2" id="vvForm" style="grid-template-columns:1fr 1fr">
+      <label class="f"><span>Vervang</span><input type="text" id="vv-van" placeholder="ei"></label>
+      <label class="f"><span>Door</span><input type="text" id="vv-naar" placeholder="appelmoes"></label>
+      <label class="f"><span>Hoeveel per stuk (mag leeg)</span><input type="text" id="vv-hoeveel" placeholder="50 g"></label>
+      <div style="display:flex;align-items:end"><button class="btn small ghost" type="submit" style="width:100%">${I.plus}Toevoegen</button></div>
+    </form>
+  </div>
+  <div style="height:14px"></div>
+  <div class="panel">
+    <h2>Onze winkels</h2>
+    <p class="small">Deze winkels kun je kiezen op de boodschappenlijst.</p>
+    <div class="quick">${winkels().map(w => `<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${esc(w)}<button class="iconbtn" style="width:26px;height:26px" data-wdel="${esc(w)}" aria-label="${esc(w)} verwijderen">${I.x}</button></span>`).join("")}</div>
+    <form class="row" id="winkelForm"><input type="text" id="winkelIn" placeholder="bijv. Jumbo" aria-label="Winkel toevoegen" style="flex:1 1 160px"><button class="btn small ghost" type="submit">${I.plus}Winkel toevoegen</button></form>
+  </div>
+  <div style="height:22px"></div>
+  <div class="panel">
+    <h2>Hoe lees je de waarschuwingen?</h2>
+    <div class="al" style="display:flex;flex-wrap:wrap;gap:6px">
+      <span class="tag nee">${I.stop}Niet voor Sam (melk)</span>
+      <span class="tag sporen">${I.warn}Sam: sporen gluten</span>
+      <span class="tag onb">${I.q}Allergie nog controleren</span>
+      <span class="tag ok">${I.ok}Veilig voor iedereen</span>
+    </div>
+    <p class="small"><b>Rood met streep-cirkel</b> = niet eten. <b>Oranje driehoek</b> = kan sporen bevatten, mag alleen als je sporen niet vermijdt. <b>Grijs vraagteken</b> = nog niet gecontroleerd, kijk op de verpakking. <b>Groen vinkje</b> = veilig. De app is een hulpmiddel. Lees bij twijfel altijd het etiket, recepten veranderen.</p>
+  </div>`;
+}
+
+// ---------- weekcontrole ----------
+function controleItems(){
+  return [...S.items.values()].filter(i => (CONTROLE_PLEKKEN.includes(i.plek) || CONTROLE_CATS.includes(i.cat)) && ((i.aantal||0) > 0 || !i.opLijst))
+    .sort((a,b) => (a.plek||"").localeCompare(b.plek||"","nl") || (a.naam||"").localeCompare(b.naam||"","nl"));
+}
+function controleNodig(){
+  if (!S.settingsLoaded || !controleItems().length) return false;
+  const t = S.settings.laatsteControle || 0;
+  return Date.now() - t > 7*86400000;
+}
+function controleSheet(){
+  const items = controleItems();
+  const keuze = {};
+  const sh = openSheet(sheetHead("Weekcontrole") + `<div class="body">
+    <p class="small">Kijk in de snoepjesla en bij het fruit. Tik per product aan hoe het ervoor staat. Wat bijna op of op is, komt op de boodschappenlijst.</p>
+    <div class="list">${items.map(it => `<div class="ctrl"><div><b>${esc(it.naam)}</b> <span class="small">${esc(it.plek||"")}</span></div>
+      <div class="seg" role="group" aria-label="${esc(it.naam)}">
+        <button type="button" class="c-genoeg" data-c="${esc(it.id)}" data-v="genoeg" aria-pressed="false">Genoeg</button>
+        <button type="button" class="c-bijna" data-c="${esc(it.id)}" data-v="bijna" aria-pressed="false">Bijna op</button>
+        <button type="button" class="c-op" data-c="${esc(it.id)}" data-v="op" aria-pressed="false">Op</button>
+      </div></div>`).join("")}</div>
+    <button class="btn primary" id="ctrlSave">${I.check}Controle klaar</button>
+  </div>`);
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    if (b.dataset.c){ keuze[b.dataset.c] = b.dataset.v; sh.querySelectorAll(`[data-c="${b.dataset.c}"]`).forEach(x => x.setAttribute("aria-pressed", x === b)); return; }
+    if (b.id === "ctrlSave"){
+      b.disabled = true; let n = 0;
+      for (const [id, v] of Object.entries(keuze)){
+        const it = clone(S.items.get(id)); if (!it) continue;
+        if (v === "op"){ it.aantal = 0; it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; n++; }
+        else if (v === "bijna"){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; if (!(it.aantal > 0)) it.aantal = 1; n++; }
+        else if (v === "genoeg"){ if (!(it.aantal > 0)) it.aantal = 1; it.opLijst = false; }
+        await store.saveItem(it);
+      }
+      S.settings.laatsteControle = Date.now(); await store.saveSettings();
+      closeSheet(); toast(n ? `${n} op de boodschappenlijst gezet` : "Controle klaar, alles is er nog");
+    }
+  });
+}
+
+// ---------- tellen per plek ----------
+function telSheet(startPlek){
+  const items = [...S.items.values()].filter(i => (i.aantal||0) > 0 || !i.opLijst);
+  const plekken = [...PLEKKEN.filter(p => items.some(i => (i.plek||"Overig") === p)), ...uniq(items.map(i => i.plek||"Overig").filter(p => !PLEKKEN.includes(p)))];
+  if (!plekken.length) return;
+  let plek = startPlek && plekken.includes(startPlek) ? startPlek : plekken[0];
+  const nieuw = {};
+  const sh = openSheet(sheetHead("Tellen") + `<div class="body" id="tbody"></div>`);
+  const teken = () => {
+    const lijst = items.filter(i => (i.plek||"Overig") === plek).sort((a,b) => (a.naam||"").localeCompare(b.naam||"","nl"));
+    const idx = plekken.indexOf(plek);
+    $("#tbody", sh).innerHTML = `
+      <div class="chips" role="group" aria-label="Plek">${plekken.map(p => `<button class="chip" data-tplek="${esc(p)}" aria-pressed="${p===plek}">${esc(p)}</button>`).join("")}</div>
+      <p class="small">Kijk in <b>${esc(plek)}</b> en zet bij elk product het aantal dat er echt ligt. Wat op 0 komt, gaat op de boodschappenlijst.</p>
+      <div class="list">${lijst.map(i => { const n = nieuw[i.id] ?? (i.aantal||0); return `<div class="item"><div class="main"><div class="naam">${esc(i.naam)}</div>${i.merk?`<div class="meta">${esc(i.merk)}</div>`:""}</div>
+        <div class="stepper"><button data-tmin="${esc(i.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-tplus="${esc(i.id)}" aria-label="Eén meer">+</button></div></div>`; }).join("")}</div>
+      <div class="row">${idx < plekken.length - 1 ? `<button class="btn ghost" data-tplek="${esc(plekken[idx+1])}">Volgende plek: ${esc(plekken[idx+1])}</button>` : ""}<button class="btn primary" id="tklaar">${I.check}Klaar met tellen</button></div>`;
+  };
+  teken();
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    if (b.dataset.tplek){ plek = b.dataset.tplek; teken(); sh.scrollTop = 0; return; }
+    if (b.dataset.tplus || b.dataset.tmin){
+      const id = b.dataset.tplus || b.dataset.tmin; const it = S.items.get(id); if (!it) return;
+      nieuw[id] = Math.max(0, (nieuw[id] ?? (it.aantal||0)) + (b.dataset.tplus ? 1 : -1)); teken(); return;
+    }
+    if (b.id === "tklaar"){
+      b.disabled = true; let n = 0, op = 0;
+      for (const [id, val] of Object.entries(nieuw)){
+        const it = clone(S.items.get(id)); if (!it || (it.aantal||0) === val) continue;
+        it.aantal = val; n++;
+        if (val === 0){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; op++; } else if (it.opLijst && !it.inMandje) it.opLijst = false;
+        await store.saveItem(it);
+      }
+      closeSheet(); toast(n ? `${n} bijgewerkt${op ? `, ${op} op de lijst` : ""}` : "Alles klopte al");
+    }
+  });
+}
+
+// ---------- weekmenu ----------
+function ingrMatch(naam){ return findByName(naam) || matchItem(naam); }
+// Een ingrediëntregel als "250 g glutenvrije bloem" of "2 uien" of "Ui"
+const EENHEDEN = "g|gr|gram|kg|kilo|mg|ml|cl|dl|l|liter|el|eetlepel|eetlepels|tl|theelepel|theelepels|stuk|stuks|st|blik|blikken|pak|pakken|zak|zakje|zakjes|bakje|bakjes|plak|plakken|teen|tenen|snuf|snufje|kop|kopje|kopjes|bos|bosje";
+const RE_REGEL = new RegExp("^\\s*(\\d+(?:[.,]\\d+)?|\\d+\\/\\d+|½|¼)\\s*(" + EENHEDEN + ")?\\.?\\s+(.+)$", "i");
+function parseRegel(line){
+  const raw = String(line||"").trim(); const m = raw.match(RE_REGEL);
+  if (!m) return {aantal:null, eenheid:"", naam:raw, raw};
+  let n = m[1] === "½" ? .5 : m[1] === "¼" ? .25 : m[1].includes("/") ? (+m[1].split("/")[0] / +m[1].split("/")[1]) : parseFloat(m[1].replace(",", "."));
+  return {aantal:n, eenheid:(m[2]||"").toLowerCase(), naam:m[3].trim(), raw};
+}
+function fmtGetal(n, eenheid){
+  if (["g","gr","gram","ml"].includes(eenheid) && n >= 20) return String(Math.round(n/5)*5);
+  if (n >= 10) return String(Math.round(n));
+  const r = Math.round(n*4)/4; const heel = Math.floor(r), rest = r - heel;
+  const fr = rest === .5 ? "½" : rest === .25 ? "¼" : rest === .75 ? "¾" : "";
+  return (heel ? String(heel) : (fr ? "" : "0")) + fr;
+}
+function regelTekst(p, factor){
+  if (p.aantal == null) return p.naam;
+  return fmtGetal(p.aantal * (factor||1), p.eenheid) + (p.eenheid ? " " + p.eenheid : "") + " " + p.naam;
+}
+function ingrMatch(naam){ return findByName(naam) || matchItem(naam); }
+function gerechtInfo(g, factor){
+  const ingr = (g.ingredienten || []).filter(Boolean);
+  const rows = ingr.map(line => { const pr = parseRegel(line); const it = ingrMatch(pr.naam); return {n: pr.naam, tekst: regelTekst(pr, factor), it, thuis: !!(it && (it.aantal||0) > 0)}; });
+  const rank = {vrij:0, onbekend:1, sporen:2, bevat:3};
+  const al = {}; for (const a of AL()) al[a.k] = "vrij";
+  let onbekendeIngr = 0;
+  for (const r of rows){
+    if (!r.it){ onbekendeIngr++; continue; }
+    for (const a of AL()){ const v = (r.it.allergenen||{})[a.k] || (r.it.bron === "los" && !a.k.startsWith("e-") ? "vrij" : "onbekend"); if (rank[v] > rank[al[a.k]]) al[a.k] = v; }
+  }
+  // Ingrediënten die de app niet kent: dan weten we het niet zeker
+  if (onbekendeIngr) for (const a of AL()) if (rank[al[a.k]] < 1) al[a.k] = "onbekend";
+  return {rows, al, onbekendeIngr};
+}
+const SNEL = ["Uit eten","Friet halen","Pizza halen","Bij familie eten","Restjes"];
+function dagFactor(g){ const b = +g.basisPersonen || 0, p = +g.personen || 0; return b && p ? p / b : 1; }
+function stdPersonen(){ return (S.settings.personen || []).length || 4; }
+
+function viewMenu(){
+  const sub = `<div class="subtabs" role="group"><button data-mview="week" aria-pressed="${S.menuView!=="recepten"}">Weekmenu</button><button data-mview="recepten" aria-pressed="${S.menuView==="recepten"}">Receptenboek</button></div>`;
+  return sub + (S.menuView === "recepten" ? viewRecepten() : viewWeek());
+}
+function viewWeek(){
+  const ma = maandagVan(S.weekOffset); const id = weekId(ma);
+  const zo = new Date(ma); zo.setDate(zo.getDate()+6);
+  const week = S.menu[id] || {dagen:{}};
+  const vandaag = new Date(); vandaag.setHours(12,0,0,0);
+  const label = S.weekOffset === 0 ? "Deze week" : S.weekOffset === 1 ? "Volgende week" : S.weekOffset === -1 ? "Vorige week" : "Week " + id.split("-W")[1];
+  let html = `<div class="weeknav"><button class="btn small ghost" data-week="-1" aria-label="Vorige week">‹</button><strong>${esc(label)} · ${esc(fmtDag(ma))} – ${esc(fmtDag(zo))}</strong><button class="btn small ghost" data-week="1" aria-label="Volgende week">›</button></div>`;
+  html += S.sample && S.imagesOk ? `<div style="margin-bottom:12px"><button class="btn small ghost" data-act="restaurant">${I.cam}Restaurantmenu checken</button></div>` : "";
+  let totHalen = 0;
+  html += `<div class="days">` + DAG_KEYS.map((k, i) => {
+    const d = new Date(ma); d.setDate(d.getDate()+i);
+    const g = (week.dagen||{})[k];
+    const isVandaag = d.toDateString() === vandaag.toDateString();
+    if (!g || !g.gerecht) return `<div class="day ${isVandaag?"vandaag":""}"><div class="dh"><span class="dn">${DAGEN[i]}${isVandaag?" · vandaag":""}</span><span class="small">${esc(fmtDag(d))}</span></div>
+      <button class="btn ghost small" data-dag="${k}" data-wk="${esc(id)}">${I.plus}Gerecht kiezen</button></div>`;
+    const info = gerechtInfo(g, dagFactor(g));
+    const halen = info.rows.filter(r => !r.thuis).length;
+    if (!g.gekookt) totHalen += halen;
+    return `<div class="day ${isVandaag?"vandaag":""}"><div class="dh"><span class="dn">${DAGEN[i]}${isVandaag?" · vandaag":""}</span><span class="small">${esc(fmtDag(d))}</span></div>
+      <div class="gerecht">${esc(g.gerecht)}${g.gekookt?` <span class="tag ok">${I.ok}Gegeten</span>`:""}</div>
+      ${g.extern ? `<div class="small">Niet koken vandaag</div>` : `<div class="small">Voor ${esc(g.personen || stdPersonen())} personen${g.gekookt ? "" : halen ? ` · <b>${halen} nog halen</b>` : info.rows.length ? " · alles in huis" : ""}</div>`}
+      ${info.rows.length ? `<div class="ingr">${info.rows.map(r => `<span class="tag ${g.gekookt?"smaak":r.thuis?"thuis":"halen"}">${esc(r.tekst)}</span>`).join("")}</div>` : ""}
+      <div class="al" style="display:flex;flex-wrap:wrap;gap:5px">${info.rows.length ? allergieTags({allergenen: info.al}, true) : ""}${info.onbekendeIngr ? `<span class="tag onb">${I.q}${info.onbekendeIngr} ingrediënt${info.onbekendeIngr>1?"en":""} nog niet in de app</span>` : ""}</div>
+      <div class="row">
+        <button class="btn small ghost" data-dag="${k}" data-wk="${esc(id)}">Wijzigen</button>
+        <button class="btn small ghost" data-ruil="${k}" data-wk="${esc(id)}">Ruilen</button>
+        ${halen && !g.gekookt ? `<button class="btn small ghost" data-halen="${k}" data-wk="${esc(id)}">${I.plus}Op de lijst</button>` : ""}
+        ${!g.gekookt && info.rows.some(r => r.thuis) ? `<button class="btn small primary" data-gekookt="${k}" data-wk="${esc(id)}">${I.check}Gekookt</button>` : ""}
+      </div></div>`;
+  }).join("") + `</div>`;
+  const andere = Object.keys(S.menu).filter(x => x !== id && Object.values((S.menu[x]||{}).dagen||{}).some(g => g && g.gerecht));
+  if (andere.length) html += `<div style="height:12px"></div><button class="btn ghost" data-weekkopie="${esc(id)}">Menu van een eerdere week overnemen</button>`;
+  if (totHalen) html += `<div style="height:12px"></div><button class="btn primary" data-weekhalen="${esc(id)}">${I.plus}Alles voor deze week op de lijst (${totHalen})</button>`;
+  html += `<p class="small" style="margin-top:12px">Groen is in huis, oranje moet nog gehaald worden. Tik op Gekookt na het eten: dan gaat er van elk ingrediënt één af, en wat op is komt op de boodschappenlijst.</p>`;
+  return html;
+}
+function ruilSheet(wk, k){
+  const w = S.menu[wk] || {dagen:{}};
+  const sh = openSheet(sheetHead("Ruilen met welke dag?") + `<div class="body"><div class="list">${DAG_KEYS.filter(x => x !== k).map(x => {
+    const g = (w.dagen||{})[x]; return `<button class="rcard" data-naar="${x}"><span class="small">${DAGEN[DAG_KEYS.indexOf(x)]}</span><span class="naam">${esc(g && g.gerecht ? g.gerecht : "Nog niets")}</span></button>`;
+  }).join("")}</div></div>`);
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    if (b.dataset.naar){
+      const ww = S.menu[wk] = S.menu[wk] || {dagen:{}}; ww.dagen = ww.dagen || {};
+      const a = ww.dagen[k], c = ww.dagen[b.dataset.naar];
+      if (c) ww.dagen[k] = c; else delete ww.dagen[k];
+      if (a) ww.dagen[b.dataset.naar] = a; else delete ww.dagen[b.dataset.naar];
+      await store.saveWeek(wk); closeSheet(); toast("Geruild"); return;
+    }
+  });
+}
+function weekKopieSheet(doel){
+  const weken = Object.keys(S.menu).filter(x => x !== doel && Object.values((S.menu[x]||{}).dagen||{}).some(g => g && g.gerecht)).sort().reverse().slice(0,20);
+  const sh = openSheet(sheetHead("Eerdere week overnemen") + `<div class="body"><p class="small">Alle weken blijven bewaard. Kies een week; de gerechten komen op dezelfde dagen in de week die je nu bekijkt. Wat er al stond, wordt vervangen.</p><div class="list">${weken.map(x => {
+    const d = (S.menu[x]||{}).dagen||{};
+    return `<button class="rcard" data-van="${esc(x)}"><span class="small">Week ${esc(x.split("-W")[1])} van ${esc(x.split("-W")[0])}</span><span>${DAG_KEYS.filter(k => d[k] && d[k].gerecht).map(k => esc(DAGEN[DAG_KEYS.indexOf(k)].slice(0,2)) + ": " + esc(d[k].gerecht)).join(" · ")}</span></button>`;
+  }).join("")}</div></div>`);
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    if (b.dataset.van){
+      const bron = clone((S.menu[b.dataset.van]||{}).dagen||{});
+      for (const g of Object.values(bron)) if (g) g.gekookt = false;
+      const w = S.menu[doel] = S.menu[doel] || {dagen:{}}; w.dagen = bron;
+      await store.saveWeek(doel); closeSheet(); toast("Menu overgenomen"); return;
+    }
+  });
+}
+function receptenLijst(){ return Object.values(S.recepten).sort((a,b) => (a.naam||"").localeCompare(b.naam||"", "nl")); }
+function receptStatus(r){
+  const info = gerechtInfo(r, 1);
+  const thuis = info.rows.filter(x => x.thuis).length;
+  return {info, thuis, totaal: info.rows.length};
+}
+function viewRecepten(){
+  const all = receptenLijst();
+  const chips = ["Alles","Avondeten","Bakken"].map(c => `<button class="chip" data-rfilter="${c}" aria-pressed="${S.receptFilter===c}">${c}</button>`).join("");
+  let html = `<div class="toolbar"><div class="row"><div class="chips" style="flex:1 1 auto">${chips}</div><button class="btn primary small" data-act="rnieuw" style="flex:none">${I.plus}Nieuw recept</button></div></div>`;
+  const list = all.filter(r => S.receptFilter === "Alles" || r.soort === S.receptFilter);
+  if (!all.length) return html + `<div class="empty"><h2>Nog geen recepten</h2><p>Zet hier jullie vaste gerechten en bakrecepten neer, zoals cake, pepernoten of vlaai. Dan zie je meteen of het veilig is en wat je in huis hebt.</p><button class="btn primary" data-act="rnieuw">${I.plus}Eerste recept</button></div>`;
+  if (!list.length) return html + `<div class="empty"><p>Nog geen recepten in deze groep.</p></div>`;
+  return html + `<div class="cols two"><div class="list">` + list.map(r => {
+    const st = receptStatus(r);
+    return `<button class="rcard" data-recept="${esc(r.id)}"><span class="small">${esc(r.soort||"Avondeten")} · ${esc(r.personen||stdPersonen())} ${r.soort==="Bakken"?"stuks/porties":"personen"}</span><span class="naam">${esc(r.naam)}</span>
+      <span class="small">${st.totaal ? (st.thuis === st.totaal ? "Alles in huis" : `${st.thuis} van ${st.totaal} in huis`) : "Nog geen ingrediënten"}</span>
+      <span class="al" style="display:flex;flex-wrap:wrap;gap:5px">${st.totaal ? allergieTags({allergenen: st.info.al}, true) : ""}${st.info.onbekendeIngr ? `<span class="tag onb">${I.q}${st.info.onbekendeIngr} nog niet in de app</span>` : ""}</span></button>`;
+  }).join("") + `</div></div>`;
+}
+
+// Recept bekijken: aantal personen kiezen, zien wat er is
+function receptSheet(id){
+  const r = S.recepten[id]; if (!r) return;
+  let pers = +r.personen || stdPersonen();
+  const basis = +r.personen || stdPersonen();
+  const sh = openSheet(sheetHead(r.naam) + `<div class="body" id="rbody"></div>`);
+  const teken = () => {
+    const info = gerechtInfo(r, pers / basis);
+    const halen = info.rows.filter(x => !x.thuis);
+    $("#rbody", sh).innerHTML = `
+      <div class="pers"><span><b>Voor hoeveel ${r.soort==="Bakken"?"stuks/porties":"personen"}?</b></span><div class="stepper"><button data-rp="-1" aria-label="Minder">−</button><output>${pers}</output><button data-rp="1" aria-label="Meer">+</button></div></div>
+      <div id="verdict">${verdictHtml({allergenen: info.al})}</div>
+      ${info.onbekendeIngr ? `<p class="small">${info.onbekendeIngr} ingrediënt${info.onbekendeIngr>1?"en staan":" staat"} nog niet in de app. Daarvan weet de app de allergenen nog niet.</p>` : ""}
+      <div class="ilist">${info.rows.map(x => `<div class="irow"><span class="st ${x.thuis?"thuis":"halen"}">${x.thuis?"In huis":"Halen"}</span><span>${esc(x.tekst)}</span></div>`).join("")}</div>
+      ${(() => { const vs = vervangVoorstellen(r.ingredienten); return vs.length ? `<div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Jullie vervangers</div>${vs.map(v => `<div class="row" style="justify-content:space-between"><span class="small">${esc(v.oud)} → <b>${esc(v.nieuw)}</b></span><button class="btn small ghost" data-vv="${v.i}">Vervangen</button></div>`).join("")}${vs.length > 1 ? `<button class="btn small primary" data-vv="alle">Alles vervangen</button>` : ""}</div>` : ""; })()}
+      ${r.bron && /^https:\/\//.test(r.bron) ? `<a href="${esc(r.bron)}" target="_blank" rel="noopener" class="small">Origineel recept openen</a>` : ""}
+      ${r.stappen ? `<details><summary><b>Bereiding</b></summary><p style="white-space:pre-wrap">${esc(r.stappen)}</p></details>` : ""}
+      <div class="row">
+        ${halen.length ? `<button class="btn primary" id="r-halen">${I.plus}${halen.length} op de boodschappenlijst</button>` : `<span class="tag ok">${I.ok}Alles in huis</span>`}
+        ${r.soort !== "Bakken" ? `<button class="btn ghost" id="r-menu">Op het weekmenu</button>` : ""}
+        ${info.rows.some(x => x.thuis) ? `<button class="btn ghost" id="r-gemaakt">${I.check}Gemaakt</button>` : ""}
+        <button class="btn ghost" id="r-edit">Bewerken</button>
+      </div><div id="r-dag"></div>`;
+  };
+  teken();
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    if (b.dataset.vv){
+      const vs = vervangVoorstellen(r.ingredienten); const nieuw = (r.ingredienten||[]).slice();
+      for (const v of vs) if (b.dataset.vv === "alle" || +b.dataset.vv === v.i) nieuw[v.i] = v.nieuw;
+      r.ingredienten = nieuw; await store.saveRecept(r); teken(); toast("Vervangen in het recept"); return;
+    }
+    if (b.dataset.rp){ pers = Math.max(1, Math.min(40, pers + +b.dataset.rp)); teken(); return; }
+    if (b.id === "r-edit"){ closeSheet(); return receptEdit(clone(r)); }
+    if (b.id === "r-halen"){ await zetOpLijst(gerechtInfo(r, pers / basis).rows); closeSheet(); return; }
+    if (b.id === "r-gemaakt"){ await strepenAf(gerechtInfo(r, 1).rows); closeSheet(); return; }
+    if (b.id === "r-menu"){
+      const ma = maandagVan(S.weekOffset);
+      $("#r-dag", sh).innerHTML = `<p class="small" style="margin-top:6px">Welke dag? (${esc(fmtDag(ma))} – week van ${S.weekOffset===0?"nu":"het weekmenu"})</p><div class="quick">${DAG_KEYS.map((k,i) => `<button class="chip" data-rdag="${k}">${DAGEN[i]}</button>`).join("")}</div>`;
+      return;
+    }
+    if (b.dataset.rdag){
+      const wk = weekId(maandagVan(S.weekOffset)); const w = S.menu[wk] = S.menu[wk] || {dagen:{}}; w.dagen = w.dagen || {};
+      w.dagen[b.dataset.rdag] = {gerecht: r.naam, ingredienten: r.ingredienten || [], receptId: r.id, basisPersonen: basis, personen: pers, gekookt: false};
+      await store.saveWeek(wk); closeSheet(); S.menuView = "week"; lsSet("vk.menuView","week"); render();
+      toast(`${r.naam} staat op ${DAGEN[DAG_KEYS.indexOf(b.dataset.rdag)].toLowerCase()}`); return;
+    }
+  });
+}
+function receptEdit(r){
+  const isNew = !r.id;
+  if (isNew) r = {id: "r-" + Date.now().toString(36), naam:"", soort:"Avondeten", personen: stdPersonen(), ingredienten:[], stappen:""};
+  const sh = openSheet(sheetHead(isNew ? "Nieuw recept" : "Recept bewerken") + `<div class="body">
+    <label class="f"><span>Naam</span><input type="text" id="r-naam" value="${esc(r.naam)}" placeholder="bijv. Glutenvrije cake"></label>
+    <div class="grid2">
+      <label class="f"><span>Soort</span><select id="r-soort"><option ${r.soort!=="Bakken"?"selected":""}>Avondeten</option><option ${r.soort==="Bakken"?"selected":""}>Bakken</option></select></label>
+      <label class="f"><span>Voor hoeveel</span><input type="number" id="r-pers" min="1" max="40" inputmode="numeric" value="${esc(r.personen)}"></label>
+    </div>
+    ${S.sample ? `<div class="panel" style="padding:12px"><div class="small" style="font-weight:700">Recept overnemen</div><div class="row">${S.imagesOk ? `<button class="btn ghost" type="button" id="r-foto">${I.cam}Foto of schermafbeelding</button>` : ""}<button class="btn ghost" type="button" id="r-plak">Tekst van website plakken</button></div>
+      <div id="r-plakvak" hidden><p class="small" style="margin:0 0 6px">Open het recept in Safari, selecteer de ingrediënten en bereiding, kies Kopieer en plak het hier. Een link alleen kan de app niet openen, maar plak hem er gerust bij: dan bewaart de app hem.</p><textarea id="r-plaktxt" rows="6" placeholder="Plak hier het recept (en eventueel de link)"></textarea><div style="height:8px"></div><button class="btn primary small" type="button" id="r-plakgo">Lees dit recept</button></div>
+      <div id="r-inout"></div></div>` : ""}
+    ${S.sample ? `<div class="panel" style="padding:12px"><div class="row"><button class="btn ghost" type="button" id="r-claude">Recept laten zoeken door Claude</button><span class="small" style="flex:1 1 180px">Typ eerst een naam, bijvoorbeeld "pepernoten". Claude maakt het zonder de allergieën van jullie gezin.</span></div><div id="r-out"></div></div>` : ""}
+    <label class="f"><span>Ingrediënten, één per regel (met hoeveelheid)</span><textarea id="r-ingr" rows="8" placeholder="250 g glutenvrije bloem&#10;200 ml havermelk&#10;2 bananen&#10;Bakpoeder">${esc((r.ingredienten||[]).join("\n"))}</textarea></label>
+    <label class="f"><span>Bereiding (mag leeg)</span><textarea id="r-stappen" rows="5">${esc(r.stappen||"")}</textarea></label>
+    <label class="f"><span>Link naar het originele recept (mag leeg)</span><input type="text" id="r-bron" inputmode="url" value="${esc(r.bron||"")}" placeholder="https://…"></label>
+    <div class="row"><button class="btn primary" id="r-save" style="flex:1 1 160px">${I.check}Opslaan</button>${isNew?"":`<button class="btn danger" id="r-del">${I.trash}Weg</button>`}</div>
+    <div id="r-delc"></div>
+  </div>`);
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    if (b.id === "r-claude") return claudeRecept(sh, b);
+    if (b.id === "r-eigenvv"){
+      const lines = $("#r-ingr", sh).value.split("\n"); for (const v of vervangVoorstellen(lines)) lines[v.i] = v.nieuw;
+      $("#r-ingr", sh).value = lines.join("\n"); b.disabled = true; b.textContent = "Toegepast"; return;
+    }
+    if (b.id === "r-plak"){ $("#r-plakvak", sh).hidden = false; $("#r-plaktxt", sh).focus(); return; }
+    if (b.id === "r-plakgo"){
+      const t = $("#r-plaktxt", sh).value.trim();
+      const url = (t.match(/https:\/\/[^\s"'<>]+/) || [])[0];
+      if (url && !$("#r-bron", sh).value) $("#r-bron", sh).value = url.slice(0,500);
+      if (t.replace(/https?:\/\/\S+/g, "").trim().length < 40){ $("#r-inout", sh).innerHTML = `<p class="small" style="margin-top:10px">Ik heb de link bewaard. De app kan zelf geen websites openen: kopieer ook de ingrediënten en bereiding van de pagina en plak die erbij.</p>`; return; }
+      return receptInlezen(sh, b, {tekst: t.slice(0, 20000)});
+    }
+    if (b.id === "r-foto"){ pickFile("fileBon", f => receptInlezen(sh, b, {foto: f})); return; }
+    if (b.id === "r-del"){ $("#r-delc", sh).innerHTML = `<div class="banner warn"><div><b>Recept weggooien?</b></div><button class="btn small danger" id="r-del2">Ja, weg</button></div>`; return; }
+    if (b.id === "r-del2"){ await store.deleteRecept(r.id); closeSheet(); toast("Recept verwijderd"); return; }
+    if (b.id === "r-save"){
+      r.naam = $("#r-naam", sh).value.trim(); if (!r.naam){ toast("Vul een naam in."); return; }
+      r.soort = $("#r-soort", sh).value; r.personen = Math.max(1, parseInt($("#r-pers", sh).value,10) || stdPersonen());
+      r.ingredienten = $("#r-ingr", sh).value.split("\n").map(x => x.trim()).filter(Boolean).slice(0,40);
+      r.stappen = $("#r-stappen", sh).value.trim().slice(0,4000);
+      const bron = $("#r-bron", sh).value.trim(); r.bron = /^https:\/\/\S+$/.test(bron) ? bron.slice(0,500) : "";
+      await store.saveRecept(r); closeSheet(); S.tab = "menu"; S.menuView = "recepten"; render(); receptSheet(r.id);
+    }
+  });
+  if (isNew) setTimeout(() => $("#r-naam", sh)?.focus(), 50);
+}
+async function receptInlezen(sh, btn, bron){
+  const out = $("#r-inout", sh);
+  btn.disabled = true; out.innerHTML = `<div class="thinking" style="margin-top:10px"><span class="spin"></span>Claude leest het recept…</div>`;
+  try{
+    sheetCtl = new AbortController();
+    const opts = {signal: sheetCtl.signal, cache: false};
+    if (bron.foto) opts.images = [await scaledBlob(bron.foto, 2000)];
+    const vm = vermijdLijst();
+    const r = await S.sample.json(`${bron.foto ? "Op de foto staat een recept (kookboek, tijdschrift of schermafbeelding van een website)." : "Hieronder staat tekst die van een receptenwebsite is gekopieerd:\n\n\"\"\"\n" + bron.tekst + "\n\"\"\""}
+Neem het recept over in het Nederlands. Schrijf de ingrediënten één per item met hoeveelheid en eenheid, zoals "250 g bloem". Neem de bereiding over in korte genummerde stappen.
+Dit gezin moet vermijden: ${vm.join(", ") || "niets"}. Noem in "problemen" welke ingrediënten daar (mogelijk) onder vallen, en in "vervangers" een veilige vervanger die bij AH, Jumbo of Lidl te koop is. Gebruik als vervanger bij voorkeur de vaste vervangers van het gezin: ${vervangTekst() || "geen"}. Verander de ingrediëntenlijst zelf NIET.
+Antwoord met alleen JSON: {"naam":"...","soort":"Avondeten of Bakken","personen":4,"ingredienten":["..."],"stappen":"1. ...","problemen":["250 g bloem: bevat gluten"],"vervangers":["bloem → glutenvrije bloemmix"]}`, opts);
+    if (!document.getElementById("sheet")) return;
+    if (!r || !Array.isArray(r.ingredienten) || !r.ingredienten.length){ out.innerHTML = `<p class="small" style="margin-top:10px">Ik kon er geen recept in vinden. Probeer een duidelijkere foto of plak meer tekst.</p>`; return; }
+    if (r.naam) $("#r-naam", sh).value = String(r.naam).slice(0,80);
+    if (r.soort === "Bakken" || r.soort === "Avondeten") $("#r-soort", sh).value = r.soort;
+    if (+r.personen > 0) $("#r-pers", sh).value = Math.min(40, Math.round(+r.personen));
+    $("#r-ingr", sh).value = r.ingredienten.map(x => String(x).slice(0,80)).slice(0,40).join("\n");
+    if (r.stappen) $("#r-stappen", sh).value = String(r.stappen).slice(0,4000);
+    const pr = Array.isArray(r.problemen) ? r.problemen.slice(0,12) : [], vv = Array.isArray(r.vervangers) ? r.vervangers.slice(0,12) : [];
+    const eigen = vervangVoorstellen(r.ingredienten);
+    out.innerHTML = pr.length
+      ? `<div class="verdict nee" style="margin-top:10px"><strong>Let op, niet zonder aanpassen</strong>${pr.map(x => `<span class="small">${esc(x)}</span>`).join("")}${vv.length ? `<span class="small"><b>Vervangen door:</b></span>${vv.map(x => `<span class="small">${esc(x)}</span>`).join("")}` : ""}</div>${eigen.length ? `<div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Jullie eigen vervangers</div>${eigen.map(v => `<span class="small">${esc(v.oud)} → <b>${esc(v.nieuw)}</b></span>`).join("")}<button class="btn small primary" type="button" id="r-eigenvv">Deze vervangers toepassen</button></div>` : ""}<p class="small">Pas de ingrediënten hierboven aan en tik op Opslaan.</p>`
+      : `<div class="verdict ok" style="margin-top:10px"><strong>Geen allergenen gezien in dit recept</strong><span class="small">Controleer wel de etiketten van wat je koopt.</span></div>`;
+  }catch(e){ if (e && e.code === "cancelled") return; out.innerHTML = `<p class="small" style="margin-top:10px">${esc(sampleFout(e))}</p>`; }
+  finally{ btn.disabled = false; }
+}
+
+// ---------- restaurantmenu checken ----------
+function restaurantFlow(){
+  if (!(S.sample && S.imagesOk)){ toast("Dit werkt als je de app via Claude opent."); return; }
+  pickFile("fileBon", async f => {
+    const sh = openSheet(sheetHead("Restaurantmenu") + `<div class="body"><div class="thinking"><span class="spin"></span>Claude leest de kaart… dit kan even duren.</div></div>`);
+    sh.querySelector(".head [data-close]").onclick = closeSheet;
+    try{
+      sheetCtl = new AbortController();
+      const ps = (S.settings.personen || []).map(p => ({id: p.id, naam: p.naam, vermijden: alleKeuzes().filter(a => p.allergie && p.allergie[a.k]).map(a => a.label.toLowerCase()), sporen: !!p.sporenMijden}));
+      const r = await S.sample.json(`Op de foto staat de menukaart van een restaurant of snackbar. Dit gezin heeft allergieën:
+${ps.map(p => "- " + p.naam + " (" + p.id + "): mag geen " + (p.vermijden.join(", ") || "niets") + (p.sporen ? ", ook geen sporen" : "")).join("\n")}
+Beoordeel per gerecht op de kaart per persoon: "ok" (waarschijnlijk veilig), "vragen" (onzeker, navragen bij het personeel), of "nee" (bevat het vrijwel zeker, bijv. paneermeel, saus met room, ei in mayonaise). Wees voorzichtig: bij twijfel "vragen". Frituur deelt vaak olie met gepaneerde snacks: noem dat.
+Antwoord met alleen JSON: {"gerechten":[{"naam":"Friet met mayonaise","per":{"p1":"vragen","p2":"nee"},"waarom":"mayonaise bevat ei; frituurolie gedeeld"}],"vragen_aan_personeel":["Wordt de friet in aparte olie gebakken?"]}`, {images:[await scaledBlob(f, 2200)], signal: sheetCtl.signal});
+      if (!document.getElementById("sheet")) return;
+      const lijst = Array.isArray(r && r.gerechten) ? r.gerechten.slice(0, 80) : [];
+      const pers = S.settings.personen || [];
+      const lbl = {ok:["ok","Waarschijnlijk oké"], vragen:["sporen","Navragen"], nee:["nee","Niet"]};
+      const ic = {ok: I.ok, vragen: I.warn, nee: I.stop};
+      $(".body", sh).innerHTML = lijst.length ? `
+        <div class="verdict sporen"><strong>Vraag het altijd na bij het restaurant</strong><span class="small">Dit is een inschatting van Claude op basis van de kaart. Recepten en keukens verschillen.</span></div>
+        <div class="list">${lijst.map(g => `<div class="ctrl"><div><b>${esc(g.naam)}</b></div><div style="display:flex;flex-wrap:wrap;gap:5px">${pers.map(p => { const v = (g.per||{})[p.id]; const L = lbl[v] || lbl.vragen; return `<span class="tag ${L[0]}">${ic[v] || ic.vragen}${esc(p.naam)}: ${L[1]}</span>`; }).join("")}</div>${g.waarom ? `<div class="small">${esc(g.waarom)}</div>` : ""}</div>`).join("")}</div>
+        ${Array.isArray(r.vragen_aan_personeel) && r.vragen_aan_personeel.length ? `<div class="panel"><h2>Vraag aan het personeel</h2>${r.vragen_aan_personeel.slice(0,8).map(q => `<p class="small" style="margin:0">• ${esc(q)}</p>`).join("")}</div>` : ""}`
+        : `<p>Ik kon geen gerechten op de foto lezen. Probeer een scherpere foto van de kaart.</p>`;
+    }catch(e){
+      if (e && e.code === "cancelled") return;
+      if (document.getElementById("sheet")) $(".body", sh).innerHTML = `<p>${esc(sampleFout(e))}</p>`;
+    }
+  });
+}
+// ---------- vervangers ----------
+const STD_VERVANGERS = [
+  {van:"ei", hoeveel:50, eenheid:"g", naar:"appelmoes"},
+  {van:"melk", hoeveel:null, eenheid:"", naar:"havermelk"},
+  {van:"boter", hoeveel:null, eenheid:"", naar:"plantaardige margarine"},
+  {van:"bloem", hoeveel:null, eenheid:"", naar:"glutenvrije bloemmix"}
+];
+function vervangers(){ const v = S.settings && S.settings.vervangers; return Array.isArray(v) ? v : STD_VERVANGERS; }
+function regelPast(line, rule){
+  const pr = parseRegel(line); const naam = norm(pr.naam); const v = norm(rule.van);
+  if (!v || naam.includes(norm(rule.naar))) return null;
+  const woorden = naam.split(" ");
+  const ok = woorden.some(w => w === v || w === v + "en" || w === v + "eren" || w === v + "s" || w === v + "e");
+  if (!ok) return null;
+  const aantal = rule.hoeveel ? (pr.aantal || 1) * rule.hoeveel : pr.aantal;
+  const eenheid = rule.hoeveel ? rule.eenheid : pr.eenheid;
+  return regelTekst({aantal, eenheid, naam: rule.naar}, 1);
+}
+function vervangVoorstellen(lines){
+  const out = [];
+  (lines||[]).forEach((line, i) => { for (const rule of vervangers()){ const nieuw = regelPast(line, rule); if (nieuw){ out.push({i, oud: line, nieuw}); break; } } });
+  return out;
+}
+function vervangTekst(){ return vervangers().map(r => (r.hoeveel ? "1 " + r.van + " = " + r.hoeveel + " " + r.eenheid + " " + r.naar : r.van + " → " + r.naar)).join("; "); }
+function regelLabel(r){ return r.hoeveel ? `1 ${r.van} → ${fmtGetal(r.hoeveel, r.eenheid)} ${r.eenheid} ${r.naar}` : `${r.van} → ${r.naar} (zelfde hoeveelheid)`; }
+function vermijdLijst(){
+  const ps = S.settings.personen || [];
+  return AL().filter(a => ps.some(p => p.allergie && p.allergie[a.k])).map(a => a.label.toLowerCase());
+}
+async function claudeRecept(sh, btn){
+  const naam = $("#r-naam", sh).value.trim(); const out = $("#r-out", sh);
+  if (!naam){ toast("Typ eerst wat je wilt maken."); $("#r-naam", sh).focus(); return; }
+  btn.disabled = true; out.innerHTML = `<div class="thinking" style="margin-top:10px"><span class="spin"></span>Claude zoekt een recept…</div>`;
+  try{
+    sheetCtl = new AbortController();
+    const soort = $("#r-soort", sh).value, pers = parseInt($("#r-pers", sh).value,10) || stdPersonen();
+    const r = await S.sample.json(`Geef een betrouwbaar, eenvoudig Nederlands recept voor: "${naam.slice(0,80)}" (${soort.toLowerCase()}), voor ${pers} ${soort==="Bakken"?"stuks of porties":"personen"}.
+Het MOET helemaal vrij zijn van: ${vermijdLijst().join(", ") || "geen beperkingen"}. Gebruik eerst de vaste vervangers van het gezin (${vervangTekst() || "geen"}), en verder vervangers die in Nederland bij Albert Heijn of Lidl te koop zijn (bijv. glutenvrije bloemmix, havermelk of sojamelk als soja mag, plantaardige boter zonder melk, ei-vervanger of banaan/lijnzaad).
+Schrijf ingrediënten als "250 g glutenvrije bloemmix", één per item, met hoeveelheid en eenheid (g, ml, el, tl, stuks) waar dat kan.
+Antwoord met alleen JSON: {"naam":"...","ingredienten":["250 g glutenvrije bloemmix","..."],"stappen":"1. ...\\n2. ...","let_op":"korte zin over waar je op het etiket moet letten"}`, {signal: sheetCtl.signal, cache: false});
+    if (!document.getElementById("sheet")) return;
+    if (r && Array.isArray(r.ingredienten)){
+      $("#r-ingr", sh).value = r.ingredienten.map(x => String(x).slice(0,80)).slice(0,40).join("\n");
+      if (r.stappen) $("#r-stappen", sh).value = String(r.stappen).slice(0,4000);
+      if (r.naam) $("#r-naam", sh).value = String(r.naam).slice(0,80);
+    }
+    out.innerHTML = `<p class="small" style="margin-top:10px">${esc(r && r.let_op ? r.let_op : "")} Controleer altijd zelf de etiketten. Pas aan wat je wilt en tik op Opslaan.</p>`;
+  }catch(e){ if (e && e.code === "cancelled") return; out.innerHTML = `<p class="small" style="margin-top:10px">${esc(sampleFout(e))}</p>`; }
+  finally{ btn.disabled = false; }
+}
+
+function eerdereGerechten(){
+  const m = new Map();
+  for (const w of Object.values(S.menu)) for (const g of Object.values((w && w.dagen) || {})) if (g && g.gerecht && !g.receptId) m.set(norm(g.gerecht), g);
+  return [...m.values()].sort((a,b) => a.gerecht.localeCompare(b.gerecht, "nl"));
+}
+function dagSheet(wk, k){
+  const w = S.menu[wk] || {dagen:{}};
+  const g = clone((w.dagen||{})[k] || {gerecht:"", ingredienten:[], personen: stdPersonen()});
+  let pers = +g.personen || stdPersonen();
+  let gekozen = g.receptId ? {id: g.receptId, basis: +g.basisPersonen || pers} : null;
+  const dagNaam = DAGEN[DAG_KEYS.indexOf(k)];
+  const recepten = receptenLijst().filter(r => r.soort !== "Bakken");
+  const eerder = eerdereGerechten();
+  const sh = openSheet(sheetHead(dagNaam) + `<div class="body">
+    <div class="pers"><span><b>Met hoeveel eten we?</b></span><div class="stepper"><button data-dp="-1" aria-label="Minder">−</button><output id="d-pers">${pers}</output><button data-dp="1" aria-label="Meer">+</button></div></div>
+    <div><div class="small" style="font-weight:600;margin-bottom:6px">Snel</div><div class="quick">${SNEL.map((x,i)=>`<button class="chip" data-snel="${i}">${esc(x)}</button>`).join("")}</div></div>
+    ${recepten.length ? `<div><div class="small" style="font-weight:600;margin-bottom:6px">Uit het receptenboek</div><div class="quick">${recepten.slice(0,30).map(r=>`<button class="chip" data-kies="${esc(r.id)}" aria-pressed="${gekozen&&gekozen.id===r.id}">${esc(r.naam)}</button>`).join("")}</div></div>` : `<p class="small">Tip: zet vaste gerechten in het Receptenboek, dan kies je ze hier met één tik.</p>`}
+    ${eerder.length ? `<div><div class="small" style="font-weight:600;margin-bottom:6px">Eerder gegeten</div><div class="quick">${eerder.slice(0,20).map((e,i)=>`<button class="chip" data-eerder="${i}">${esc(e.gerecht)}</button>`).join("")}</div></div>` : ""}
+    <label class="f"><span>Gerecht</span><input type="text" id="g-naam" value="${esc(g.gerecht)}" placeholder="bijv. Pasta bolognese"></label>
+    <label class="f"><span>Ingrediënten (één per regel)</span><textarea id="g-ingr" rows="6" placeholder="400 g glutenvrije pasta&#10;300 g gehakt&#10;1 pot tomatensaus&#10;1 ui">${esc((g.ingredienten||[]).join("\n"))}</textarea></label>
+    <p class="small" id="g-hint">${gekozen ? `Hoeveelheden uit het recept zijn voor ${gekozen.basis}. De app rekent ze om naar het aantal eters.` : ""}</p>
+    ${S.sample ? `<div class="panel" style="padding:12px"><div class="row"><button class="btn ghost" type="button" id="g-idee">Idee van Claude</button><span class="small" style="flex:1 1 180px">Een veilig gerecht met wat er in huis is.</span></div><div id="g-out"></div></div>` : ""}
+    <div class="row"><button class="btn primary" id="g-save" style="flex:1 1 160px">${I.check}Opslaan</button>${g.gerecht?`<button class="btn danger" id="g-del">${I.trash}Leegmaken</button>`:""}</div>
+  </div>`);
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    if (b.dataset.snel){
+      const ww = S.menu[wk] = S.menu[wk] || {dagen:{}}; ww.dagen = ww.dagen || {};
+      ww.dagen[k] = {gerecht: SNEL[+b.dataset.snel], ingredienten: [], personen: pers, basisPersonen: pers, receptId: "", extern: true, gekookt: false};
+      await store.saveWeek(wk); closeSheet(); toast(`${dagNaam}: ${SNEL[+b.dataset.snel].toLowerCase()}`); return;
+    }
+    if (b.dataset.dp){ pers = Math.max(1, Math.min(40, pers + +b.dataset.dp)); $("#d-pers", sh).textContent = pers; return; }
+    if (b.dataset.kies){ const r = S.recepten[b.dataset.kies]; if (!r) return; gekozen = {id: r.id, basis: +r.personen || stdPersonen()};
+      $("#g-naam", sh).value = r.naam; $("#g-ingr", sh).value = (r.ingredienten||[]).join("\n");
+      sh.querySelectorAll("[data-kies]").forEach(x => x.setAttribute("aria-pressed", x === b));
+      $("#g-hint", sh).textContent = `Hoeveelheden uit het recept zijn voor ${gekozen.basis}. De app rekent ze om naar het aantal eters.`; return; }
+    if (b.dataset.eerder){ const e = eerder[+b.dataset.eerder]; gekozen = null; $("#g-naam", sh).value = e.gerecht; $("#g-ingr", sh).value = (e.ingredienten||[]).join("\n"); $("#g-hint", sh).textContent = ""; return; }
+    if (b.id === "g-idee"){ gekozen = null; return claudeIdee(sh, b); }
+    if (b.id === "g-save" || b.id === "g-del"){
+      const ww = S.menu[wk] = S.menu[wk] || {dagen:{}}; ww.dagen = ww.dagen || {};
+      if (b.id === "g-del") delete ww.dagen[k];
+      else {
+        const naam = $("#g-naam", sh).value.trim(); if (!naam){ toast("Vul een gerecht in."); return; }
+        if (gekozen && S.recepten[gekozen.id] && S.recepten[gekozen.id].naam !== naam) gekozen = null;
+        ww.dagen[k] = {gerecht: naam, ingredienten: $("#g-ingr", sh).value.split("\n").map(x => x.trim()).filter(Boolean).slice(0,40), personen: pers,
+          basisPersonen: gekozen ? gekozen.basis : pers, receptId: gekozen ? gekozen.id : "", gekookt: false};
+      }
+      let bewaard = false;
+      const dg = ww.dagen[k];
+      if (dg && !dg.receptId && !dg.extern && !receptenLijst().some(r => norm(r.naam) === norm(dg.gerecht))){
+        const r = {id: "r-" + Date.now().toString(36), naam: dg.gerecht, soort: "Avondeten", personen: dg.personen || stdPersonen(), ingredienten: dg.ingredienten || [], stappen: ""};
+        await store.saveRecept(r); dg.receptId = r.id; dg.basisPersonen = r.personen; bewaard = true;
+      }
+      await store.saveWeek(wk); closeSheet(); toast(b.id === "g-del" ? "Dag leeggemaakt" : bewaard ? "Op het menu gezet en bewaard in het receptenboek" : "Op het menu gezet");
+    }
+  });
+}
+async function claudeIdee(sh, btn){
+  const out = $("#g-out", sh);
+  const ps = S.settings.personen || [];
+  const voorraad = [...S.items.values()].filter(i => (i.aantal||0) > 0).slice(0,120).map(i => i.naam).join(", ");
+  const nietLekker = [...S.items.values()].filter(i => Object.values(i.smaak||{}).includes("niet")).map(i => i.naam).slice(0,40).join(", ");
+  const pers = parseInt($("#d-pers", sh)?.textContent, 10) || ps.length || 4;
+  btn.disabled = true;
+  out.innerHTML = `<div class="thinking" style="margin-top:10px"><span class="spin"></span>Claude denkt na…</div>`;
+  try{
+    sheetCtl = new AbortController();
+    const r = await S.sample.json(`Bedenk één eenvoudig avondeten voor ${pers} personen in Nederland. Het moet vrij zijn van: ${vermijdLijst().join(", ") || "niets"} (ook geen sporen). Gebruik zoveel mogelijk wat in huis is: ${voorraad || "onbekend"}. Liever niet: ${nietLekker || "niets"}. Wens (mag leeg): "${$("#g-naam", sh).value.trim().slice(0,100)}".
+Ingrediënten met hoeveelheid voor ${pers} personen, zoals "300 g kipfilet".
+Antwoord met alleen JSON: {"gerecht":"Rijst met kip en groente","ingredienten":["300 g rijst","400 g kipfilet","2 paprika","1 ui"],"tip":"één korte zin"}`, {signal: sheetCtl.signal, cache: false, modelTier: "quick"});
+    if (!document.getElementById("sheet")) return;
+    if (r && r.gerecht){ $("#g-naam", sh).value = String(r.gerecht).slice(0,80); $("#g-ingr", sh).value = (Array.isArray(r.ingredienten) ? r.ingredienten : []).map(x => String(x).slice(0,60)).slice(0,20).join("\n"); }
+    out.innerHTML = `<p class="small" style="margin-top:10px">${esc(r && r.tip ? r.tip : "Pas het gerust aan.")} Controleer zelf de etiketten.</p>`;
+  }catch(e){ if (e && e.code === "cancelled") return; out.innerHTML = `<p class="small" style="margin-top:10px">${esc(sampleFout(e))}</p>`; }
+  finally{ btn.disabled = false; }
+}
+// Ontbrekende ingrediënten op de boodschappenlijst, met hoeveelheid als notitie
+async function zetOpLijst(rows, stil){
+  let n = 0;
+  for (const r of rows){
+    if (r.thuis) continue;
+    const notitie = r.tekst !== r.n ? r.tekst : "";
+    const ex = r.it || findByName(r.n);
+    if (ex){ const it = clone(S.items.get(ex.id) || ex); if (it.opLijst && !notitie) continue; it.opLijst = true; it.inMandje = false; it.lijstAantal = it.lijstAantal || 1; if (notitie) it.lijstNotitie = notitie; await store.saveItem(it); }
+    else await store.saveItem(newItem({naam: r.n.charAt(0).toUpperCase() + r.n.slice(1), aantal:0, opLijst:true, lijstAantal:1, lijstNotitie: notitie, nieuw:true}));
+    n++;
+  }
+  if (!stil) toast(n ? `${n} op de boodschappenlijst gezet` : "Staat al op de lijst");
+  return n;
+}
+async function strepenAf(rows){
+  let op = 0;
+  for (const r of rows){
+    if (!r.thuis) continue;
+    const it = clone(S.items.get(r.it.id)); if (!it) continue; it.aantal = Math.max(0, (it.aantal||0) - 1);
+    if (it.aantal === 0){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; op++; }
+    await store.saveItem(it);
+  }
+  toast(op ? `Afgestreept. ${op} product${op>1?"en":""} op en op de lijst gezet.` : "Afgestreept uit de voorraad");
+}
+async function menuHalen(wk, k){
+  const g = ((S.menu[wk]||{}).dagen||{})[k]; if (!g) return;
+  await zetOpLijst(gerechtInfo(g, dagFactor(g)).rows);
+}
+async function weekHalen(wk){
+  const w = S.menu[wk]; if (!w) return; let n = 0;
+  for (const g of Object.values(w.dagen||{})) if (g && g.gerecht && !g.gekookt) n += await zetOpLijst(gerechtInfo(g, dagFactor(g)).rows, true);
+  toast(n ? `${n} op de boodschappenlijst gezet` : "Alles staat al op de lijst");
+}
+async function menuGekookt(wk, k){
+  const w = S.menu[wk]; const g = w && w.dagen && w.dagen[k]; if (!g) return;
+  await strepenAf(gerechtInfo(g, 1).rows);
+  g.gekookt = true; await store.saveWeek(wk);
+}
+
+// ---------- sheet ----------
+let sheetCtl = null;
+function openSheet(html){
+  closeSheet();
+  const scrim = document.createElement("div"); scrim.className = "scrim"; scrim.id = "scrim";
+  const sh = document.createElement("div"); sh.className = "sheet"; sh.id = "sheet"; sh.setAttribute("role","dialog"); sh.setAttribute("aria-modal","true");
+  sh.innerHTML = `<div class="grab"></div>` + html;
+  scrim.addEventListener("click", closeSheet);
+  document.body.append(scrim, sh);
+  return sh;
+}
+function closeSheet(){
+  if (sheetCtl){ try{ sheetCtl.abort(); }catch{} sheetCtl = null; }
+  $("#scrim")?.remove(); $("#sheet")?.remove();
+}
+function sheetHead(t){ return `<div class="head"><h2>${esc(t)}</h2><button class="iconbtn" data-close aria-label="Sluiten">${I.x}</button></div>`; }
+
+function newItem(over){
+  return Object.assign({id: uid(), naam:"", merk:"", ean:"", cat:"Overig", plek:"Kelder plank 1", aantal:1,
+    allergenen:{gluten:"onbekend", ei:"onbekend", melk:"onbekend"}, bron:"handmatig", smaak:{}, tht:"", opLijst:false, inMandje:false}, over||{});
+}
+
+// Product bewerken / nieuw
+function editSheet(item, opts={}){
+  const it = clone(item);
+  const isNew = !S.items.has(it.id);
+  const ps = S.settings.personen || [];
+  const sh = openSheet(sheetHead(isNew ? (opts.titel || "Nieuw product") : "Product") + `<div class="body">
+    ${it.ean?`<div class="small">Barcode <span class="ean">${esc(it.ean)}</span></div>`:""}
+    <div id="verdict"></div>
+    ${opts.labelKnop && S.sample && S.imagesOk ? `<div class="panel" style="padding:12px"><div class="row"><button class="btn primary" type="button" id="labelBtn">${I.cam}Foto van het etiket</button><span class="small" style="flex:1 1 180px">Claude leest naam en allergenen van de ingrediëntenlijst.</span></div><div id="labelOut"></div></div>` : ""}
+    <label class="f"><span>Naam</span><input type="text" id="e-naam" value="${esc(it.naam)}" placeholder="bijv. Glutenvrije crackers"></label>
+    <div class="grid2">
+      <label class="f"><span>Merk</span><input type="text" id="e-merk" value="${esc(it.merk)}"></label>
+      <label class="f"><span>Aantal in huis</span><input type="number" id="e-aantal" min="0" step="1" inputmode="numeric" value="${esc(it.aantal||0)}"></label>
+      <label class="f"><span>Plek</span><select id="e-plek">${(PLEKKEN.includes(it.plek)?PLEKKEN:[it.plek,...PLEKKEN]).map(p=>`<option ${it.plek===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
+      <label class="f"><span>Soort</span><select id="e-cat">${CATS.map(p=>`<option ${it.cat===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
+    </div>
+    <label class="f"><span>Houdbaar tot (mag leeg)</span><input type="date" id="e-tht" value="${esc(it.tht||"")}"></label>
+    <hr class="sep">
+    <h2>Allergenen</h2>
+    <p class="small" style="margin-top:-8px">Wat staat er op het etiket? Kies per allergeen: Bevat, Sporen (kan sporen bevatten), Vrij, of Weet niet.</p>
+    ${AL().map(a => `<div class="alrow"><span>${a.label}</span><div class="seg" role="group" aria-label="${a.label}">${AL_WAARDEN.map(w => `<button type="button" class="v-${w.v}" data-al="${a.k}" data-v="${w.v}" aria-pressed="${(it.allergenen||{})[a.k]===w.v}">${w.label}</button>`).join("")}</div></div>`).join("")}
+    <p class="small" id="bronTxt">${bronTekst(it)}</p>
+    <button type="button" class="btn small ghost" id="restVrij">Etiket gecheckt: wat op "Weet niet" staat is vrij</button>
+    <hr class="sep">
+    <h2>Lekker of niet?</h2>
+    ${ps.map(p => `<div class="smaakrow"><span>${esc(p.naam)}</span><div class="seg" role="group" aria-label="Smaak ${esc(p.naam)}">
+      <button type="button" class="s-lekker" data-sm="${esc(p.id)}" data-v="lekker" aria-pressed="${(it.smaak||{})[p.id]==="lekker"}">Lekker</button>
+      <button type="button" class="s-niet" data-sm="${esc(p.id)}" data-v="niet" aria-pressed="${(it.smaak||{})[p.id]==="niet"}">Niet lekker</button>
+      <button type="button" class="s-geen" data-sm="${esc(p.id)}" data-v="" aria-pressed="${!(it.smaak||{})[p.id]}">–</button></div></div>`).join("")}
+    <hr class="sep">
+    <div class="row">
+      <button class="btn primary" id="e-save" style="flex:1 1 160px">${I.check}Opslaan</button>
+      ${!isNew?`<button class="btn ghost" id="e-op">Op, naar de lijst</button><button class="btn danger" id="e-del">${I.trash}Weg</button>`:""}
+    </div>
+    <div id="delConfirm"></div>
+  </div>`);
+  const upd = () => { $("#verdict", sh).innerHTML = verdictHtml(it); };
+  upd();
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    if (b.dataset.al){
+      it.allergenen = it.allergenen || {}; it.allergenen[b.dataset.al] = b.dataset.v; it.bron = "handmatig";
+      sh.querySelectorAll(`[data-al="${b.dataset.al}"]`).forEach(x => x.setAttribute("aria-pressed", x === b));
+      $("#bronTxt", sh).textContent = bronTekst(it); upd(); return;
+    }
+    if (b.dataset.sm !== undefined && b.hasAttribute("data-sm")){
+      it.smaak = it.smaak || {}; if (b.dataset.v) it.smaak[b.dataset.sm] = b.dataset.v; else delete it.smaak[b.dataset.sm];
+      sh.querySelectorAll(`[data-sm="${b.dataset.sm}"]`).forEach(x => x.setAttribute("aria-pressed", x === b)); return;
+    }
+    if (b.id === "restVrij"){
+      it.allergenen = it.allergenen || {};
+      for (const a of AL()) if (!it.allergenen[a.k] || it.allergenen[a.k] === "onbekend") it.allergenen[a.k] = "vrij";
+      for (const a of AL()) sh.querySelectorAll(`[data-al="${a.k}"]`).forEach(x => x.setAttribute("aria-pressed", x.dataset.v === it.allergenen[a.k]));
+      it.bron = "handmatig"; $("#bronTxt", sh).textContent = bronTekst(it); upd(); return;
+    }
+    if (b.id === "labelBtn"){ pickFile("fileLabel", f => leesEtiket(f, it, sh, upd)); return; }
+    if (b.id === "e-save" || b.id === "e-op"){
+      readForm(it, sh);
+      if (!it.naam.trim()){ $("#e-naam", sh).focus(); toast("Vul een naam in."); return; }
+      if (b.id === "e-op"){ it.aantal = 0; it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; }
+      else if ((it.aantal||0) > 0 && it.opLijst && !it.inMandje){ /* staat nog op lijst, laat zo */ }
+      delete it.nieuw;
+      if (!it.winkel){ const w = herkenWinkel(it.merk) || herkenWinkel(it.naam); if (w){ it.winkel = w; await winkelErbij(w); } }
+      await store.saveItem(it);
+      closeSheet();
+      toast(b.id === "e-op" ? `${it.naam} staat op de boodschappenlijst` : (isNew ? `${it.naam} toegevoegd` : "Opgeslagen"));
+      return;
+    }
+    if (b.id === "e-del"){
+      $("#delConfirm", sh).innerHTML = `<div class="banner warn"><div><b>${esc(it.naam)} helemaal verwijderen?</b>Ook allergie-info en smaak gaan weg.</div><button class="btn small danger" id="e-del2">Ja, weg</button></div>`; return;
+    }
+    if (b.id === "e-del2"){ await store.deleteItem(it.id); closeSheet(); toast("Verwijderd"); return; }
+  });
+  if (isNew && !it.naam) setTimeout(() => $("#e-naam", sh)?.focus(), 50);
+}
+function readForm(it, sh){
+  it.naam = $("#e-naam", sh).value.trim();
+  it.merk = $("#e-merk", sh).value.trim();
+  it.aantal = Math.max(0, parseInt($("#e-aantal", sh).value, 10) || 0);
+  it.plek = $("#e-plek", sh).value; it.cat = $("#e-cat", sh).value;
+  it.tht = $("#e-tht", sh).value || "";
+}
+function bronTekst(it){
+  if (it.bron === "etiket") return "Ingevuld door Claude vanaf de foto van het etiket. Kijk even mee of het klopt.";
+  if (it.bron === "los") return "Los product zonder etiket, daarom gemarkeerd als vrij van gluten, ei en melk.";
+  if (it.bron === "off") return "Uit Open Food Facts, een database die door vrijwilligers wordt bijgehouden. Wat daar niet bij stond, staat op Weet niet: kijk op het etiket en tik op de knop hieronder als het klopt.";
+  if (it.bron === "gok") return "Geschat vanaf de kassabon. Controleer het etiket.";
+  return "Zelf ingevuld.";
+}
+function verdictHtml(it){
+  const per = itemOordeel(it);
+  const nee = per.filter(x=>x.niveau==="nee"), sp = per.filter(x=>x.niveau==="sporen"), onb = per.filter(x=>x.niveau==="onb");
+  if (nee.length) return `<div class="verdict nee"><strong>Niet voor ${esc(names(nee))}</strong>${nee.map(x=>`<span class="small">${esc(x.p.naam)}: ${esc(x.redenen.join(", "))}</span>`).join("")}</div>`;
+  if (sp.length) return `<div class="verdict sporen"><strong>Let op sporen</strong>${sp.map(x=>`<span class="small">${esc(x.p.naam)}: ${esc(x.redenen.join(", "))}</span>`).join("")}</div>`;
+  if (onb.length) return `<div class="verdict onb"><strong>Nog niet gecontroleerd</strong><span class="small">Vul hieronder in wat er op het etiket staat, of maak een foto van het etiket.</span></div>`;
+  return `<div class="verdict ok"><strong>Veilig voor iedereen</strong><span class="small">Volgens wat hier is ingevuld.</span></div>`;
+}
+
+// ---------- los product ----------
+function losSheet(){
+  const sh = openSheet(sheetHead("Zonder barcode") + `<div class="body">
+    <p class="small">Tik op wat je hebt gekocht. Nog een keer tikken is er één bij.</p>
+    <div class="quick">${LOS.map((l,i)=>`<button class="chip" data-los="${i}">${esc(l[0])}</button>`).join("")}</div>
+    <hr class="sep">
+    <h2>Iets anders</h2>
+    <button class="btn ghost" id="losEigen">${I.plus}Zelf een product invullen</button>
+  </div>`);
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    if (b.dataset.los){
+      const [naam, cat, plek] = LOS[+b.dataset.los];
+      const ex = findByName(naam);
+      if (ex){ const it = clone(ex); it.aantal = (it.aantal||0) + 1; it.opLijst = false; it.inMandje = false; await store.saveItem(it); toast(`${naam}: nu ${it.aantal}`); }
+      else { await store.saveItem(newItem({naam, cat, plek, aantal:1, bron:"los", allergenen:{}})); toast(`${naam} toegevoegd`); }
+      b.setAttribute("aria-pressed","true");
+      return;
+    }
+    if (b.id === "losEigen"){ closeSheet(); editSheet(newItem({plek:"Kelder plank 1"}), {titel:"Product zonder barcode"}); }
+  });
+}
+function findByName(naam){
+  const n = norm(naam);
+  for (const it of S.items.values()) if (norm(it.naam) === n) return it;
+  return null;
+}
+function findByEan(ean){
+  for (const it of S.items.values()) if (it.ean && it.ean === ean) return it;
+  return null;
+}
+
+// ---------- barcode ----------
+function pickFile(id, cb){
+  const inp = document.getElementById(id);
+  inp.value = "";
+  inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) cb(f); };
+  inp.click();
+}
+function loadImg(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => res({img, url}); img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Foto kon niet geopend worden")); };
+    img.src = url;
+  });
+}
+function toCanvas(img, max, rot){
+  const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.round(img.naturalWidth*sc), h = Math.round(img.naturalHeight*sc);
+  const c = document.createElement("canvas");
+  if (rot){ c.width = h; c.height = w; } else { c.width = w; c.height = h; }
+  const ctx = c.getContext("2d", {willReadFrequently:true});
+  if (rot){ ctx.translate(h/2, w/2); ctx.rotate(Math.PI/2); ctx.drawImage(img, -w/2, -h/2, w, h); }
+  else ctx.drawImage(img, 0, 0, w, h);
+  return c;
+}
+async function decodeBarcode(file){
+  const {img, url} = await loadImg(file);
+  try{
+    if ("BarcodeDetector" in window){
+      try{
+        const det = new window.BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]});
+        const r = await det.detect(img);
+        if (r && r[0]) return r[0].rawValue;
+      }catch{}
+    }
+    if (window.ZXing){
+      const Z = window.ZXing;
+      const hints = new Map();
+      hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]);
+      hints.set(Z.DecodeHintType.TRY_HARDER, true);
+      const reader = new Z.MultiFormatReader(); reader.setHints(hints);
+      for (const max of [1200, 800, 1800]){
+        for (const rot of [false, true]){
+          try{
+            const c = toCanvas(img, max, rot);
+            const src = new Z.HTMLCanvasElementLuminanceSource(c);
+            const res = reader.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(src)));
+            if (res) return res.getText();
+          }catch{}
+          await new Promise(r => setTimeout(r, 0));
+        }
+      }
+    }
+    return null;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function scaledBlob(file, max){
+  const {img, url} = await loadImg(file);
+  try{
+    const c = toCanvas(img, max, false);
+    return await new Promise(r => c.toBlob(b => r(b || file), "image/jpeg", 0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+function barcodeFlow(){
+  pickFile("fileBarcode", async f => {
+    const sh = openSheet(sheetHead("Barcode") + `<div class="body"><div class="thinking"><span class="spin"></span>Streepjescode zoeken…</div></div>`);
+    let code = null;
+    try{ code = await decodeBarcode(f); }catch{}
+    if (!code && S.sample && S.imagesOk){
+      $(".thinking", sh).innerHTML = `<span class="spin"></span>Claude leest de cijfers…`;
+      try{
+        sheetCtl = new AbortController();
+        const blob = await scaledBlob(f, 1600);
+        const r = await S.sample.json(`Deze foto toont een streepjescode (EAN) op een product. Lees de cijfers onder de streepjes. Antwoord met alleen JSON: {"ean": "8710400123456"} of {"ean": null} als je het niet zeker kunt lezen.`, {images:[blob], modelTier:"quick", signal: sheetCtl.signal});
+        if (r && typeof r.ean === "string" && /^\d{8,14}$/.test(r.ean)) code = r.ean;
+      }catch(e){ if (e && e.code === "cancelled") return; }
+    }
+    if (!document.getElementById("sheet")) return;
+    if (!code){
+      $(".body", sh).innerHTML = `<p>Geen streepjescode gevonden. Houd de telefoon iets verder weg, zorg voor licht en probeer opnieuw. Of typ de cijfers in.</p><div class="row"><button class="btn primary" id="again">${I.cam}Opnieuw</button><button class="btn ghost" data-close>Sluiten</button></div>`;
+      $("#again", sh).onclick = () => { closeSheet(); barcodeFlow(); };
+      sh.querySelector("[data-close].btn").onclick = closeSheet;
+      sh.querySelector(".head [data-close]").onclick = closeSheet;
+      return;
+    }
+    closeSheet(); handleEan(code);
+  });
+}
+async function handleEan(code){
+  code = String(code).replace(/\D/g, "");
+  if (!code) return;
+  const ex = findByEan(code);
+  if (ex){
+    const it = clone(ex); it.aantal = (it.aantal||0) + 1; it.opLijst = false; it.inMandje = false;
+    await store.saveItem(it);
+    const sh = openSheet(sheetHead(it.naam) + `<div class="body"><div id="verdict">${verdictHtml(it)}</div><p>Er staat er nu <b>${it.aantal}</b> in de ${esc((it.plek||"voorraad").toLowerCase())}.</p>
+      <div class="row"><button class="btn primary" id="nog">${I.barcode}Volgende scannen</button><button class="btn ghost" id="ontdoe">Toch niet</button><button class="btn ghost" id="det">Details</button></div></div>`);
+    sh.querySelector(".head [data-close]").onclick = closeSheet;
+    $("#nog", sh).onclick = () => { closeSheet(); barcodeFlow(); };
+    $("#det", sh).onclick = () => { closeSheet(); editSheet(S.items.get(it.id) || it); };
+    $("#ontdoe", sh).onclick = async () => { const b = clone(S.items.get(it.id) || it); b.aantal = Math.max(0,(b.aantal||0)-1); await store.saveItem(b); closeSheet(); toast("Teruggezet"); };
+    return;
+  }
+  editSheet(newItem({ean: code, id: "ean-" + code}), {titel:"Nieuw product", labelKnop:true});
+  toast("Nog onbekend. Vul het één keer in, daarna herkent de app het.");
+}
+
+// ---------- etiket lezen ----------
+function etiketPrompt(){
+  const al = AL();
+  return `Je helpt een Nederlands gezin met voedselallergieën. Op de foto staat de verpakking of het etiket van een product.
+Lees de productnaam, het merk en vooral de ingrediëntenlijst en de allergeneninformatie (vetgedrukte allergenen, "bevat", "kan sporen bevatten van", "geproduceerd in een bedrijf waar ook ... wordt verwerkt").
+Beoordeel deze allergenen (sleutel = uitleg):
+${al.map(a => "- " + a.k + " = " + a.label + ": " + a.hint).join("\n")}
+Regels:
+- "bevat" als het in de ingrediënten of bij "bevat" staat; "sporen" als het alleen bij "kan sporen bevatten" of vergelijkbaar staat; "vrij" als de ingrediëntenlijst volledig leesbaar is en het er niet in staat; "onbekend" als je de ingrediënten niet goed kunt lezen.
+- Bij twijfel kies je de voorzichtigste waarde.
+Antwoord met alleen JSON in deze vorm:
+{"naam":"Glutenvrije crackers","merk":"Schär","soort":"een van: ${CATS.join(" | ")}","allergenen":{${al.map(a => '"' + a.k + '":"bevat|sporen|vrij|onbekend"').join(",")}},"leesbaar":true,"toelichting":"korte zin wat je zag, bijv. 'Bevat: melk. Kan sporen bevatten van ei.'"}`;
+}
+async function leesEtiket(file, it, sh, upd){
+  const out = $("#labelOut", sh); if (!out) return;
+  out.innerHTML = `<div class="thinking" style="margin-top:10px"><span class="spin"></span>Claude leest het etiket… dit duurt even.</div>`;
+  try{
+    sheetCtl = new AbortController();
+    const blob = await scaledBlob(file, 2000);
+    const r = await S.sample.json(etiketPrompt(), {images:[blob], signal: sheetCtl.signal});
+    if (!document.getElementById("sheet")) return;
+    const okV = v => ["bevat","sporen","vrij","onbekend"].includes(v) ? v : "onbekend";
+    if (r.naam && !$("#e-naam", sh).value) $("#e-naam", sh).value = String(r.naam).slice(0,80);
+    if (r.merk && !$("#e-merk", sh).value) $("#e-merk", sh).value = String(r.merk).slice(0,60);
+    if (r.soort && CATS.includes(r.soort)) $("#e-cat", sh).value = r.soort;
+    const ra = (r && typeof r.allergenen === "object" && r.allergenen) || r || {};
+    it.allergenen = Object.assign({}, it.allergenen || {}); for (const a of AL()) it.allergenen[a.k] = okV(ra[a.k]); it.bron = "etiket";
+    for (const a of AL()) sh.querySelectorAll(`[data-al="${a.k}"]`).forEach(x => x.setAttribute("aria-pressed", x.dataset.v === it.allergenen[a.k]));
+    $("#bronTxt", sh).textContent = bronTekst(it);
+    upd();
+    out.innerHTML = `<p class="small" style="margin-top:10px">${esc(r.toelichting || "Gelezen.")}${r.leesbaar === false ? " Het etiket was niet goed leesbaar; maak eventueel een scherpere foto." : ""}</p>`;
+  }catch(e){
+    if (e && e.code === "cancelled") return;
+    out.innerHTML = `<p class="small" style="margin-top:10px">${esc(sampleFout(e))}</p>`;
+  }
+}
+function sampleFout(e){
+  const c = e && e.code;
+  if (c === "declined") return "Niet naar Claude gestuurd. Je kunt het ook zelf invullen.";
+  if (c === "not_granted") return "Claude mag deze foto niet lezen. Je kunt het zelf invullen.";
+  if (c === "rate_limited") return "Even te veel tegelijk. Probeer het over een minuut opnieuw.";
+  if (c === "image_rejected") return "Deze foto werkt niet. Probeer een andere foto.";
+  if (c === "invalid_json") return "Claude kon er niets duidelijks van maken. Probeer een scherpere foto.";
+  if (c === "session_expired") return "Log opnieuw in bij Claude en probeer het nog eens.";
+  return "Dat lukte niet. Probeer het opnieuw of vul het zelf in.";
+}
+
+// ---------- kassabon ----------
+const BON_PROMPT = `Op de foto staat een Nederlandse kassabon van een supermarkt (bijv. Albert Heijn, Jumbo, Lidl, Aldi, Plus, Dirk).
+Maak er een lijst van gekochte eet- en drinkwaren van.
+- Schrijf afgekorte namen voluit in gewoon Nederlands (bijv. "AH HALFV MELK" wordt "Halfvolle melk", "JUM GV BROOD" wordt "Glutenvrij brood"). Zet het merk apart als het duidelijk is (AH, Jumbo, Schär, Alpro...).
+- Laat weg: statiegeld, tasjes, kortingen, bonus- en zegelregels, totalen, betaalregels en niet-eetbare dingen (wasmiddel, toiletpapier).
+- aantal: het aantal stuks (bij "2 x" is het 2). Gewogen producten (kilo) tellen als 1.
+- soort: een van: ${CATS.join(" | ")}
+- plek: een van: ${PLEKKEN.join(" | ")} (waar het thuis waarschijnlijk komt te liggen).
+- per allergeen (gluten, ei, melk) je beste inschatting "bevat", "vrij" of "onbekend" voor het gewone product. Wees voorzichtig: zeg "vrij" alleen als het product dat duidelijk is (melk zelf bevat melk; los fruit is vrij; "glutenvrij" in de naam is gluten vrij).
+Antwoord met alleen JSON:
+{"winkel":"Albert Heijn","producten":[{"bonregel":"AH HALFV MELK","naam":"Halfvolle melk","merk":"AH","aantal":1,"soort":"Zuivel & eieren","plek":"Koelkast","gluten":"vrij","ei":"vrij","melk":"bevat"}]}`;
+function bonFlow(){
+  if (!(S.sample && S.imagesOk)){ toast("Kassabon lezen werkt alleen als je de app via Claude opent."); return; }
+  pickFile("fileBon", async f => {
+    const sh = openSheet(sheetHead("Kassabon") + `<div class="body"><div class="thinking"><span class="spin"></span>Claude leest de bon… dit kan een halve minuut duren.</div><button class="btn ghost" data-close>Stoppen</button></div>`);
+    sh.querySelectorAll("[data-close]").forEach(b => b.onclick = closeSheet);
+    try{
+      sheetCtl = new AbortController();
+      const blob = await scaledBlob(f, 2400);
+      const r = await S.sample.json(BON_PROMPT, {images:[blob], signal: sheetCtl.signal});
+      if (!document.getElementById("sheet")) return;
+      const lijst = Array.isArray(r && r.producten) ? r.producten.filter(p => p && p.naam).slice(0, 80) : [];
+      if (!lijst.length){ $(".body", sh).innerHTML = `<p>Er stonden geen producten op die ik kon lezen. Maak de foto recht van boven, met de hele bon erop.</p><button class="btn ghost" data-close>Sluiten</button>`; sh.querySelector(".body [data-close]").onclick = closeSheet; return; }
+      bonReview(lijst, r.winkel);
+    }catch(e){
+      if (e && e.code === "cancelled") return;
+      if (!document.getElementById("sheet")) return;
+      $(".body", sh).innerHTML = `<p>${esc(sampleFout(e))}</p><button class="btn ghost" data-close>Sluiten</button>`;
+      sh.querySelector(".body [data-close]").onclick = closeSheet;
+    }
+  });
+}
+function matchItem(naam){
+  const n = norm(naam); if (!n) return null;
+  let best = null, score = 0;
+  const tn = new Set(n.split(" "));
+  for (const it of S.items.values()){
+    const m = norm(it.naam); if (!m) continue;
+    if (m === n) return it;
+    const tm = new Set(m.split(" "));
+    const inter = [...tn].filter(x => tm.has(x)).length;
+    const s = inter / Math.max(tn.size, tm.size);
+    if (s > score){ score = s; best = it; }
+  }
+  return score >= 0.67 ? best : null;
+}
+function bonReview(lijst, winkel, opKlaar){
+  const okV = v => ["bevat","vrij","onbekend","sporen"].includes(v) ? v : "onbekend";
+  const rows = lijst.map((p, i) => {
+    const m = matchItem(p.naam);
+    return {i, p, match: m, naam: m ? m.naam : String(p.naam).slice(0,80), aantal: Math.max(1, parseInt(p.aantal,10)||1),
+      plek: m ? m.plek : (PLEKKEN.includes(p.plek) ? p.plek : "Kelder plank 1"), cat: CATS.includes(p.soort) ? p.soort : "Overig",
+      merk: p.merk ? String(p.merk).slice(0,40) : "", gok: {gluten: okV(p.gluten), ei: okV(p.ei), melk: okV(p.melk)}, mee: true};
+  });
+  const gokTekst = g => { const b = AL().filter(a => g[a.k] === "bevat").map(a=>a.label.toLowerCase()); return b.length ? "Vermoedelijk met " + b.join(", ") : ""; };
+  const sh = openSheet(sheetHead("Kassabon" + (winkel ? " " + winkel : "")) + `<div class="body">
+    <p class="small">Klopt dit? Pas namen aan als dat nodig is. Haal het vinkje weg bij wat niet in de voorraad hoeft.</p>
+    <div class="list">${rows.map(r => `<div class="bonrow">
+      <input type="checkbox" checked data-bmee="${r.i}" aria-label="Meenemen">
+      <div class="fields">
+        <input type="text" class="wide" data-bnaam="${r.i}" value="${esc(r.naam)}" aria-label="Naam">
+        <select data-bplek="${r.i}" aria-label="Plek">${PLEKKEN.map(p=>`<option ${r.plek===p?"selected":""}>${esc(p)}</option>`).join("")}</select>
+        <input type="number" min="1" data-baantal="${r.i}" value="${r.aantal}" aria-label="Aantal" inputmode="numeric">
+        <div class="hint">${esc(r.p.bonregel || "")}${r.match ? " · al bekend, komt erbij" : " · nieuw" + (gokTekst(r.gok) ? ", " + esc(gokTekst(r.gok).toLowerCase()) : "") + ", allergie nog controleren"}</div>
+      </div></div>`).join("")}</div>
+    <button class="btn primary" id="bonSave">${I.check}In de voorraad zetten</button>
+  </div>`);
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    if (b.id !== "bonSave") return;
+    b.disabled = true;
+    let n = 0;
+    const bonWinkel = herkenWinkel(winkel) || (winkel ? String(winkel).trim().slice(0,24) : "");
+    if (bonWinkel) await winkelErbij(bonWinkel);
+    for (const r of rows){
+      if (!sh.querySelector(`[data-bmee="${r.i}"]`).checked) continue;
+      const naam = sh.querySelector(`[data-bnaam="${r.i}"]`).value.trim(); if (!naam) continue;
+      const plek = sh.querySelector(`[data-bplek="${r.i}"]`).value;
+      const aantal = Math.max(1, parseInt(sh.querySelector(`[data-baantal="${r.i}"]`).value,10)||1);
+      const ex = (r.match && naam === r.match.naam) ? r.match : findByName(naam);
+      if (ex){ const it = clone(S.items.get(ex.id) || ex); it.aantal = (it.aantal||0) + aantal; it.opLijst = false; it.inMandje = false; it.plek = plek; if (bonWinkel) it.winkel = bonWinkel; await store.saveItem(it); }
+      else {
+        const los = r.cat === "Groente & fruit" && BASIS_AL.every(a => r.gok[a.k] === "vrij");
+        await store.saveItem(newItem({naam, merk: r.merk, aantal, plek, cat: r.cat, winkel: bonWinkel || herkenWinkel(r.merk),
+          allergenen: los ? {} : {gluten: r.gok.gluten === "bevat" ? "bevat" : "onbekend", ei: r.gok.ei === "bevat" ? "bevat" : "onbekend", melk: r.gok.melk === "bevat" ? "bevat" : "onbekend"},
+          bron: los ? "los" : "gok"}));
+      }
+      n++;
+    }
+    closeSheet(); S.tab = "voorraad"; lsSet("vk.tab", S.tab); render();
+    toast(`${n} producten in de voorraad gezet` + (bonWinkel ? ` (winkel: ${bonWinkel})` : ""));
+    if (opKlaar) setTimeout(opKlaar, 400);
+  });
+}
+
+// ---------- events ----------
+document.querySelector("nav.tabs").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-tab]"); if (!b) return;
+  S.tab = b.dataset.tab; lsSet("vk.tab", S.tab); window.scrollTo(0,0); render();
+});
+document.addEventListener("click", async ev => {
+  if (ev.target.closest("#sheet")) return;
+  const b = ev.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.go){ S.tab = d.go; lsSet("vk.tab", S.tab); window.scrollTo(0,0); render(); return; }
+  if (d.plek){ S.filterPlek = d.plek; render(); return; }
+  if (d.open){ const it = S.items.get(d.open); if (it) editSheet(it); return; }
+  if (d.plus || d.min){
+    const id = d.plus || d.min; const it = clone(S.items.get(id)); if (!it) return;
+    it.aantal = Math.max(0, (it.aantal||0) + (d.plus ? 1 : -1));
+    if (d.plus){ it.opLijst = false; it.inMandje = false; }
+    const werdOp = d.min && it.aantal === 0 && !it.opLijst;
+    if (werdOp){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; }
+    await store.saveItem(it);
+    if (werdOp) toast(`${it.naam} is op en staat op de lijst`, "Toch niet", async () => { const x = clone(S.items.get(id)); x.opLijst = false; await store.saveItem(x); });
+    return;
+  }
+  if (d.mand){ const it = clone(S.items.get(d.mand)); if (!it) return; it.inMandje = !it.inMandje; await store.saveItem(it); return; }
+  if (d.week){ S.weekOffset += +d.week; render(); return; }
+  if (d.mview){ S.menuView = d.mview; lsSet("vk.menuView", d.mview); render(); return; }
+  if (d.rfilter){ S.receptFilter = d.rfilter; render(); return; }
+  if (d.wfilter){ S.winkelFilter = d.wfilter; render(); return; }
+  if (d.recept){ return receptSheet(d.recept); }
+  if (d.act === "rnieuw"){ return receptEdit({}); }
+  if (d.weekkopie){ return weekKopieSheet(d.weekkopie); }
+  if (d.ruil){ return ruilSheet(d.wk, d.ruil); }
+  if (d.weekhalen){ return weekHalen(d.weekhalen); }
+  if (d.winkel){ const it = clone(S.items.get(d.winkel)); if (!it) return; const opts = ["", ...winkels()]; it.winkel = opts[(opts.indexOf(it.winkel||"") + 1) % opts.length]; await store.saveItem(it); return; }
+  if (d.dag){ return dagSheet(d.wk, d.dag); }
+  if (d.halen){ return menuHalen(d.wk, d.halen); }
+  if (d.gekookt){ return menuGekookt(d.wk, d.gekookt); }
+  if (d.act === "controle") return controleSheet();
+  if (d.act === "tellen") return telSheet();
+  if (d.act === "restaurant") return restaurantFlow();
+  if (d.vdel){ S.settings.vervangers = vervangers().filter((_, i) => i !== +d.vdel); store.saveSettings(); return; }
+  if (d.wdel){ const lijst = winkels().filter(x => x !== d.wdel); if (!lijst.length){ toast("Er moet minstens één winkel blijven."); return; } S.settings.winkels = lijst; store.saveSettings(); return; }
+  if (d.act === "barcode") return barcodeFlow();
+  if (d.act === "bon") return bonFlow();
+  if (d.act === "los") return losSheet();
+  if (d.act === "mandje"){
+    const done = [...S.items.values()].filter(i => i.opLijst && i.inMandje);
+    for (const x of done){ const it = clone(x); it.aantal = (it.aantal||0) + (it.lijstAantal||1); it.opLijst = false; it.inMandje = false; it.lijstAantal = 1; it.lijstNotitie = ""; delete it.nieuw; await store.saveItem(it); }
+    toast(`${done.length} producten in de voorraad gezet`); return;
+  }
+  if (d.act === "kopieer"){
+    const items = [...S.items.values()].filter(i => i.opLijst && !i.inMandje && winkelOk(i)).map(i => "- " + i.naam + (i.lijstNotitie ? " (" + i.lijstNotitie + ")" : "") + (i.lijstAantal>1 ? " ×" + i.lijstAantal : ""));
+    const txt = "Boodschappen" + (S.winkelFilter !== "Alles" ? " " + S.winkelFilter : "") + "\n" + items.join("\n");
+    try{ await navigator.clipboard.writeText(txt); toast("Lijst gekopieerd. Plak hem in WhatsApp of Notities."); }
+    catch{ openSheet(sheetHead("Lijst") + `<div class="body"><p class="small">Kopiëren lukte niet. Houd de tekst ingedrukt om te kopiëren.</p><textarea id="kopietxt" rows="10">${esc(txt)}</textarea></div>`).querySelector("[data-close]").onclick = closeSheet; }
+    return;
+  }
+  if (d.pal){ const p = S.settings.personen.find(x => x.id === d.pal); if (!p) return; p.allergie = p.allergie || {}; p.allergie[d.a] = !p.allergie[d.a]; store.saveSettings(); return; }
+  if (d.psp){ const p = S.settings.personen.find(x => x.id === d.psp); if (!p) return; p.sporenMijden = !p.sporenMijden; store.saveSettings(); return; }
+  if (d.pdel){ S.settings.personen = S.settings.personen.filter(x => x.id !== d.pdel); store.saveSettings(); return; }
+  if (d.act === "padd"){ S.settings.personen.push({id:"p"+Date.now().toString(36), naam:"Nieuw", allergie:{gluten:false,ei:false,melk:false}, sporenMijden:true}); store.saveSettings(); return; }
+  if (d.act === "pklaar"){ S.settings.ingesteld = true; store.saveSettings(); toast("Gezin opgeslagen"); return; }
+});
+let naamTimer = null;
+document.addEventListener("input", ev => {
+  const t = ev.target;
+  if (t.id === "zoek"){ S.zoek = t.value; render(); return; }
+  if (t.dataset && t.dataset.pnaam){
+    const p = S.settings.personen.find(x => x.id === t.dataset.pnaam); if (!p) return;
+    p.naam = t.value;
+    clearTimeout(naamTimer); naamTimer = setTimeout(() => { if (!p.naam.trim()) p.naam = "Naamloos"; store.saveSettings(); }, 700);
+  }
+});
+document.addEventListener("change", ev => {
+  if (ev.target.id === "fPersoon"){ S.filterPersoon = ev.target.value; render(); }
+});
+document.addEventListener("submit", ev => {
+  ev.preventDefault();
+  if (ev.target.dataset && ev.target.dataset.eigenform){
+    const pid = ev.target.dataset.eigenform; const inp = document.getElementById("eigen-" + pid);
+    const label = (inp.value || "").trim().slice(0,30); if (!label) return;
+    const k = "e-" + norm(label).replace(/ /g,"-").slice(0,30);
+    if (!k || k === "e-") return;
+    S.settings.eigenAllergenen = S.settings.eigenAllergenen || [];
+    const bestaand = alleKeuzes().find(a => norm(a.label) === norm(label));
+    const key = bestaand ? bestaand.k : k;
+    if (!bestaand) S.settings.eigenAllergenen.push({k: key, label: label.charAt(0).toUpperCase() + label.slice(1)});
+    const p = S.settings.personen.find(x => x.id === pid); if (p){ p.allergie = p.allergie || {}; p.allergie[key] = true; }
+    store.saveSettings(); toast(label + " toegevoegd"); return;
+  }
+  if (ev.target.id === "vvForm"){
+    const van = $("#vv-van").value.trim().toLowerCase().slice(0,30), naar = $("#vv-naar").value.trim().slice(0,40);
+    if (!van || !naar){ toast("Vul in wat je vervangt en waardoor."); return; }
+    const h = $("#vv-hoeveel").value.trim(); const pr = h ? parseRegel(h + " x") : null;
+    const regel = {van, naar, hoeveel: pr && pr.aantal ? pr.aantal : null, eenheid: pr && pr.aantal ? pr.eenheid : ""};
+    S.settings.vervangers = [...vervangers().filter(r => norm(r.van) !== norm(van)), regel];
+    store.saveSettings(); toast("Vervanger bewaard"); return;
+  }
+  if (ev.target.id === "winkelForm"){
+    const w = ($("#winkelIn").value || "").trim().slice(0,24); if (!w) return;
+    const lijst = winkels().slice(); if (!lijst.some(x => norm(x) === norm(w))) lijst.push(w);
+    S.settings.winkels = lijst; store.saveSettings(); toast(w + " toegevoegd"); return;
+  }
+  if (ev.target.id === "eanForm"){ const v = $("#eanIn").value.replace(/\D/g,""); if (v.length < 6){ toast("Typ de cijfers onder de streepjescode."); return; } handleEan(v); }
+  if (ev.target.id === "lijstForm"){
+    const naam = $("#lijstIn").value.trim(); if (!naam) return;
+    const ex = findByName(naam);
+    if (ex){ const it = clone(ex); it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; store.saveItem(it); }
+    else store.saveItem(newItem({naam, aantal:0, opLijst:true, lijstAantal:1, nieuw:true}));
+    $("#lijstIn").value = "";
+  }
+});
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeSheet(); });
+
+let toastTimer = null;
+function toast(msg, actie, fn){
+  $("#toast")?.remove(); clearTimeout(toastTimer);
+  const t = document.createElement("div"); t.className = "toast"; t.id = "toast"; t.setAttribute("role","status");
+  t.textContent = msg;
+  if (actie){ const b = document.createElement("button"); b.textContent = actie; b.onclick = () => { t.remove(); fn(); }; t.append(b); }
+  document.body.append(t);
+  toastTimer = setTimeout(() => t.remove(), actie ? 6000 : 3200);
+}
+
+render();
+initStore();
+initSample();
+})();
+</script>

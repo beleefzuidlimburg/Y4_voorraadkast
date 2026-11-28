@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Bouwt de losse app (map ../pwa) uit dezelfde bron als de Claude-versie (../voorraad.html).
+Gebruik: python3 build.py   -> schrijft ../pwa/index.html (+ shim.js, sw.js, manifest, iconen)."""
+import os, re, shutil, json
+HIER = os.path.dirname(os.path.abspath(__file__))
+BRON = os.path.join(HIER, "..", "voorraad.html")
+UIT = os.path.join(HIER, "..", "pwa")
+os.makedirs(UIT, exist_ok=True)
+s = open(BRON, encoding="utf8").read()
+
+def rep(a, b):
+    global s
+    assert s.count(a) == 1, (s.count(a), a[:80])
+    s = s.replace(a, b)
+
+# ---------- live camera + Open Food Facts ----------
+a = s.index("function barcodeFlow(){"); b = s.index("async function handleEan(code){")
+s = s[:a] + r'''let scanLezer = null;
+function stopScan(){ try{ scanLezer && scanLezer.reset(); }catch{} scanLezer = null; }
+function barcodeFlow(){
+  const kanLive = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.ZXing && window.ZXing.BrowserMultiFormatReader);
+  if (!kanLive) return barcodeFoto();
+  const sh = openSheet(sheetHead("Barcode scannen") + `<div class="body">
+    <div style="position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:60vh">
+      <video id="scanVideo" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
+      <div style="position:absolute;left:10%;right:10%;top:42%;height:16%;border:3px solid rgba(255,255,255,.85);border-radius:12px"></div>
+    </div>
+    <p class="small" id="scanTxt">Houd de streepjescode in het kader.</p>
+    <div class="row"><button class="btn ghost" id="scanFoto">${I.cam}Foto maken</button><button class="btn ghost" id="scanStop">Stoppen</button></div>
+  </div>`);
+  const sluit = () => { stopScan(); closeSheet(); };
+  sh.querySelector(".head [data-close]").onclick = sluit;
+  $("#scanStop", sh).onclick = sluit;
+  $("#scanFoto", sh).onclick = () => { sluit(); barcodeFoto(); };
+  $("#scrim").onclick = sluit;
+  const Z = window.ZXing;
+  const hints = new Map();
+  hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]);
+  scanLezer = new Z.BrowserMultiFormatReader(hints, 300);
+  let klaar = false;
+  scanLezer.decodeFromConstraints({video: {facingMode: "environment", width: {ideal: 1280}}}, "scanVideo", (res) => {
+    if (!res || klaar) return;
+    klaar = true;
+    try{ navigator.vibrate && navigator.vibrate(60); }catch{}
+    sluit(); handleEan(res.getText());
+  }).catch(() => { if (!klaar){ $("#scanTxt", sh) && ($("#scanTxt", sh).textContent = "De camera mag niet gebruikt worden. Sta de camera toe in Instellingen, of maak een foto."); } });
+}
+function barcodeFoto(){
+  pickFile("fileBarcode", async f => {
+    const sh = openSheet(sheetHead("Barcode") + `<div class="body"><div class="thinking"><span class="spin"></span>Streepjescode zoeken…</div></div>`);
+    sh.querySelector(".head [data-close]").onclick = closeSheet;
+    let code = null;
+    try{ code = await decodeBarcode(f); }catch{}
+    if (!document.getElementById("sheet")) return;
+    if (code){ closeSheet(); return handleEan(code); }
+    $(".body", sh).innerHTML = `<p>Geen streepjescode gevonden. Houd de telefoon iets verder weg, zorg voor licht en probeer opnieuw. Of typ de cijfers in.</p>
+      <div class="row"><button class="btn primary" id="again">${I.cam}Opnieuw</button>${S.sample && S.imagesOk ? `<button class="btn ghost" id="vraagC">Vraag Claude de cijfers te lezen</button>` : ""}</div>`;
+    $("#again", sh).onclick = () => { closeSheet(); barcodeFlow(); };
+    const vc = $("#vraagC", sh);
+    if (vc) vc.onclick = async () => {
+      vc.disabled = true;
+      try{
+        sheetCtl = new AbortController();
+        const r = await S.sample.json(`Deze foto toont een streepjescode (EAN) op een product. Lees de cijfers onder de streepjes. Antwoord met alleen JSON: {"ean": "8710400123456"} of {"ean": null} als je het niet zeker kunt lezen.`, {images:[await scaledBlob(f, 1600)], modelTier:"quick", signal: sheetCtl.signal});
+        if (r && typeof r.ean === "string" && /^\d{8,14}$/.test(r.ean)){ closeSheet(); return handleEan(r.ean); }
+        toast("Claude kon de cijfers ook niet lezen.");
+      }catch(e){ if (e && e.code !== "cancelled") toast(sampleFout(e)); }
+      vc.disabled = false;
+    };
+  });
+}
+const OFF_AL = {gluten:"en:gluten", ei:"en:eggs", melk:"en:milk", pinda:"en:peanuts", noten:"en:nuts", soja:"en:soybeans", sesam:"en:sesame-seeds", vis:"en:fish"};
+const OFF_CAT = [[/fruit|vegetable|groente/, "Groente & fruit"], [/bread|breakfast|cereal|brood|ontbijt/, "Brood & ontbijt"], [/dair|milk|cheese|yogurt|egg|zuivel/, "Zuivel & eieren"], [/meat|fish|vlees|vis/, "Vlees & vis"], [/pasta|rice|flour|rijst|bloem/, "Pasta, rijst & bakken"], [/sauce|canned|conserv|saus/, "Conserven & sauzen"], [/snack|sweet|candy|chocolate|biscuit|chip|snoep/, "Snacks & snoep"], [/beverage|drink|juice|water|dranken/, "Drinken"], [/frozen|diepvries/, "Diepvries"]];
+async function zoekOFF(code){
+  try{
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_nl,brands,allergens_tags,traces_tags,categories_tags`, {signal: ctl.signal});
+    clearTimeout(t);
+    if (!r.ok) return null;
+    const j = await r.json(); if (!j || j.status !== 1 || !j.product) return null;
+    const p = j.product; const naam = (p.product_name_nl || p.product_name || "").trim(); if (!naam) return null;
+    const al = {}, bevat = p.allergens_tags || [], sporen = p.traces_tags || [];
+    for (const [k, tag] of Object.entries(OFF_AL)){ if (bevat.includes(tag)) al[k] = "bevat"; else if (sporen.includes(tag)) al[k] = "sporen"; else al[k] = "onbekend"; }
+    if (/gluten ?free|glutenvrij|sans gluten/i.test(naam + " " + (p.categories_tags||[]).join(" ")) && al.gluten === "onbekend") al.gluten = "onbekend";
+    const cats = (p.categories_tags || []).join(" ").toLowerCase();
+    const cat = (OFF_CAT.find(([re]) => re.test(cats)) || [null, "Overig"])[1];
+    const merk = String(p.brands || "").split(",")[0].trim();
+    return {naam: naam.slice(0, 80), merk: merk.slice(0, 60), allergenen: al, cat};
+  }catch{ return null; }
+}
+''' + s[b:]
+rep('''  editSheet(newItem({ean: code, id: "ean-" + code}), {titel:"Nieuw product", labelKnop:true});
+  toast("Nog onbekend. Vul het één keer in, daarna herkent de app het.");''',
+'''  toast("Opzoeken in Open Food Facts…");
+  const off = await zoekOFF(code);
+  if (off){
+    const w = herkenWinkel(off.merk);
+    editSheet(newItem({ean: code, id: "ean-" + code, naam: off.naam, merk: off.merk, cat: off.cat, allergenen: off.allergenen, bron: "off", winkel: w}), {titel:"Gevonden: controleer even", labelKnop:true});
+    return;
+  }
+  editSheet(newItem({ean: code, id: "ean-" + code}), {titel:"Nieuw product", labelKnop:true});
+  toast("Nog onbekend. Vul het één keer in, daarna herkent de app het.");''')
+
+exec(open(os.path.join(HIER, "import_blok.py"), encoding="utf8").read())
+
+# ---------- teksten voor de losse app ----------
+s = s.replace('Kassabon lezen werkt alleen als je de app via Claude opent.', 'Kassabon lezen kan alleen met Claude. Log in en zet Claude aan.')
+s = s.replace('Dit werkt als je de app via Claude opent.', 'Dit kan alleen met Claude. Log in en zet Claude aan.')
+rep('''<b>Alleen op dit apparaat</b>Open de app via Claude om de voorraad met het hele gezin te delen.''',
+    '''<b>Alleen op dit apparaat</b>De gedeelde opslag is nog niet ingesteld. Wat je nu invult, blijft alleen op deze telefoon.''')
+s = s.replace('${I.cam}Foto van het etiket</button>', '${I.cam}Vraag Claude: foto van het etiket</button>')
+# uitloggen op het gezinsscherm
+rep('''  <div class="panel">
+    <h2>Onze vervangers</h2>''', '''  ${window.voorraadUitloggen && S.mode === "gedeeld" ? `<div class="row"><button class="btn small ghost" onclick="voorraadUitloggen()">Uitloggen</button></div><div style="height:14px"></div>` : ""}
+  <div class="panel">
+    <h2>Onze vervangers</h2>''')
+
+# ---------- document opbouwen ----------
+knip = s.index('<div class="wrap" id="app">')
+kop, lijf = s[:knip], s[knip:]
+kop = kop.replace('<meta name="claude:viewport-fit-sides" content="cover">\n', '')
+login_css = '''<style>
+html,body{margin:0;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh}
+img{max-width:100%}
+.loginbox{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px max(16px,env(safe-area-inset-left,0px))}
+.loginkaart{width:min(420px,100%);display:grid;gap:14px}
+.loginform{display:grid;gap:10px}
+.loginbox .row{gap:8px}
+</style>'''
+head = f'''<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E6B5F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Voorraad">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+{kop.strip()}
+{login_css}
+</head>
+<body>
+'''
+scripts = '''<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="shim.js"></script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+'''
+lijf = lijf.replace('<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>', scripts + '<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>')
+html = head + lijf + "\n</body>\n</html>\n"
+open(os.path.join(UIT, "index.html"), "w", encoding="utf8").write(html)
+shutil.copy(os.path.join(HIER, "shim.js"), os.path.join(UIT, "shim.js"))
+for f in ["sw.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable.png"]:
+    shutil.copy(os.path.join(HIER, f), os.path.join(UIT, f))
+if not os.path.exists(os.path.join(UIT, "config.js")):
+    shutil.copy(os.path.join(HIER, "config.voorbeeld.js"), os.path.join(UIT, "config.js"))
+print("klaar:", os.path.join(UIT, "index.html"), len(html), "tekens")
