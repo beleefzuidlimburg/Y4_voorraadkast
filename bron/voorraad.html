@@ -121,6 +121,17 @@ label.f > span{letter-spacing:.02em}
 .item .naam{font-weight:700;font-size:1.02rem;line-height:1.2;overflow-wrap:anywhere}
 .item .meta{color:var(--muted);font-size:.82rem;margin-top:2px}
 .item .al{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}
+.item{padding:8px 10px;gap:6px 8px}
+.item .main{gap:8px}
+.item .naam{font-size:.98rem}
+.item .meta{font-size:.8rem}
+.stippen{display:inline-flex;gap:3px;flex:none;margin-left:auto;padding-left:4px;align-items:center}
+.stip{min-width:22px;height:22px;padding:0 5px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;line-height:1;box-sizing:border-box}
+.stip.nee{background:var(--nee);color:#fff}
+.stip.sporen{background:var(--sporen);color:#fff}
+.stip.onb{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.stip.ok{background:var(--ok-soft);color:var(--ok)}
+.stippen.groot .stip{min-width:26px;height:26px;font-size:.8rem}
 .stepper{display:flex;align-items:center;gap:2px;background:var(--surface-2);border-radius:12px;padding:3px}
 .stepper button{width:38px;height:38px;border:0;border-radius:10px;background:var(--surface);font-size:1.25rem;font-weight:700;display:flex;align-items:center;justify-content:center}
 .stepper output{min-width:30px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
@@ -154,6 +165,14 @@ label.f > span{letter-spacing:.02em}
 .shop .body{min-width:0}
 .shop .naam{font-weight:600;overflow-wrap:anywhere}
 .shop .al{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.shop{padding:8px 10px;gap:8px}
+.shop .naamrij{display:flex;align-items:center;gap:6px}
+.shop .naamrij .naam{flex:1 1 auto;min-width:0}
+.shop .row{margin-top:2px!important;gap:6px!important;flex-wrap:wrap}
+.shop .winkel{padding:3px 9px;font-size:.8rem}
+.shop .plekkies select{height:32px;padding:2px 8px;font-size:.84rem}
+.shop .plekkies .small{font-size:.76rem}
+.shop > .iconbtn{font-size:1.4rem;font-weight:700;color:var(--muted);width:32px}
 .iconbtn{width:38px;height:38px;border:0;border-radius:10px;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center}
 .iconbtn svg{width:20px;height:20px}
 
@@ -556,6 +575,29 @@ function allergieTags(item, compact){
   if (!nee.length && !sp.length && !onb.length) out.push(`<span class="tag ok">${I.ok}Veilig voor iedereen</span>`);
   return out.join("");
 }
+// Korte afkorting per persoon: voorletter, of meer letters als iemand anders dezelfde heeft
+function afkorting(p){
+  if (p.afk && String(p.afk).trim()) return String(p.afk).trim().slice(0, 3);
+  const ps = S.settings.personen || []; const naam = String(p.naam || "?").trim() || "?";
+  for (let l = 1; l <= 3; l++){
+    const pre = naam.slice(0, l).toLowerCase();
+    if (!ps.some(q => q !== p && String(q.naam || "").trim().toLowerCase().startsWith(pre))) return naam.slice(0, l).charAt(0).toUpperCase() + naam.slice(1, l).toLowerCase();
+  }
+  return naam.charAt(0).toUpperCase() + naam.slice(1, 3).toLowerCase() + (ps.indexOf(p) + 1);
+}
+// Compacte gekleurde bolletjes: rood = mag niet, oranje = sporen, grijs = nog controleren, groen = veilig
+function allergieStippen(item){
+  const per = itemOordeel(item);
+  const allergisch = per.filter(x => AL().some(a => x.p.allergie && x.p.allergie[a.k]));
+  if (!allergisch.length) return "";
+  const nee = per.filter(x => x.niveau === "nee"), sp = per.filter(x => x.niveau === "sporen"), onb = per.filter(x => x.niveau === "onb");
+  let out = "";
+  nee.forEach(x => out += `<span class="stip nee" title="Niet voor ${esc(x.p.naam)}: ${esc(x.redenen.join(", "))}" aria-label="Niet voor ${esc(x.p.naam)}">${esc(afkorting(x.p))}</span>`);
+  sp.forEach(x => out += `<span class="stip sporen" title="${esc(x.p.naam)}: sporen ${esc(x.redenen.join(", "))}" aria-label="${esc(x.p.naam)}: sporen">${esc(afkorting(x.p))}</span>`);
+  if (onb.length) out += `<span class="stip onb" title="Allergie nog controleren" aria-label="Allergie nog controleren">?</span>`;
+  if (!nee.length && !sp.length && !onb.length) out += `<span class="stip ok" title="Veilig voor iedereen" aria-label="Veilig voor iedereen">✓</span>`;
+  return `<span class="stippen">${out}</span>`;
+}
 function smaakTags(item){
   const sm = item.smaak || {}; const ps = S.settings.personen || [];
   const l = ps.filter(p => sm[p.id] === "lekker").map(p => p.naam);
@@ -672,7 +714,7 @@ function viewVoorraad(){
 }
 function tegelRow(it){
   const n = it.aantal || 0;
-  const tag = allergieTags(it, true);
+  const tag = allergieStippen(it);
   return `<div class="tegel ${n<=0?"leeg":""}">
     <button class="tmain" data-open="${esc(it.id)}">${it.foto && /^(data:image\/|https:\/\/)/.test(it.foto) ? `<img class="tfoto" src="${esc(it.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="tfoto leeg">${esc((it.naam||"?").charAt(0).toUpperCase())}</span>`}<span class="tnaam">${esc(it.naam||"Naamloos")}</span>${inhoudTekst(it) ? `<span class="small">${esc([inhoudTekst(it), openTekst(it)].filter(Boolean).join(" · "))}</span>` : ""}</button>
     <div class="tstap"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
@@ -683,9 +725,8 @@ function itemRow(it){
   const n = it.aantal || 0;
   const meta = [it.merk, inhoudTekst(it), openTekst(it), it.tht ? "THT " + fmtDate(it.tht) : ""].filter(Boolean).join(" · ");
   return `<div class="item ${n<=0?"leeg":""}">
-    <button class="main" data-open="${esc(it.id)}">${fotoHtml(it)}<span class="mtekst"><span class="naam">${esc(it.naam||"Naamloos")}</span>${meta?`<span class="meta">${esc(meta)}</span>`:""}</span></button>
+    <button class="main" data-open="${esc(it.id)}">${fotoHtml(it)}<span class="mtekst"><span class="naam">${esc(it.naam||"Naamloos")}</span>${meta?`<span class="meta">${esc(meta)}</span>`:""}</span>${allergieStippen(it)}</button>
     <div class="stepper"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
-    <div class="al">${allergieTags(it, true)}${smaakTags(it)}</div>
   </div>`;
 }
 function fotoHtml(it, klein){
@@ -760,16 +801,17 @@ function viewLijst(){
 function shopRow(it){
   return `<div class="shop ${it.inMandje?"done":""}">
     <button class="check" data-mand="${esc(it.id)}" aria-label="${it.inMandje?"Niet in mandje":"In mandje"}">${it.inMandje?I.check:""}</button>
-    <div class="body"><div class="naam">${fotoHtml(it, true)}${esc(it.naam)}${it.lijstAantal>1?` <span class="small">× ${it.lijstAantal}</span>`:""}</div>${it.lijstNotitie?`<div class="small">${esc(it.lijstNotitie)}</div>`:""}${it.merk?`<div class="small">${esc(it.merk)}</div>`:""}
-    <div class="row" style="margin-top:4px;gap:8px"><button class="winkel" data-winkel="${esc(it.id)}" aria-label="Winkel kiezen">${esc(it.winkel || "Winkel?")}</button><label class="plekkies"><span class="small">Komt in:</span><select data-lplek="${esc(it.id)}" aria-label="Plek in huis">${(PLEKKEN.includes(it.plek) ? PLEKKEN : [it.plek || "Overig", ...PLEKKEN]).map(p => `<option ${it.plek === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></label>${(() => { const l = winkelLink(it); return l ? `<a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.tekst)}</a>` : ""; })()}</div><div class="al">${it.nieuw?"":allergieTags(it,true)}</div></div>
-    <button class="iconbtn" data-open="${esc(it.id)}" aria-label="Details">${I.q}</button>
+    <div class="body"><div class="naamrij"><div class="naam">${fotoHtml(it, true)}${esc(it.naam)}${it.lijstAantal>1?` <span class="small">× ${it.lijstAantal}</span>`:""}</div>${it.nieuw ? "" : allergieStippen(it)}</div>${it.lijstNotitie || it.merk ? `<div class="small">${esc([it.lijstNotitie, it.merk].filter(Boolean).join(" · "))}</div>` : ""}
+    <div class="row" style="margin-top:4px;gap:8px"><button class="winkel" data-winkel="${esc(it.id)}" aria-label="Winkel kiezen">${esc(it.winkel || "Winkel?")}</button><label class="plekkies"><span class="small">Komt in:</span><select data-lplek="${esc(it.id)}" aria-label="Plek in huis">${(PLEKKEN.includes(it.plek) ? PLEKKEN : [it.plek || "Overig", ...PLEKKEN]).map(p => `<option ${it.plek === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></label>${(() => { const l = winkelLink(it); return l ? `<a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.tekst)}</a>` : ""; })()}</div></div>
+    <button class="iconbtn" data-open="${esc(it.id)}" aria-label="Details">›</button>
   </div>`;
 }
 
 function viewGezin(){
   const ps = S.settings.personen || [];
   const html = ps.map((p, idx) => `<div class="person">
-    <label class="f"><span>Naam</span><input type="text" id="pn-${esc(p.id)}" data-pnaam="${esc(p.id)}" value="${esc(p.naam)}"></label>
+    <div class="row" style="gap:8px;align-items:end"><label class="f" style="flex:1 1 160px"><span>Naam</span><input type="text" id="pn-${esc(p.id)}" data-pnaam="${esc(p.id)}" value="${esc(p.naam)}"></label>
+    <label class="f" style="flex:0 0 96px"><span>Afkorting</span><input type="text" maxlength="3" data-pafk="${esc(p.id)}" value="${esc(p.afk||"")}" placeholder="${esc(afkorting(Object.assign({}, p, {afk:""})))}" aria-label="Afkorting voor ${esc(p.naam)}"></label></div>
     <div><div class="ptitle">Allergisch voor (aanvinken):</div><div class="cbx">
       ${alleKeuzes().map(a => `<button class="tg" data-pal="${esc(p.id)}" data-a="${esc(a.k)}" aria-pressed="${!!(p.allergie&&p.allergie[a.k])}"><span class="box">${I.check}</span>${esc(a.label)}</button>`).join("")}
       <button class="tg wide" data-psp="${esc(p.id)}" aria-pressed="${!!p.sporenMijden}"><span class="box">${I.check}</span>Ook "kan sporen bevatten" vermijden</button>
@@ -810,6 +852,9 @@ function viewGezin(){
   <div style="height:22px"></div>
   <div class="panel">
     <h2>Hoe lees je de waarschuwingen?</h2>
+    <p class="small" style="margin:0">In de lijsten zie je kleine bolletjes met de voorletter(s):</p>
+    <div class="stippen groot" style="margin:0;gap:10px;flex-wrap:wrap"><span class="row" style="gap:4px"><span class="stip nee">${esc((S.settings.personen||[])[0] ? afkorting(S.settings.personen[0]) : "T")}</span><span class="small">mag niet</span></span><span class="row" style="gap:4px"><span class="stip sporen">${esc((S.settings.personen||[])[0] ? afkorting(S.settings.personen[0]) : "T")}</span><span class="small">sporen</span></span><span class="row" style="gap:4px"><span class="stip onb">?</span><span class="small">nog controleren</span></span><span class="row" style="gap:4px"><span class="stip ok">✓</span><span class="small">veilig</span></span></div>
+    <p class="small" style="margin:6px 0 0">Tik op een product voor de uitleg. Bij het product zelf staat het voluit:</p>
     <div class="al" style="display:flex;flex-wrap:wrap;gap:6px">
       <span class="tag nee">${I.stop}Niet voor Sam (melk)</span>
       <span class="tag sporen">${I.warn}Sam: sporen gluten</span>
@@ -2074,6 +2119,12 @@ let naamTimer = null;
 document.addEventListener("input", ev => {
   const t = ev.target;
   if (t.id === "zoek"){ S.zoek = t.value; render(); return; }
+  if (t.dataset && t.dataset.pafk){
+    const p = S.settings.personen.find(x => x.id === t.dataset.pafk); if (!p) return;
+    p.afk = t.value.trim().slice(0, 3);
+    clearTimeout(naamTimer); naamTimer = setTimeout(() => store.saveSettings(), 700);
+    return;
+  }
   if (t.dataset && t.dataset.pnaam){
     const p = S.settings.personen.find(x => x.id === t.dataset.pnaam); if (!p) return;
     p.naam = t.value;

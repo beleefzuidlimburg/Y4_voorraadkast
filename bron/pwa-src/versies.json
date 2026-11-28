@@ -1,5 +1,15 @@
 [
   {
+    "versie": "2.6",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Kortere regels in de voorraad: allergie als gekleurd bolletje met de voorletter (rood = mag niet, oranje = sporen, grijs ? = nog controleren, groen ✓ = veilig)",
+      "Boodschappenlijst ook korter: dezelfde gekleurde bolletjes en kleinere knoppen",
+      "Zelfde voorletter? Dan maakt de app er vanzelf een afkorting van, zoals Ti en To. Zelf aanpassen kan bij Instellingen",
+      "Lekker en niet lekker staan niet meer in de lijst, alleen nog bij het product zelf"
+    ]
+  },
+  {
     "versie": "2.5",
     "datum": "28 nov 2026",
     "nieuw": [
