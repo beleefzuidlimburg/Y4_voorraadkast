@@ -784,9 +784,11 @@ function winkelsVan(i){ return [...new Set([i.winkel, ...(Array.isArray(i.winkel
 function winkelOk(i, f){ f = f || S.winkelFilter; return f === "Alles" || (f === "Maakt niet uit" ? !winkelsVan(i).length : winkelsVan(i).includes(f)); }
 function viewLijst(){
   const alle = [...S.items.values()].filter(i => i.opLijst);
-  const items = alle.filter(winkelOk);
+  const items = alle.filter(i => winkelOk(i));
   const wchips = ["Alles", ...winkels(), "Maakt niet uit"].map(w => `<button class="chip" data-wfilter="${esc(w)}" aria-pressed="${S.winkelFilter===w}">${esc(w)}${w!=="Alles"?` (${alle.filter(i => winkelOk(i, w)).length})`:""}</button>`).join("");
   let html = `<div class="chips" role="group" aria-label="Winkel" style="margin-bottom:10px">${wchips}</div><form class="row" id="lijstForm" style="margin-bottom:14px"><input type="text" id="lijstIn" placeholder="Iets toevoegen aan de lijst…" aria-label="Product voor de lijst" style="flex:1 1 200px"><button class="btn primary" type="submit">${I.plus}Toevoegen</button></form>`;
+  const nOpen = alle.filter(i => !i.inMandje).length, nHier = items.filter(i => !i.inMandje).length;
+  if (S.winkelFilter !== "Alles" && nHier < nOpen) html += `<div class="banner info" style="justify-content:space-between"><span>Je ziet alleen <b style="display:inline">${esc(S.winkelFilter)}</b>: ${nHier} van de ${nOpen} producten.</span><button class="btn small ghost" data-wfilter="Alles">Toon alles</button></div>`;
   if (!items.length && alle.length) return html + `<div class="empty"><p>Niets voor deze winkel.</p></div>`;
   if (!items.length) return html + `<div class="empty"><h2>Niets nodig</h2><p>Zet je een product in de voorraad op 0, dan komt het hier vanzelf op.</p></div>`;
   const groups = {};
