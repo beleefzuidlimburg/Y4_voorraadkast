@@ -1,5 +1,14 @@
 [
   {
+    "versie": "1.7",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "App herkent veel meer keukenspullen, zoals keukenfolie, keukenpapier en vormpjes",
+      "Knop 'Geen eten' bij elk ingrediënt in een recept: het gaat dan naar Benodigdheden en de app onthoudt het",
+      "Knop 'Is eten' als de app iets ten onrechte bij Benodigdheden zet"
+    ]
+  },
+  {
     "versie": "1.6",
     "datum": "28 nov 2026",
     "nieuw": [

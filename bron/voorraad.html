@@ -913,9 +913,21 @@ function viewRecepten(){
 
 // Recept bekijken: aantal personen kiezen, zien wat er is
 // Keukenspullen (bakplaat, mengkom...) horen niet bij de ingrediënten
-const RE_SPULLEN = /(^|[^a-zà-ÿ])(bakplaat|bakplaten|bakpapier|bakmat|bakblik|mengkom|mengkommen|beslagkom|kom|kommen|ovenschaal|springvorm|cakevorm|bakvorm|taartvorm|quichevorm|muffinvorm\w*|cupcakevorm\w*|papiervorm\w*|vormpjes|uitsteekvorm\w*|pan|koekenpan|braadpan|steelpan|wokpan|garde|mixer|handmixer|staafmixer|keukenmachine|foodprocessor|blender|spatel|pannenlikker|lepel|houten lepel|deegroller|vershoudfolie|plasticfolie|aluminiumfolie|zeef|rasp|weegschaal|maatbeker|snijplank|mes|ovenrooster|rooster|spuitzak|spuitmondje|kwast|theedoek|ovenwant|prikker|satéstokjes|cocktailprikkers)([^a-zà-ÿ]|$)/i;
+const RE_SPULLEN = /(^|[^a-zà-ÿ])(folie|papier|bakplaat|bakplaten|bakpapier|bakmat|bakblik|mengkom|mengkommen|beslagkom|kom|kommen|ovenschaal|springvorm|cakevorm|bakvorm|taartvorm|quichevorm|muffinvorm\w*|cupcakevorm\w*|papiervorm\w*|vormpjes|uitsteekvorm\w*|pan|koekenpan|braadpan|steelpan|wokpan|garde|mixer|handmixer|staafmixer|keukenmachine|foodprocessor|blender|spatel|pannenlikker|lepel|houten lepel|deegroller|vershoudfolie|plasticfolie|aluminiumfolie|zeef|rasp|weegschaal|maatbeker|snijplank|mes|ovenrooster|rooster|spuitzak|spuitmondje|kwast|theedoek|ovenwant|prikker|satéstokjes|cocktailprikkers)([^a-zà-ÿ]|$)/i;
 const RE_ETEN_EENHEID = /\d\s*(g|gr|gram|kg|ml|cl|dl|l|liter|el|tl|eetlepels?|theelepels?)\b/i;
-function isSpullen(line){ const t = String(line || "").toLowerCase(); return RE_SPULLEN.test(t) && !RE_ETEN_EENHEID.test(t); }
+// Woorden die eindigen op een keukenspul-woord: keukenfolie, huishoudfolie, keukenpapier, slakom, cupcakevormpjes...
+const RE_SPULLEN_EIND = /[a-zà-ÿ]{2,}(folie|papier|vormpjes|vorm|vormen|rooster|zakje|zakjes|zak|zakken|touw|prikkers?|stokjes|pannen|pan|kom|kommen|mixer|schaal|schalen|handschoen\w*|thermometer|wekker|timer|kwast|zeef|rasp)([^a-zà-ÿ]|$)/i;
+const RE_TOCH_ETEN = /(rijstpapier|ouwel|filodeeg|pannenkoek\w*|komkommer|vormbare|plaatjes chocola\w*)/i;
+function geenEtenLijst(){ return (S && S.settings && S.settings.geenEten) || []; }
+function etenLijst(){ return (S && S.settings && S.settings.welEten) || []; }
+function isSpullen(line){
+  const t = String(line || "").toLowerCase().trim(); if (!t) return false;
+  const naam = norm(parseRegel(t).naam);
+  if (etenLijst().includes(naam)) return false;
+  if (geenEtenLijst().includes(naam)) return true;
+  if (RE_ETEN_EENHEID.test(t) || RE_TOCH_ETEN.test(t)) return false;
+  return RE_SPULLEN.test(t) || RE_SPULLEN_EIND.test(t);
+}
 function splitsSpullen(lines){ const ingr = [], spullen = []; for (const l of lines.map(x => String(x).trim()).filter(Boolean)) (isSpullen(l) ? spullen : ingr).push(l); return {ingr, spullen}; }
 function perPersoon(ingr, i, basis){
   const line = (ingr || []).filter(x => x && !isSpullen(x))[i]; if (!line || !(basis > 1)) return "";
@@ -934,10 +946,10 @@ function receptSheet(id){
       <div class="pers"><span><b>Voor hoeveel ${r.soort==="Bakken"?"stuks/porties":"personen"}?</b></span><div class="stepper"><button data-rp="-1" aria-label="Minder">−</button><output>${pers}</output><button data-rp="1" aria-label="Meer">+</button></div></div>
       <div id="verdict">${verdictHtml({allergenen: info.al})}</div>
       ${info.onbekendeIngr ? `<p class="small">${info.onbekendeIngr} ingrediënt${info.onbekendeIngr>1?"en staan":" staat"} nog niet in de app. Daarvan weet de app de allergenen nog niet.</p>` : ""}
-      <div class="ilist">${info.rows.map((x, i) => { const pp = perPersoon(r.ingredienten, i, basis); return `<div class="irow"><span class="st ${x.thuis?"thuis":"halen"}">${x.thuis?"In huis":"Halen"}</span><span>${esc(x.tekst)}${pp ? `<span class="small" style="display:block">${esc(pp)} per ${r.soort==="Bakken"?"stuk":"persoon"}</span>` : ""}</span></div>`; }).join("")}</div>
+      <div class="ilist">${info.rows.map((x, i) => { const pp = perPersoon(r.ingredienten, i, basis); return `<div class="irow"><span class="st ${x.thuis?"thuis":"halen"}">${x.thuis?"In huis":"Halen"}</span><span style="flex:1">${esc(x.tekst)}${pp ? `<span class="small" style="display:block">${esc(pp)} per ${r.soort==="Bakken"?"stuk":"persoon"}</span>` : ""}</span><button class="btn small ghost" data-geeneten="${i}" aria-label="${esc(x.n)} is geen eten" title="Geen eten, verplaats naar benodigdheden">Geen eten</button></div>`; }).join("")}</div>
       ${(() => { const vs = vervangVoorstellen(r.ingredienten); return vs.length ? `<div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Jullie vervangers</div>${vs.map(v => `<div class="row" style="justify-content:space-between"><span class="small">${esc(v.oud)} → <b>${esc(v.nieuw)}</b></span><button class="btn small ghost" data-vv="${v.i}">Vervangen</button></div>`).join("")}${vs.length > 1 ? `<button class="btn small primary" data-vv="alle">Alles vervangen</button>` : ""}</div>` : ""; })()}
       ${r.bron && /^https:\/\//.test(r.bron) ? `<a href="${esc(r.bron)}" target="_blank" rel="noopener" class="small">Origineel recept openen</a>` : ""}
-      ${(() => { const sp = [...new Set([...(r.benodigdheden||[]), ...(r.ingredienten||[]).filter(isSpullen)])]; return sp.length ? `<details><summary><b>Benodigdheden</b> <span class="small">(niet op de boodschappenlijst)</span></summary><p style="white-space:pre-wrap">${esc(sp.join("\n"))}</p></details>` : ""; })()}
+      ${(() => { const sp = [...new Set([...(r.benodigdheden||[]), ...(r.ingredienten||[]).filter(isSpullen)])]; return sp.length ? `<details><summary><b>Benodigdheden</b> <span class="small">(niet op de boodschappenlijst)</span></summary>${sp.map((x, j) => `<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(x)}</span><button class="btn small ghost" data-weleten="${j}">Is eten</button></div>`).join("")}</details>` : ""; })()}
       ${r.stappen ? `<details><summary><b>Bereiding</b></summary><p style="white-space:pre-wrap">${esc(r.stappen)}</p></details>` : ""}
       <div class="row">
         ${halen.length ? `<button class="btn primary" id="r-halen">${I.plus}${halen.length} op de boodschappenlijst</button>` : `<span class="tag ok">${I.ok}Alles in huis</span>`}
@@ -956,6 +968,27 @@ function receptSheet(id){
       r.ingredienten = nieuw; await store.saveRecept(r); teken(); toast("Vervangen in het recept"); return;
     }
     if (b.dataset.rp){ pers = Math.max(1, Math.min(40, pers + +b.dataset.rp)); teken(); return; }
+    if (b.dataset.geeneten){
+      const lijn = (r.ingredienten || []).filter(x => x && !isSpullen(x))[+b.dataset.geeneten]; if (!lijn) return;
+      const naam = norm(parseRegel(lijn).naam);
+      S.settings.geenEten = [...new Set([...geenEtenLijst(), naam])].slice(-200);
+      S.settings.welEten = etenLijst().filter(x => x !== naam);
+      r.ingredienten = (r.ingredienten || []).filter(x => x !== lijn);
+      r.benodigdheden = [...new Set([...(r.benodigdheden || []), lijn])];
+      await store.saveSettings(); await store.saveRecept(r); teken();
+      toast(`${parseRegel(lijn).naam} staat nu bij Benodigdheden. De app onthoudt dit.`); return;
+    }
+    if (b.dataset.weleten){
+      const sp = [...new Set([...(r.benodigdheden||[]), ...(r.ingredienten||[]).filter(isSpullen)])];
+      const lijn = sp[+b.dataset.weleten]; if (!lijn) return;
+      const naam = norm(parseRegel(lijn).naam);
+      S.settings.welEten = [...new Set([...etenLijst(), naam])].slice(-200);
+      S.settings.geenEten = geenEtenLijst().filter(x => x !== naam);
+      r.benodigdheden = (r.benodigdheden || []).filter(x => x !== lijn);
+      if (!(r.ingredienten || []).includes(lijn)) r.ingredienten = [...(r.ingredienten || []), lijn];
+      await store.saveSettings(); await store.saveRecept(r); teken();
+      toast(`${parseRegel(lijn).naam} telt weer als ingrediënt.`); return;
+    }
     if (b.id === "r-edit"){ closeSheet(); return receptEdit(clone(r)); }
     if (b.id === "r-halen"){ await zetOpLijst(gerechtInfo(r, pers / basis).rows); closeSheet(); return; }
     if (b.id === "r-gemaakt"){ await strepenAf(gerechtInfo(r, 1).rows); closeSheet(); return; }
