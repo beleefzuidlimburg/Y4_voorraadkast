@@ -197,8 +197,8 @@ window.receptOphalen = async url => {
     if (res.status !== 404) break;
   }
   const j = await res.json().catch(() => ({}));
-  if (res.status === 404) throw {message: "Het ophalen van recepten is nog niet ingesteld in Supabase (functie \"recept\")."};
-  if (!res.ok) throw {message: j.error || "Ophalen lukte niet."};
+  if (res.status === 404) throw {message: "Het ophalen van recepten is nog niet ingesteld in Supabase (functie \"recept\", melding 404)."};
+  if (!res.ok) throw {message: (j.error || j.msg || j.message || "Ophalen lukte niet.") + " (melding " + res.status + ")"};
   return j;
 };
 window.voorraadUitloggen = async () => { if (client){ await client.auth.signOut(); location.reload(); } };
