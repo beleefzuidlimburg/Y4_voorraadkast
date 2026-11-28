@@ -1,5 +1,15 @@
 [
   {
+    "versie": "1.9",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Boodschappenlijst toont 'Zout' in plaats van 'snufje zout', en wat je al in huis hebt komt er niet op",
+      "Bij elk product een link naar de webwinkel (bijv. ah.nl), met in de lijst 'Open product' of 'Zoek bij AH'",
+      "Knop 'Lijst delen' om de lijst naar WhatsApp, Notities of iemand anders te sturen",
+      "Twee keer tikken zoomt niet meer in"
+    ]
+  },
+  {
     "versie": "1.8",
     "datum": "28 nov 2026",
     "nieuw": [
