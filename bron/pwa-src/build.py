@@ -176,12 +176,14 @@ img{max-width:100%}
 .loginkaart{width:min(420px,100%);display:grid;gap:14px}
 .loginform{display:grid;gap:10px}
 .loginbox .row{gap:8px}
+*{touch-action:manipulation}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </style>'''
 head = f'''<!doctype html>
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0E6B5F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -198,6 +200,13 @@ head = f'''<!doctype html>
 scripts = '''<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="shim.js"></script>
+<script>
+// Geen in- of uitzoomen: knijpen en dubbel tikken uitzetten (iPhone/iPad)
+["gesturestart","gesturechange","gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
+document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive: false});
+let laatsteTik = 0;
+document.addEventListener("touchend", e => { const nu = Date.now(); if (nu - laatsteTik < 350 && !e.target.closest("input,textarea,select,button,a,label,summary,[data-open]")) e.preventDefault(); laatsteTik = nu; }, {passive: false});
+</script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 '''
 lijf = lijf.replace('<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>', scripts + '<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>')
