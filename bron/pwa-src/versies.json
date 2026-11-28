@@ -1,8 +1,59 @@
 [
-  {"versie": "1.5", "datum": "28 nov 2026", "nieuw": ["Versienummer en 'Wat is nieuw' onder Gezin", "Melding als er een nieuwe versie klaarstaat", "Keukenspullen (bakplaat, mengkom...) apart onder Benodigdheden"]},
-  {"versie": "1.4", "datum": "28 nov 2026", "nieuw": ["App laadt altijd de nieuwste versie", "Duidelijker foutmelding bij recept ophalen"]},
-  {"versie": "1.3", "datum": "28 nov 2026", "nieuw": ["Nieuwe barcodescanner voor iPhone en iPad", "Camera gaat uit na scannen, er wordt niets opgenomen"]},
-  {"versie": "1.2", "datum": "28 nov 2026", "nieuw": ["Recept van een website ophalen met een link of geplakte tekst", "Recept nakijken op allergieën per persoon en op voorraad", "Hoeveelheid per persoon in het receptenboek"]},
-  {"versie": "1.1", "datum": "28 nov 2026", "nieuw": ["Duidelijker melding als de opslag niet bereikbaar is"]},
-  {"versie": "1.0", "datum": "28 nov 2026", "nieuw": ["Eerste losse versie: live barcode scannen, bonnen importeren, gedeelde voorraad, Y4-icoon"]}
+  {
+    "versie": "1.6",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Versienummer staat nu bovenin elk scherm: tik erop voor wat er nieuw is",
+      "Na een update zie je één keer wat er veranderd is",
+      "Keukenspullen in oude recepten komen niet meer op de boodschappenlijst"
+    ]
+  },
+  {
+    "versie": "1.5",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Versienummer en 'Wat is nieuw' onder Gezin",
+      "Melding als er een nieuwe versie klaarstaat",
+      "Keukenspullen (bakplaat, mengkom...) apart onder Benodigdheden"
+    ]
+  },
+  {
+    "versie": "1.4",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "App laadt altijd de nieuwste versie",
+      "Duidelijker foutmelding bij recept ophalen"
+    ]
+  },
+  {
+    "versie": "1.3",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Nieuwe barcodescanner voor iPhone en iPad",
+      "Camera gaat uit na scannen, er wordt niets opgenomen"
+    ]
+  },
+  {
+    "versie": "1.2",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Recept van een website ophalen met een link of geplakte tekst",
+      "Recept nakijken op allergieën per persoon en op voorraad",
+      "Hoeveelheid per persoon in het receptenboek"
+    ]
+  },
+  {
+    "versie": "1.1",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Duidelijker melding als de opslag niet bereikbaar is"
+    ]
+  },
+  {
+    "versie": "1.0",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Eerste losse versie: live barcode scannen, bonnen importeren, gedeelde voorraad, Y4-icoon"
+    ]
+  }
 ]

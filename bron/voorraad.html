@@ -799,7 +799,7 @@ function regelTekst(p, factor){
 }
 function ingrMatch(naam){ return findByName(naam) || matchItem(naam); }
 function gerechtInfo(g, factor){
-  const ingr = (g.ingredienten || []).filter(Boolean);
+  const ingr = (g.ingredienten || []).filter(x => x && !isSpullen(x));
   const rows = ingr.map(line => { const pr = parseRegel(line); const it = ingrMatch(pr.naam); return {n: pr.naam, tekst: regelTekst(pr, factor), it, thuis: !!(it && (it.aantal||0) > 0)}; });
   const rank = {vrij:0, onbekend:1, sporen:2, bevat:3};
   const al = {}; for (const a of AL()) al[a.k] = "vrij";
@@ -918,7 +918,7 @@ const RE_ETEN_EENHEID = /\d\s*(g|gr|gram|kg|ml|cl|dl|l|liter|el|tl|eetlepels?|th
 function isSpullen(line){ const t = String(line || "").toLowerCase(); return RE_SPULLEN.test(t) && !RE_ETEN_EENHEID.test(t); }
 function splitsSpullen(lines){ const ingr = [], spullen = []; for (const l of lines.map(x => String(x).trim()).filter(Boolean)) (isSpullen(l) ? spullen : ingr).push(l); return {ingr, spullen}; }
 function perPersoon(ingr, i, basis){
-  const line = (ingr || []).filter(Boolean)[i]; if (!line || !(basis > 1)) return "";
+  const line = (ingr || []).filter(x => x && !isSpullen(x))[i]; if (!line || !(basis > 1)) return "";
   const pr = parseRegel(line); if (pr.aantal == null) return "";
   return fmtGetal(pr.aantal / basis, pr.eenheid) + (pr.eenheid ? " " + pr.eenheid : "");
 }
@@ -937,7 +937,7 @@ function receptSheet(id){
       <div class="ilist">${info.rows.map((x, i) => { const pp = perPersoon(r.ingredienten, i, basis); return `<div class="irow"><span class="st ${x.thuis?"thuis":"halen"}">${x.thuis?"In huis":"Halen"}</span><span>${esc(x.tekst)}${pp ? `<span class="small" style="display:block">${esc(pp)} per ${r.soort==="Bakken"?"stuk":"persoon"}</span>` : ""}</span></div>`; }).join("")}</div>
       ${(() => { const vs = vervangVoorstellen(r.ingredienten); return vs.length ? `<div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Jullie vervangers</div>${vs.map(v => `<div class="row" style="justify-content:space-between"><span class="small">${esc(v.oud)} → <b>${esc(v.nieuw)}</b></span><button class="btn small ghost" data-vv="${v.i}">Vervangen</button></div>`).join("")}${vs.length > 1 ? `<button class="btn small primary" data-vv="alle">Alles vervangen</button>` : ""}</div>` : ""; })()}
       ${r.bron && /^https:\/\//.test(r.bron) ? `<a href="${esc(r.bron)}" target="_blank" rel="noopener" class="small">Origineel recept openen</a>` : ""}
-      ${(r.benodigdheden||[]).length ? `<details><summary><b>Benodigdheden</b></summary><p style="white-space:pre-wrap">${esc(r.benodigdheden.join("\n"))}</p></details>` : ""}
+      ${(() => { const sp = [...new Set([...(r.benodigdheden||[]), ...(r.ingredienten||[]).filter(isSpullen)])]; return sp.length ? `<details><summary><b>Benodigdheden</b> <span class="small">(niet op de boodschappenlijst)</span></summary><p style="white-space:pre-wrap">${esc(sp.join("\n"))}</p></details>` : ""; })()}
       ${r.stappen ? `<details><summary><b>Bereiding</b></summary><p style="white-space:pre-wrap">${esc(r.stappen)}</p></details>` : ""}
       <div class="row">
         ${halen.length ? `<button class="btn primary" id="r-halen">${I.plus}${halen.length} op de boodschappenlijst</button>` : `<span class="tag ok">${I.ok}Alles in huis</span>`}

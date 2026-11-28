@@ -145,6 +145,22 @@ async function checkVersie(){
   }catch{}
 }
 setTimeout(checkVersie, 3000);
+// In de kop van elk scherm: het versienummer, tik = wat is nieuw
+function wasNieuw(){
+  const sh = openSheet(sheetHead("Versie " + APP_VERSIE) + `<div class="body">${APP_VERSIES.slice(0, 4).map(v => `<div class="panel" style="padding:12px;gap:4px"><b>Versie ${esc(v.versie)}</b><span class="small">${esc(v.datum)}</span><ul class="small" style="margin:4px 0 0;padding-left:18px">${v.nieuw.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`).join("")}<button class="btn primary" data-close>Oké</button></div>`);
+  sh.querySelectorAll("[data-close]").forEach(b => b.onclick = closeSheet);
+}
+setTimeout(() => {
+  const plek = document.getElementById("synctxt");
+  if (plek && !document.getElementById("versieKnop")){
+    const k = document.createElement("button"); k.id = "versieKnop"; k.type = "button";
+    k.setAttribute("style", "border:0;background:none;color:var(--muted);font:inherit;font-size:12px;padding:2px 0 0;cursor:pointer;text-decoration:underline;display:block;margin-left:auto");
+    k.textContent = "Versie " + APP_VERSIE; k.onclick = wasNieuw;
+    plek.parentElement.after(k);
+  }
+  let gezien = null; try{ gezien = localStorage.getItem("vk.versieGezien"); }catch{}
+  if (gezien !== APP_VERSIE){ try{ localStorage.setItem("vk.versieGezien", APP_VERSIE); }catch{} if (!document.getElementById("sheet") && !document.getElementById("login")) wasNieuw(); }
+}, 1500);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVersie(); });
 """ + s[_a:]
 
