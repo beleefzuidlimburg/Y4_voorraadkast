@@ -242,6 +242,35 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .seg button[aria-pressed="true"].c-genoeg{background:var(--ok);color:#fff}
 .seg button[aria-pressed="true"].c-bijna{background:var(--sporen);color:#fff}
 .seg button[aria-pressed="true"].c-op{background:var(--nee);color:#fff}
+/* compact: zoveel mogelijk producten in beeld */
+header.top{align-items:center;padding-block:6px 8px;gap:8px}
+header.top .logo{width:34px;height:34px;border-radius:9px}
+body:not([data-tab="gezin"]) #title, body:not([data-tab="gezin"]) #subtitle{display:none}
+body[data-tab="gezin"] #subtitle{display:none}
+body[data-tab="gezin"] #title{font-size:1.25rem}
+header.top .rechts{flex-direction:row;align-items:center;gap:10px}
+header.top .rechts #versieKnop{margin:0!important;padding:0!important;order:1}
+header.top .rechts .sync{order:0}
+header.top .rechts .gear{order:2;width:38px;height:38px;border-radius:12px}
+#synctxt{max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+.banner{padding:8px 12px;font-size:.84rem;margin-bottom:10px;align-items:center}
+.toolbar{gap:8px;margin-bottom:10px}
+.toolbar .zoekrij{display:flex;gap:8px;align-items:center}
+.toolbar .zoekrij input{flex:1 1 auto;min-width:0;height:40px;padding:6px 12px}
+.toolbar .zoekrij .iconbtn{flex:none;width:40px;height:40px;border:1px solid var(--line);border-radius:12px;background:var(--surface);position:relative}
+.toolbar .zoekrij .iconbtn[aria-expanded="true"]{background:var(--accent-soft)}
+.toolbar .zoekrij .stip{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.toolbar .chip{padding:5px 11px;font-size:.84rem}
+.meerpaneel{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.meerpaneel .row{gap:8px}
+details.group > summary h3{margin:6px 0}
+@media (max-width:639px){
+  .actions{gap:8px}
+  .action{grid-template-columns:40px 1fr;column-gap:12px;row-gap:2px;padding:12px;align-items:center}
+  .action .ic{width:40px;height:40px;grid-row:span 2}
+  .action .ic svg{width:22px;height:22px}
+  .action span:not(.ic){font-size:.84rem}
+}
 </style>
 
 <div class="wrap" id="app">
@@ -556,7 +585,7 @@ const TITLES = {
 function render(){
   syncPlekken();
   const [t, s] = TITLES[S.tab] || TITLES.voorraad;
-  $("#title").textContent = t; $("#subtitle").textContent = s;
+  $("#title").textContent = t; $("#subtitle").textContent = s; document.body.dataset.tab = S.tab;
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === S.tab ? "page" : "false"));
   const gk = $("#gearKnop"); if (gk) gk.setAttribute("aria-current", S.tab === "gezin" ? "page" : "false");
   if (S.tab === "gezin"){ if (!S.instVoor && S.settingsLoaded) S.instVoor = JSON.stringify(S.settings); }
@@ -604,19 +633,25 @@ function viewVoorraad(){
   const extra = uniq(all.map(i => i.plek || "Overig").filter(p => !PLEKKEN.includes(p)));
   const plekChips = ["Alles", ...PLEKKEN.filter(p => tellen(p)), ...extra].map(p => `<button class="chip" data-plek="${esc(p)}" aria-pressed="${S.filterPlek===p}">${esc(p)}</button>`).join("");
   const persOpts = `<option value="">Alles tonen</option>` + ps.map(p => `<option value="${esc(p.id)}" ${S.filterPersoon===p.id?"selected":""}>Veilig voor ${esc(p.naam)}</option>`).join("");
+  const persoonActief = !!S.filterPersoon;
+  const iets = Object.keys(lsGet("vk.dicht", {})).length > 0;
   let html = `<div class="toolbar">
-    <div class="row"><input type="search" id="zoek" placeholder="Zoek product…" value="${esc(S.zoek)}" aria-label="Zoek product"><select id="fPersoon" aria-label="Toon wat veilig is voor">${persOpts}</select></div>
-    <div class="chips" role="group" aria-label="Plek">${plekChips}</div>
+    <div class="zoekrij"><input type="search" id="zoek" placeholder="Zoek product…" value="${esc(S.zoek)}" aria-label="Zoek product">
+      <button class="iconbtn" data-weergave="${tegels ? "lijst" : "tegels"}" aria-label="${tegels ? "Als lijst tonen" : "Als tegels tonen"}" title="${tegels ? "Als lijst" : "Als tegels"}">${tegels ? `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>` : `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>`}</button>
+      <button class="iconbtn" data-meer="1" aria-expanded="${!!S.meerOpen}" aria-label="Meer opties">${persoonActief ? `<span class="stip"></span>` : ""}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
     <div class="chips" role="group" aria-label="Snel filteren">
-      <button class="chip" data-snel="" aria-pressed="${!snel}">Alles</button>
-      <button class="chip" data-snel="bijna" aria-pressed="${snel === "bijna"}">Bijna op${nBijna ? ` (${nBijna})` : ""}</button>
-      <button class="chip" data-snel="datum" aria-pressed="${snel === "datum"}">Datum bijna/over${nDatum ? ` (${nDatum})` : ""}</button>
-      <span style="flex:1"></span>
-      <button class="chip" data-weergave="${tegels ? "lijst" : "tegels"}" aria-label="Weergave wisselen">${tegels ? "Als lijst" : "Als tegels"}</button>
-      ${(() => { const iets = Object.keys(lsGet("vk.dicht", {})).length > 0; return `<button class="chip" data-klap="${iets ? "open" : "dicht"}">${iets ? "Alles open" : "Alles dicht"}</button>`; })()}
+      <button class="chip" data-alles="1" aria-pressed="${!snel && S.filterPlek === "Alles"}">Alles</button>
+      ${nBijna ? `<button class="chip" data-snel="bijna" aria-pressed="${snel === "bijna"}">Bijna op ${nBijna}</button>` : ""}
+      ${nDatum ? `<button class="chip" data-snel="datum" aria-pressed="${snel === "datum"}">Datum ${nDatum}</button>` : ""}
+      ${["Alles", ...PLEKKEN.filter(p => tellen(p)), ...extra].filter(p => p !== "Alles").map(p => `<button class="chip" data-plek="${esc(p)}" aria-pressed="${S.filterPlek===p}">${esc(p)}</button>`).join("")}
     </div>
-    ${all.length ? `<div><button class="btn small ghost" data-act="tellen">Voorraad tellen per plek</button></div>` : ""}
-    ${controleItems().length ? `<div><button class="btn small ghost" data-act="controle">${I.check}Weekcontrole snoep en fruit</button> <span class="small">${S.settings.laatsteControle ? "Laatst: " + fmtDag(new Date(S.settings.laatsteControle)) : "Nog niet gedaan"}</span></div>` : ""}
+    ${S.meerOpen ? `<div class="meerpaneel">
+      <label class="f"><span>Toon wat veilig is voor</span><select id="fPersoon" aria-label="Toon wat veilig is voor">${persOpts}</select></label>
+      <div class="row"><button class="btn small ghost" data-klap="${iets ? "open" : "dicht"}">${iets ? "Alle groepen open" : "Alle groepen dicht"}</button>
+      ${all.length ? `<button class="btn small ghost" data-act="tellen">Tellen per plek</button>` : ""}
+      ${controleItems().length ? `<button class="btn small ghost" data-act="controle">${I.check}Weekcontrole</button>` : ""}</div>
+      ${controleItems().length ? `<span class="small">Weekcontrole snoep en fruit: ${S.settings.laatsteControle ? "laatst " + fmtDag(new Date(S.settings.laatsteControle)) : "nog niet gedaan"}</span>` : ""}
+    </div>` : ""}
   </div>`;
   if (!all.length){
     return html + `<div class="empty"><h2>De voorraadkast is nog leeg</h2><p>Scan een barcode, een kassabon, of voeg bananen en ander los fruit met de hand toe.</p><button class="btn primary" data-go="toevoegen">${I.plus}Eerste product toevoegen</button></div>`;
@@ -1895,8 +1930,10 @@ document.addEventListener("click", async ev => {
   const b = ev.target.closest("button"); if (!b) return;
   const d = b.dataset;
   if (d.go){ S.tab = d.go; lsSet("vk.tab", S.tab); window.scrollTo(0,0); render(); return; }
-  if (d.plek){ S.filterPlek = d.plek; render(); return; }
-  if (d.snel !== undefined && b.closest('[aria-label="Snel filteren"]')){ S.snelFilter = d.snel; render(); return; }
+  if (d.plek){ S.filterPlek = S.filterPlek === d.plek ? "Alles" : d.plek; render(); return; }
+  if (d.alles){ S.filterPlek = "Alles"; S.snelFilter = ""; render(); return; }
+  if (d.meer){ S.meerOpen = !S.meerOpen; render(); return; }
+  if (d.snel !== undefined && b.closest('[aria-label="Snel filteren"]')){ S.snelFilter = S.snelFilter === d.snel ? "" : d.snel; render(); return; }
   if (d.weergave){ S.weergave = d.weergave; lsSet("vk.weergave", d.weergave); render(); return; }
   if (d.klap){ const dicht = {}; if (d.klap === "dicht") document.querySelectorAll("details.group[data-groep]").forEach(x => dicht[x.dataset.groep] = true); S.alleDicht = d.klap === "dicht"; lsSet("vk.dicht", dicht); render(); return; }
   if (d.open){ const it = S.items.get(d.open); if (it) editSheet(it); return; }

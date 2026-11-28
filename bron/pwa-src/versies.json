@@ -1,5 +1,15 @@
 [
   {
+    "versie": "2.4",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Veel compacter: geen dubbele titel meer bovenin, kleinere kop, zodat je meer producten ziet",
+      "Voorraad: zoeken en één rij filters (Bijna op, Datum, plekken). Persoon, tellen en weekcontrole zitten achter de knop met schuifjes",
+      "Knop naast zoeken om te wisselen tussen lijst en tegels",
+      "Toevoegen: kleinere knoppen"
+    ]
+  },
+  {
     "versie": "2.3",
     "datum": "28 nov 2026",
     "nieuw": [

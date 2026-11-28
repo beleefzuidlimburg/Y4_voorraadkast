@@ -254,6 +254,35 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .seg button[aria-pressed="true"].c-genoeg{background:var(--ok);color:#fff}
 .seg button[aria-pressed="true"].c-bijna{background:var(--sporen);color:#fff}
 .seg button[aria-pressed="true"].c-op{background:var(--nee);color:#fff}
+/* compact: zoveel mogelijk producten in beeld */
+header.top{align-items:center;padding-block:6px 8px;gap:8px}
+header.top .logo{width:34px;height:34px;border-radius:9px}
+body:not([data-tab="gezin"]) #title, body:not([data-tab="gezin"]) #subtitle{display:none}
+body[data-tab="gezin"] #subtitle{display:none}
+body[data-tab="gezin"] #title{font-size:1.25rem}
+header.top .rechts{flex-direction:row;align-items:center;gap:10px}
+header.top .rechts #versieKnop{margin:0!important;padding:0!important;order:1}
+header.top .rechts .sync{order:0}
+header.top .rechts .gear{order:2;width:38px;height:38px;border-radius:12px}
+#synctxt{max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+.banner{padding:8px 12px;font-size:.84rem;margin-bottom:10px;align-items:center}
+.toolbar{gap:8px;margin-bottom:10px}
+.toolbar .zoekrij{display:flex;gap:8px;align-items:center}
+.toolbar .zoekrij input{flex:1 1 auto;min-width:0;height:40px;padding:6px 12px}
+.toolbar .zoekrij .iconbtn{flex:none;width:40px;height:40px;border:1px solid var(--line);border-radius:12px;background:var(--surface);position:relative}
+.toolbar .zoekrij .iconbtn[aria-expanded="true"]{background:var(--accent-soft)}
+.toolbar .zoekrij .stip{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.toolbar .chip{padding:5px 11px;font-size:.84rem}
+.meerpaneel{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.meerpaneel .row{gap:8px}
+details.group > summary h3{margin:6px 0}
+@media (max-width:639px){
+  .actions{gap:8px}
+  .action{grid-template-columns:40px 1fr;column-gap:12px;row-gap:2px;padding:12px;align-items:center}
+  .action .ic{width:40px;height:40px;grid-row:span 2}
+  .action .ic svg{width:22px;height:22px}
+  .action span:not(.ic){font-size:.84rem}
+}
 </style>
 <style>
 html,body{margin:0;-webkit-tap-highlight-color:transparent}
@@ -601,7 +630,7 @@ const TITLES = {
 function render(){
   syncPlekken();
   const [t, s] = TITLES[S.tab] || TITLES.voorraad;
-  $("#title").textContent = t; $("#subtitle").textContent = s;
+  $("#title").textContent = t; $("#subtitle").textContent = s; document.body.dataset.tab = S.tab;
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === S.tab ? "page" : "false"));
   const gk = $("#gearKnop"); if (gk) gk.setAttribute("aria-current", S.tab === "gezin" ? "page" : "false");
   if (S.tab === "gezin"){ if (!S.instVoor && S.settingsLoaded) S.instVoor = JSON.stringify(S.settings); }
@@ -649,19 +678,25 @@ function viewVoorraad(){
   const extra = uniq(all.map(i => i.plek || "Overig").filter(p => !PLEKKEN.includes(p)));
   const plekChips = ["Alles", ...PLEKKEN.filter(p => tellen(p)), ...extra].map(p => `<button class="chip" data-plek="${esc(p)}" aria-pressed="${S.filterPlek===p}">${esc(p)}</button>`).join("");
   const persOpts = `<option value="">Alles tonen</option>` + ps.map(p => `<option value="${esc(p.id)}" ${S.filterPersoon===p.id?"selected":""}>Veilig voor ${esc(p.naam)}</option>`).join("");
+  const persoonActief = !!S.filterPersoon;
+  const iets = Object.keys(lsGet("vk.dicht", {})).length > 0;
   let html = `<div class="toolbar">
-    <div class="row"><input type="search" id="zoek" placeholder="Zoek product…" value="${esc(S.zoek)}" aria-label="Zoek product"><select id="fPersoon" aria-label="Toon wat veilig is voor">${persOpts}</select></div>
-    <div class="chips" role="group" aria-label="Plek">${plekChips}</div>
+    <div class="zoekrij"><input type="search" id="zoek" placeholder="Zoek product…" value="${esc(S.zoek)}" aria-label="Zoek product">
+      <button class="iconbtn" data-weergave="${tegels ? "lijst" : "tegels"}" aria-label="${tegels ? "Als lijst tonen" : "Als tegels tonen"}" title="${tegels ? "Als lijst" : "Als tegels"}">${tegels ? `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>` : `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>`}</button>
+      <button class="iconbtn" data-meer="1" aria-expanded="${!!S.meerOpen}" aria-label="Meer opties">${persoonActief ? `<span class="stip"></span>` : ""}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
     <div class="chips" role="group" aria-label="Snel filteren">
-      <button class="chip" data-snel="" aria-pressed="${!snel}">Alles</button>
-      <button class="chip" data-snel="bijna" aria-pressed="${snel === "bijna"}">Bijna op${nBijna ? ` (${nBijna})` : ""}</button>
-      <button class="chip" data-snel="datum" aria-pressed="${snel === "datum"}">Datum bijna/over${nDatum ? ` (${nDatum})` : ""}</button>
-      <span style="flex:1"></span>
-      <button class="chip" data-weergave="${tegels ? "lijst" : "tegels"}" aria-label="Weergave wisselen">${tegels ? "Als lijst" : "Als tegels"}</button>
-      ${(() => { const iets = Object.keys(lsGet("vk.dicht", {})).length > 0; return `<button class="chip" data-klap="${iets ? "open" : "dicht"}">${iets ? "Alles open" : "Alles dicht"}</button>`; })()}
+      <button class="chip" data-alles="1" aria-pressed="${!snel && S.filterPlek === "Alles"}">Alles</button>
+      ${nBijna ? `<button class="chip" data-snel="bijna" aria-pressed="${snel === "bijna"}">Bijna op ${nBijna}</button>` : ""}
+      ${nDatum ? `<button class="chip" data-snel="datum" aria-pressed="${snel === "datum"}">Datum ${nDatum}</button>` : ""}
+      ${["Alles", ...PLEKKEN.filter(p => tellen(p)), ...extra].filter(p => p !== "Alles").map(p => `<button class="chip" data-plek="${esc(p)}" aria-pressed="${S.filterPlek===p}">${esc(p)}</button>`).join("")}
     </div>
-    ${all.length ? `<div><button class="btn small ghost" data-act="tellen">Voorraad tellen per plek</button></div>` : ""}
-    ${controleItems().length ? `<div><button class="btn small ghost" data-act="controle">${I.check}Weekcontrole snoep en fruit</button> <span class="small">${S.settings.laatsteControle ? "Laatst: " + fmtDag(new Date(S.settings.laatsteControle)) : "Nog niet gedaan"}</span></div>` : ""}
+    ${S.meerOpen ? `<div class="meerpaneel">
+      <label class="f"><span>Toon wat veilig is voor</span><select id="fPersoon" aria-label="Toon wat veilig is voor">${persOpts}</select></label>
+      <div class="row"><button class="btn small ghost" data-klap="${iets ? "open" : "dicht"}">${iets ? "Alle groepen open" : "Alle groepen dicht"}</button>
+      ${all.length ? `<button class="btn small ghost" data-act="tellen">Tellen per plek</button>` : ""}
+      ${controleItems().length ? `<button class="btn small ghost" data-act="controle">${I.check}Weekcontrole</button>` : ""}</div>
+      ${controleItems().length ? `<span class="small">Weekcontrole snoep en fruit: ${S.settings.laatsteControle ? "laatst " + fmtDag(new Date(S.settings.laatsteControle)) : "nog niet gedaan"}</span>` : ""}
+    </div>` : ""}
   </div>`;
   if (!all.length){
     return html + `<div class="empty"><h2>De voorraadkast is nog leeg</h2><p>Scan een barcode, een kassabon, of voeg bananen en ander los fruit met de hand toe.</p><button class="btn primary" data-go="toevoegen">${I.plus}Eerste product toevoegen</button></div>`;
@@ -772,8 +807,8 @@ function shopRow(it){
   </div>`;
 }
 
-const APP_VERSIE = "2.3";
-const APP_VERSIES = [{"versie": "2.3", "datum": "28 nov 2026", "nieuw": ["Instellingen zit nu rechtsboven (tandwieltje), niet meer in de balk onderin", "De vraag 'Wijzigingen opslaan?' komt nu ook als je in Instellingen iets aanvinkt, een naam verandert of een winkel of plek weghaalt. 'Niet opslaan' zet alles terug zoals het was"]}, {"versie": "2.2", "datum": "28 nov 2026", "nieuw": ["Per product de inhoud: bijv. pot appelmoes 700 g of knijpzakjes 100 g. Bij scannen vult de app dit zelf in als Open Food Facts het weet", "Recepten rekenen met de inhoud: is er te weinig, dan staat er 'Te weinig' en gaat het op de boodschappenlijst", "Gemaakt of Gekookt haalt precies de gebruikte hoeveelheid eraf; een open pak zie je als 'open, nog ±500 g'"]}, {"versie": "2.1", "datum": "28 nov 2026", "nieuw": ["Iets veranderd en nog niet opgeslagen? De app vraagt eerst 'Wijzigingen opslaan?' voordat je naar een ander scherm gaat of een venster sluit"]}, {"versie": "2.0", "datum": "28 nov 2026", "nieuw": ["Gezin staat nu onder Instellingen (tandwieltje), samen met winkels, plekken, vervangers en versie", "Plekken in huis zelf toevoegen of weghalen", "Op de boodschappenlijst zie en kies je waar iets thuis komt te liggen", "Per product een winkel kiezen en een foto toevoegen; gescande producten krijgen de foto van Open Food Facts", "Frisser uiterlijk in de Y4-kleuren", "Voorraad overzichtelijker: groepen per plek in- en uitklappen, filters 'Bijna op' en 'Datum bijna/over', en weergave als tegels met foto", "Iets op? Tik op − of scan de lege verpakking bij Toevoegen > 'Iets is op'", "Per product instellen wanneer het op de lijst moet, bijv. melk al bij 1 pak over"]}, {"versie": "1.11", "datum": "28 nov 2026", "nieuw": ["Inzoomen met knijpen of dubbel tikken staat nu helemaal uit"]}, {"versie": "1.10", "datum": "28 nov 2026", "nieuw": ["Zoekknop in de boodschappenlijst hoort nu bij de winkel die je per product kiest: AH, Jumbo, Lidl, Plus of een eigen winkel", "Zonder gekozen winkel geen zoekknop meer"]}, {"versie": "1.9", "datum": "28 nov 2026", "nieuw": ["Boodschappenlijst toont 'Zout' in plaats van 'snufje zout', en wat je al in huis hebt komt er niet op", "Bij elk product een link naar de webwinkel (bijv. ah.nl), met in de lijst 'Open product' of 'Zoek bij AH'", "Knop 'Lijst delen' om de lijst naar WhatsApp, Notities of iemand anders te sturen", "Twee keer tikken zoomt niet meer in"]}, {"versie": "1.8", "datum": "28 nov 2026", "nieuw": ["Recept van een foto lezen: maak een foto of kies er een uit je fotobibliotheek", "Recept live scannen met Tekst scannen van de iPhone", "Foto van het gerecht bij een recept, ook uit je fotobibliotheek", "Slimmer invullen als er kopjes als Ingrediënten en Bereiding in de tekst staan"]}, {"versie": "1.7", "datum": "28 nov 2026", "nieuw": ["App herkent veel meer keukenspullen, zoals keukenfolie, keukenpapier en vormpjes", "Knop 'Geen eten' bij elk ingrediënt in een recept: het gaat dan naar Benodigdheden en de app onthoudt het", "Knop 'Is eten' als de app iets ten onrechte bij Benodigdheden zet"]}, {"versie": "1.6", "datum": "28 nov 2026", "nieuw": ["Versienummer staat nu bovenin elk scherm: tik erop voor wat er nieuw is", "Na een update zie je één keer wat er veranderd is", "Keukenspullen in oude recepten komen niet meer op de boodschappenlijst"]}, {"versie": "1.5", "datum": "28 nov 2026", "nieuw": ["Versienummer en 'Wat is nieuw' onder Gezin", "Melding als er een nieuwe versie klaarstaat", "Keukenspullen (bakplaat, mengkom...) apart onder Benodigdheden"]}, {"versie": "1.4", "datum": "28 nov 2026", "nieuw": ["App laadt altijd de nieuwste versie", "Duidelijker foutmelding bij recept ophalen"]}, {"versie": "1.3", "datum": "28 nov 2026", "nieuw": ["Nieuwe barcodescanner voor iPhone en iPad", "Camera gaat uit na scannen, er wordt niets opgenomen"]}, {"versie": "1.2", "datum": "28 nov 2026", "nieuw": ["Recept van een website ophalen met een link of geplakte tekst", "Recept nakijken op allergieën per persoon en op voorraad", "Hoeveelheid per persoon in het receptenboek"]}, {"versie": "1.1", "datum": "28 nov 2026", "nieuw": ["Duidelijker melding als de opslag niet bereikbaar is"]}, {"versie": "1.0", "datum": "28 nov 2026", "nieuw": ["Eerste losse versie: live barcode scannen, bonnen importeren, gedeelde voorraad, Y4-icoon"]}];
+const APP_VERSIE = "2.4";
+const APP_VERSIES = [{"versie": "2.4", "datum": "28 nov 2026", "nieuw": ["Veel compacter: geen dubbele titel meer bovenin, kleinere kop, zodat je meer producten ziet", "Voorraad: zoeken en één rij filters (Bijna op, Datum, plekken). Persoon, tellen en weekcontrole zitten achter de knop met schuifjes", "Knop naast zoeken om te wisselen tussen lijst en tegels", "Toevoegen: kleinere knoppen"]}, {"versie": "2.3", "datum": "28 nov 2026", "nieuw": ["Instellingen zit nu rechtsboven (tandwieltje), niet meer in de balk onderin", "De vraag 'Wijzigingen opslaan?' komt nu ook als je in Instellingen iets aanvinkt, een naam verandert of een winkel of plek weghaalt. 'Niet opslaan' zet alles terug zoals het was"]}, {"versie": "2.2", "datum": "28 nov 2026", "nieuw": ["Per product de inhoud: bijv. pot appelmoes 700 g of knijpzakjes 100 g. Bij scannen vult de app dit zelf in als Open Food Facts het weet", "Recepten rekenen met de inhoud: is er te weinig, dan staat er 'Te weinig' en gaat het op de boodschappenlijst", "Gemaakt of Gekookt haalt precies de gebruikte hoeveelheid eraf; een open pak zie je als 'open, nog ±500 g'"]}, {"versie": "2.1", "datum": "28 nov 2026", "nieuw": ["Iets veranderd en nog niet opgeslagen? De app vraagt eerst 'Wijzigingen opslaan?' voordat je naar een ander scherm gaat of een venster sluit"]}, {"versie": "2.0", "datum": "28 nov 2026", "nieuw": ["Gezin staat nu onder Instellingen (tandwieltje), samen met winkels, plekken, vervangers en versie", "Plekken in huis zelf toevoegen of weghalen", "Op de boodschappenlijst zie en kies je waar iets thuis komt te liggen", "Per product een winkel kiezen en een foto toevoegen; gescande producten krijgen de foto van Open Food Facts", "Frisser uiterlijk in de Y4-kleuren", "Voorraad overzichtelijker: groepen per plek in- en uitklappen, filters 'Bijna op' en 'Datum bijna/over', en weergave als tegels met foto", "Iets op? Tik op − of scan de lege verpakking bij Toevoegen > 'Iets is op'", "Per product instellen wanneer het op de lijst moet, bijv. melk al bij 1 pak over"]}, {"versie": "1.11", "datum": "28 nov 2026", "nieuw": ["Inzoomen met knijpen of dubbel tikken staat nu helemaal uit"]}, {"versie": "1.10", "datum": "28 nov 2026", "nieuw": ["Zoekknop in de boodschappenlijst hoort nu bij de winkel die je per product kiest: AH, Jumbo, Lidl, Plus of een eigen winkel", "Zonder gekozen winkel geen zoekknop meer"]}, {"versie": "1.9", "datum": "28 nov 2026", "nieuw": ["Boodschappenlijst toont 'Zout' in plaats van 'snufje zout', en wat je al in huis hebt komt er niet op", "Bij elk product een link naar de webwinkel (bijv. ah.nl), met in de lijst 'Open product' of 'Zoek bij AH'", "Knop 'Lijst delen' om de lijst naar WhatsApp, Notities of iemand anders te sturen", "Twee keer tikken zoomt niet meer in"]}, {"versie": "1.8", "datum": "28 nov 2026", "nieuw": ["Recept van een foto lezen: maak een foto of kies er een uit je fotobibliotheek", "Recept live scannen met Tekst scannen van de iPhone", "Foto van het gerecht bij een recept, ook uit je fotobibliotheek", "Slimmer invullen als er kopjes als Ingrediënten en Bereiding in de tekst staan"]}, {"versie": "1.7", "datum": "28 nov 2026", "nieuw": ["App herkent veel meer keukenspullen, zoals keukenfolie, keukenpapier en vormpjes", "Knop 'Geen eten' bij elk ingrediënt in een recept: het gaat dan naar Benodigdheden en de app onthoudt het", "Knop 'Is eten' als de app iets ten onrechte bij Benodigdheden zet"]}, {"versie": "1.6", "datum": "28 nov 2026", "nieuw": ["Versienummer staat nu bovenin elk scherm: tik erop voor wat er nieuw is", "Na een update zie je één keer wat er veranderd is", "Keukenspullen in oude recepten komen niet meer op de boodschappenlijst"]}, {"versie": "1.5", "datum": "28 nov 2026", "nieuw": ["Versienummer en 'Wat is nieuw' onder Gezin", "Melding als er een nieuwe versie klaarstaat", "Keukenspullen (bakplaat, mengkom...) apart onder Benodigdheden"]}, {"versie": "1.4", "datum": "28 nov 2026", "nieuw": ["App laadt altijd de nieuwste versie", "Duidelijker foutmelding bij recept ophalen"]}, {"versie": "1.3", "datum": "28 nov 2026", "nieuw": ["Nieuwe barcodescanner voor iPhone en iPad", "Camera gaat uit na scannen, er wordt niets opgenomen"]}, {"versie": "1.2", "datum": "28 nov 2026", "nieuw": ["Recept van een website ophalen met een link of geplakte tekst", "Recept nakijken op allergieën per persoon en op voorraad", "Hoeveelheid per persoon in het receptenboek"]}, {"versie": "1.1", "datum": "28 nov 2026", "nieuw": ["Duidelijker melding als de opslag niet bereikbaar is"]}, {"versie": "1.0", "datum": "28 nov 2026", "nieuw": ["Eerste losse versie: live barcode scannen, bonnen importeren, gedeelde voorraad, Y4-icoon"]}];
 // Nieuwe versie online? Dan een melding om te verversen.
 async function checkVersie(){
   try{
@@ -2282,8 +2317,10 @@ document.addEventListener("click", async ev => {
   const b = ev.target.closest("button"); if (!b) return;
   const d = b.dataset;
   if (d.go){ S.tab = d.go; lsSet("vk.tab", S.tab); window.scrollTo(0,0); render(); return; }
-  if (d.plek){ S.filterPlek = d.plek; render(); return; }
-  if (d.snel !== undefined && b.closest('[aria-label="Snel filteren"]')){ S.snelFilter = d.snel; render(); return; }
+  if (d.plek){ S.filterPlek = S.filterPlek === d.plek ? "Alles" : d.plek; render(); return; }
+  if (d.alles){ S.filterPlek = "Alles"; S.snelFilter = ""; render(); return; }
+  if (d.meer){ S.meerOpen = !S.meerOpen; render(); return; }
+  if (d.snel !== undefined && b.closest('[aria-label="Snel filteren"]')){ S.snelFilter = S.snelFilter === d.snel ? "" : d.snel; render(); return; }
   if (d.weergave){ S.weergave = d.weergave; lsSet("vk.weergave", d.weergave); render(); return; }
   if (d.klap){ const dicht = {}; if (d.klap === "dicht") document.querySelectorAll("details.group[data-groep]").forEach(x => dicht[x.dataset.groep] = true); S.alleDicht = d.klap === "dicht"; lsSet("vk.dicht", dicht); render(); return; }
   if (d.open){ const it = S.items.get(d.open); if (it) editSheet(it); return; }
