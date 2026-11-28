@@ -169,6 +169,10 @@ label.f > span{letter-spacing:.02em}
 
 /* sheet */
 .scrim{position:fixed;inset:0;background:rgba(5,15,13,.45);z-index:40}
+.vraag-scrim{position:fixed;inset:0;background:rgba(5,15,13,.5);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
+.vraag{background:var(--surface);color:var(--fg);border-radius:20px;padding:20px;width:min(380px,100%);display:grid;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.vraag h2{margin:0;font-size:1.2rem}.vraag p{margin:0;color:var(--muted)}
+.vraag-knoppen{display:grid;gap:8px;margin-top:6px}.vraag-knoppen .btn{width:100%;justify-content:center}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:92%;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:var(--shadow);
   padding:8px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px))}
 @media (min-width:760px){.sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(620px,94vw);border-radius:20px;max-height:88%}}
@@ -1899,6 +1903,47 @@ document.addEventListener("click", async ev => {
   if (d.act === "padd"){ S.settings.personen.push({id:"p"+Date.now().toString(36), naam:"Nieuw", allergie:{gluten:false,ei:false,melk:false}, sporenMijden:true}); store.saveSettings(); return; }
   if (d.act === "pklaar"){ S.settings.ingesteld = true; store.saveSettings(); toast("Gezin opgeslagen"); return; }
 });
+// ---------- niet opgeslagen wijzigingen: eerst vragen ----------
+const SAVE_IDS = ["e-save", "r-save", "g-save", "bonSave", "ctrlSave"];
+function vuilSheet(){ const sh = $("#sheet"); return sh && sh.dataset.vuil === "1" && SAVE_IDS.some(id => sh.querySelector("#" + id)) ? sh : null; }
+function vuilInstellingen(){
+  if (S.tab !== "gezin") return [];
+  return [...document.querySelectorAll("#view form")].filter(f => [...f.querySelectorAll("input")].some(i => i.type !== "checkbox" && i.value.trim()));
+}
+function vraagOpslaan(kanOpslaan){
+  return new Promise(res => {
+    const d = document.createElement("div"); d.className = "vraag-scrim";
+    d.innerHTML = `<div class="vraag" role="alertdialog" aria-modal="true" aria-labelledby="vraag-t"><h2 id="vraag-t">Wijzigingen opslaan?</h2><p>Je hebt iets veranderd dat nog niet is opgeslagen.</p><div class="vraag-knoppen">${kanOpslaan ? `<button class="btn primary" data-v="opslaan">Opslaan</button>` : ""}<button class="btn ghost" data-v="weg">Niet opslaan</button><button class="btn ghost" data-v="terug">Terug, verder bewerken</button></div></div>`;
+    d.addEventListener("click", ev => { ev.stopPropagation(); const b = ev.target.closest("[data-v]"); if (!b && ev.target !== d) return; d.remove(); res(b ? b.dataset.v : "terug"); });
+    document.body.append(d); d.querySelector("button").focus();
+  });
+}
+let guardDoor = false;
+document.addEventListener("click", async ev => {
+  if (guardDoor || ev.target.closest(".vraag-scrim")) return;
+  const t = ev.target;
+  const sh = $("#sheet");
+  if (sh && t.closest("#sheet button[aria-pressed]")) sh.dataset.vuil = "1";
+  if (vuilSheet() && (t.id === "scrim" || t.closest("#sheet [data-close]"))){
+    ev.stopImmediatePropagation(); ev.preventDefault();
+    const save = SAVE_IDS.map(id => sh.querySelector("#" + id)).find(Boolean);
+    const v = await vraagOpslaan(!!save);
+    if (v === "opslaan") save.click(); else if (v === "weg") closeSheet();
+    return;
+  }
+  const nav = t.closest("nav.tabs button[data-tab], [data-go]");
+  if (nav && !t.closest("#sheet") && (nav.dataset.tab || nav.dataset.go) !== "gezin"){
+    const forms = vuilInstellingen(); if (!forms.length) return;
+    ev.stopImmediatePropagation(); ev.preventDefault();
+    const v = await vraagOpslaan(true);
+    if (v === "terug"){ const i = forms[0].querySelector("input"); if (i) i.focus(); return; }
+    if (v === "opslaan"){ forms.forEach(f => f.requestSubmit()); await new Promise(r => setTimeout(r, 400)); }
+    else forms.forEach(f => f.reset());
+    guardDoor = true; try{ (document.querySelector(nav.dataset.tab ? `nav.tabs button[data-tab="${nav.dataset.tab}"]` : `[data-go="${nav.dataset.go}"]`) || nav).click(); } finally { guardDoor = false; }
+  }
+}, true);
+document.addEventListener("input", ev => { const sh = ev.target.closest && ev.target.closest("#sheet"); if (sh) sh.dataset.vuil = "1"; }, true);
+document.addEventListener("change", ev => { const sh = ev.target.closest && ev.target.closest("#sheet"); if (sh) sh.dataset.vuil = "1"; }, true);
 let naamTimer = null;
 document.addEventListener("input", ev => {
   const t = ev.target;

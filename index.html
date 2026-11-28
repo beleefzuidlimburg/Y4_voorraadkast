@@ -181,6 +181,10 @@ label.f > span{letter-spacing:.02em}
 
 /* sheet */
 .scrim{position:fixed;inset:0;background:rgba(5,15,13,.45);z-index:40}
+.vraag-scrim{position:fixed;inset:0;background:rgba(5,15,13,.5);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
+.vraag{background:var(--surface);color:var(--fg);border-radius:20px;padding:20px;width:min(380px,100%);display:grid;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.vraag h2{margin:0;font-size:1.2rem}.vraag p{margin:0;color:var(--muted)}
+.vraag-knoppen{display:grid;gap:8px;margin-top:6px}.vraag-knoppen .btn{width:100%;justify-content:center}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:92%;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:var(--shadow);
   padding:8px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px))}
 @media (min-width:760px){.sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(620px,94vw);border-radius:20px;max-height:88%}}
@@ -761,8 +765,8 @@ function shopRow(it){
   </div>`;
 }
 
-const APP_VERSIE = "2.0";
-const APP_VERSIES = [{"versie": "2.0", "datum": "28 nov 2026", "nieuw": ["Gezin staat nu onder Instellingen (tandwieltje), samen met winkels, plekken, vervangers en versie", "Plekken in huis zelf toevoegen of weghalen", "Op de boodschappenlijst zie en kies je waar iets thuis komt te liggen", "Per product een winkel kiezen en een foto toevoegen; gescande producten krijgen de foto van Open Food Facts", "Frisser uiterlijk in de Y4-kleuren", "Voorraad overzichtelijker: groepen per plek in- en uitklappen, filters 'Bijna op' en 'Datum bijna/over', en weergave als tegels met foto", "Iets op? Tik op − of scan de lege verpakking bij Toevoegen > 'Iets is op'", "Per product instellen wanneer het op de lijst moet, bijv. melk al bij 1 pak over"]}, {"versie": "1.11", "datum": "28 nov 2026", "nieuw": ["Inzoomen met knijpen of dubbel tikken staat nu helemaal uit"]}, {"versie": "1.10", "datum": "28 nov 2026", "nieuw": ["Zoekknop in de boodschappenlijst hoort nu bij de winkel die je per product kiest: AH, Jumbo, Lidl, Plus of een eigen winkel", "Zonder gekozen winkel geen zoekknop meer"]}, {"versie": "1.9", "datum": "28 nov 2026", "nieuw": ["Boodschappenlijst toont 'Zout' in plaats van 'snufje zout', en wat je al in huis hebt komt er niet op", "Bij elk product een link naar de webwinkel (bijv. ah.nl), met in de lijst 'Open product' of 'Zoek bij AH'", "Knop 'Lijst delen' om de lijst naar WhatsApp, Notities of iemand anders te sturen", "Twee keer tikken zoomt niet meer in"]}, {"versie": "1.8", "datum": "28 nov 2026", "nieuw": ["Recept van een foto lezen: maak een foto of kies er een uit je fotobibliotheek", "Recept live scannen met Tekst scannen van de iPhone", "Foto van het gerecht bij een recept, ook uit je fotobibliotheek", "Slimmer invullen als er kopjes als Ingrediënten en Bereiding in de tekst staan"]}, {"versie": "1.7", "datum": "28 nov 2026", "nieuw": ["App herkent veel meer keukenspullen, zoals keukenfolie, keukenpapier en vormpjes", "Knop 'Geen eten' bij elk ingrediënt in een recept: het gaat dan naar Benodigdheden en de app onthoudt het", "Knop 'Is eten' als de app iets ten onrechte bij Benodigdheden zet"]}, {"versie": "1.6", "datum": "28 nov 2026", "nieuw": ["Versienummer staat nu bovenin elk scherm: tik erop voor wat er nieuw is", "Na een update zie je één keer wat er veranderd is", "Keukenspullen in oude recepten komen niet meer op de boodschappenlijst"]}, {"versie": "1.5", "datum": "28 nov 2026", "nieuw": ["Versienummer en 'Wat is nieuw' onder Gezin", "Melding als er een nieuwe versie klaarstaat", "Keukenspullen (bakplaat, mengkom...) apart onder Benodigdheden"]}, {"versie": "1.4", "datum": "28 nov 2026", "nieuw": ["App laadt altijd de nieuwste versie", "Duidelijker foutmelding bij recept ophalen"]}, {"versie": "1.3", "datum": "28 nov 2026", "nieuw": ["Nieuwe barcodescanner voor iPhone en iPad", "Camera gaat uit na scannen, er wordt niets opgenomen"]}, {"versie": "1.2", "datum": "28 nov 2026", "nieuw": ["Recept van een website ophalen met een link of geplakte tekst", "Recept nakijken op allergieën per persoon en op voorraad", "Hoeveelheid per persoon in het receptenboek"]}, {"versie": "1.1", "datum": "28 nov 2026", "nieuw": ["Duidelijker melding als de opslag niet bereikbaar is"]}, {"versie": "1.0", "datum": "28 nov 2026", "nieuw": ["Eerste losse versie: live barcode scannen, bonnen importeren, gedeelde voorraad, Y4-icoon"]}];
+const APP_VERSIE = "2.1";
+const APP_VERSIES = [{"versie": "2.1", "datum": "28 nov 2026", "nieuw": ["Iets veranderd en nog niet opgeslagen? De app vraagt eerst 'Wijzigingen opslaan?' voordat je naar een ander scherm gaat of een venster sluit"]}, {"versie": "2.0", "datum": "28 nov 2026", "nieuw": ["Gezin staat nu onder Instellingen (tandwieltje), samen met winkels, plekken, vervangers en versie", "Plekken in huis zelf toevoegen of weghalen", "Op de boodschappenlijst zie en kies je waar iets thuis komt te liggen", "Per product een winkel kiezen en een foto toevoegen; gescande producten krijgen de foto van Open Food Facts", "Frisser uiterlijk in de Y4-kleuren", "Voorraad overzichtelijker: groepen per plek in- en uitklappen, filters 'Bijna op' en 'Datum bijna/over', en weergave als tegels met foto", "Iets op? Tik op − of scan de lege verpakking bij Toevoegen > 'Iets is op'", "Per product instellen wanneer het op de lijst moet, bijv. melk al bij 1 pak over"]}, {"versie": "1.11", "datum": "28 nov 2026", "nieuw": ["Inzoomen met knijpen of dubbel tikken staat nu helemaal uit"]}, {"versie": "1.10", "datum": "28 nov 2026", "nieuw": ["Zoekknop in de boodschappenlijst hoort nu bij de winkel die je per product kiest: AH, Jumbo, Lidl, Plus of een eigen winkel", "Zonder gekozen winkel geen zoekknop meer"]}, {"versie": "1.9", "datum": "28 nov 2026", "nieuw": ["Boodschappenlijst toont 'Zout' in plaats van 'snufje zout', en wat je al in huis hebt komt er niet op", "Bij elk product een link naar de webwinkel (bijv. ah.nl), met in de lijst 'Open product' of 'Zoek bij AH'", "Knop 'Lijst delen' om de lijst naar WhatsApp, Notities of iemand anders te sturen", "Twee keer tikken zoomt niet meer in"]}, {"versie": "1.8", "datum": "28 nov 2026", "nieuw": ["Recept van een foto lezen: maak een foto of kies er een uit je fotobibliotheek", "Recept live scannen met Tekst scannen van de iPhone", "Foto van het gerecht bij een recept, ook uit je fotobibliotheek", "Slimmer invullen als er kopjes als Ingrediënten en Bereiding in de tekst staan"]}, {"versie": "1.7", "datum": "28 nov 2026", "nieuw": ["App herkent veel meer keukenspullen, zoals keukenfolie, keukenpapier en vormpjes", "Knop 'Geen eten' bij elk ingrediënt in een recept: het gaat dan naar Benodigdheden en de app onthoudt het", "Knop 'Is eten' als de app iets ten onrechte bij Benodigdheden zet"]}, {"versie": "1.6", "datum": "28 nov 2026", "nieuw": ["Versienummer staat nu bovenin elk scherm: tik erop voor wat er nieuw is", "Na een update zie je één keer wat er veranderd is", "Keukenspullen in oude recepten komen niet meer op de boodschappenlijst"]}, {"versie": "1.5", "datum": "28 nov 2026", "nieuw": ["Versienummer en 'Wat is nieuw' onder Gezin", "Melding als er een nieuwe versie klaarstaat", "Keukenspullen (bakplaat, mengkom...) apart onder Benodigdheden"]}, {"versie": "1.4", "datum": "28 nov 2026", "nieuw": ["App laadt altijd de nieuwste versie", "Duidelijker foutmelding bij recept ophalen"]}, {"versie": "1.3", "datum": "28 nov 2026", "nieuw": ["Nieuwe barcodescanner voor iPhone en iPad", "Camera gaat uit na scannen, er wordt niets opgenomen"]}, {"versie": "1.2", "datum": "28 nov 2026", "nieuw": ["Recept van een website ophalen met een link of geplakte tekst", "Recept nakijken op allergieën per persoon en op voorraad", "Hoeveelheid per persoon in het receptenboek"]}, {"versie": "1.1", "datum": "28 nov 2026", "nieuw": ["Duidelijker melding als de opslag niet bereikbaar is"]}, {"versie": "1.0", "datum": "28 nov 2026", "nieuw": ["Eerste losse versie: live barcode scannen, bonnen importeren, gedeelde voorraad, Y4-icoon"]}];
 // Nieuwe versie online? Dan een melding om te verversen.
 async function checkVersie(){
   try{
@@ -2286,6 +2290,47 @@ document.addEventListener("click", async ev => {
   if (d.act === "padd"){ S.settings.personen.push({id:"p"+Date.now().toString(36), naam:"Nieuw", allergie:{gluten:false,ei:false,melk:false}, sporenMijden:true}); store.saveSettings(); return; }
   if (d.act === "pklaar"){ S.settings.ingesteld = true; store.saveSettings(); toast("Gezin opgeslagen"); return; }
 });
+// ---------- niet opgeslagen wijzigingen: eerst vragen ----------
+const SAVE_IDS = ["e-save", "r-save", "g-save", "bonSave", "ctrlSave"];
+function vuilSheet(){ const sh = $("#sheet"); return sh && sh.dataset.vuil === "1" && SAVE_IDS.some(id => sh.querySelector("#" + id)) ? sh : null; }
+function vuilInstellingen(){
+  if (S.tab !== "gezin") return [];
+  return [...document.querySelectorAll("#view form")].filter(f => [...f.querySelectorAll("input")].some(i => i.type !== "checkbox" && i.value.trim()));
+}
+function vraagOpslaan(kanOpslaan){
+  return new Promise(res => {
+    const d = document.createElement("div"); d.className = "vraag-scrim";
+    d.innerHTML = `<div class="vraag" role="alertdialog" aria-modal="true" aria-labelledby="vraag-t"><h2 id="vraag-t">Wijzigingen opslaan?</h2><p>Je hebt iets veranderd dat nog niet is opgeslagen.</p><div class="vraag-knoppen">${kanOpslaan ? `<button class="btn primary" data-v="opslaan">Opslaan</button>` : ""}<button class="btn ghost" data-v="weg">Niet opslaan</button><button class="btn ghost" data-v="terug">Terug, verder bewerken</button></div></div>`;
+    d.addEventListener("click", ev => { ev.stopPropagation(); const b = ev.target.closest("[data-v]"); if (!b && ev.target !== d) return; d.remove(); res(b ? b.dataset.v : "terug"); });
+    document.body.append(d); d.querySelector("button").focus();
+  });
+}
+let guardDoor = false;
+document.addEventListener("click", async ev => {
+  if (guardDoor || ev.target.closest(".vraag-scrim")) return;
+  const t = ev.target;
+  const sh = $("#sheet");
+  if (sh && t.closest("#sheet button[aria-pressed]")) sh.dataset.vuil = "1";
+  if (vuilSheet() && (t.id === "scrim" || t.closest("#sheet [data-close]"))){
+    ev.stopImmediatePropagation(); ev.preventDefault();
+    const save = SAVE_IDS.map(id => sh.querySelector("#" + id)).find(Boolean);
+    const v = await vraagOpslaan(!!save);
+    if (v === "opslaan") save.click(); else if (v === "weg") closeSheet();
+    return;
+  }
+  const nav = t.closest("nav.tabs button[data-tab], [data-go]");
+  if (nav && !t.closest("#sheet") && (nav.dataset.tab || nav.dataset.go) !== "gezin"){
+    const forms = vuilInstellingen(); if (!forms.length) return;
+    ev.stopImmediatePropagation(); ev.preventDefault();
+    const v = await vraagOpslaan(true);
+    if (v === "terug"){ const i = forms[0].querySelector("input"); if (i) i.focus(); return; }
+    if (v === "opslaan"){ forms.forEach(f => f.requestSubmit()); await new Promise(r => setTimeout(r, 400)); }
+    else forms.forEach(f => f.reset());
+    guardDoor = true; try{ (document.querySelector(nav.dataset.tab ? `nav.tabs button[data-tab="${nav.dataset.tab}"]` : `[data-go="${nav.dataset.go}"]`) || nav).click(); } finally { guardDoor = false; }
+  }
+}, true);
+document.addEventListener("input", ev => { const sh = ev.target.closest && ev.target.closest("#sheet"); if (sh) sh.dataset.vuil = "1"; }, true);
+document.addEventListener("change", ev => { const sh = ev.target.closest && ev.target.closest("#sheet"); if (sh) sh.dataset.vuil = "1"; }, true);
 let naamTimer = null;
 document.addEventListener("input", ev => {
   const t = ev.target;

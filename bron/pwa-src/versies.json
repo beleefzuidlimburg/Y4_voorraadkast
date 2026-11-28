@@ -1,5 +1,12 @@
 [
   {
+    "versie": "2.1",
+    "datum": "28 nov 2026",
+    "nieuw": [
+      "Iets veranderd en nog niet opgeslagen? De app vraagt eerst 'Wijzigingen opslaan?' voordat je naar een ander scherm gaat of een venster sluit"
+    ]
+  },
+  {
     "versie": "2.0",
     "datum": "28 nov 2026",
     "nieuw": [
