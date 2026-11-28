@@ -102,6 +102,7 @@ rep('''  editSheet(newItem({ean: code, id: "ean-" + code}), {titel:"Nieuw produc
   toast("Nog onbekend. Vul het één keer in, daarna herkent de app het.");''')
 
 exec(open(os.path.join(HIER, "import_blok.py"), encoding="utf8").read())
+exec(open(os.path.join(HIER, "recept_blok.py"), encoding="utf8").read())
 
 # ---------- teksten voor de losse app ----------
 s = s.replace('Kassabon lezen werkt alleen als je de app via Claude opent.', 'Kassabon lezen kan alleen met Claude. Log in en zet Claude aan.')

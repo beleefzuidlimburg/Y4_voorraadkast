@@ -912,6 +912,11 @@ function viewRecepten(){
 }
 
 // Recept bekijken: aantal personen kiezen, zien wat er is
+function perPersoon(ingr, i, basis){
+  const line = (ingr || []).filter(Boolean)[i]; if (!line || !(basis > 1)) return "";
+  const pr = parseRegel(line); if (pr.aantal == null) return "";
+  return fmtGetal(pr.aantal / basis, pr.eenheid) + (pr.eenheid ? " " + pr.eenheid : "");
+}
 function receptSheet(id){
   const r = S.recepten[id]; if (!r) return;
   let pers = +r.personen || stdPersonen();
@@ -924,7 +929,7 @@ function receptSheet(id){
       <div class="pers"><span><b>Voor hoeveel ${r.soort==="Bakken"?"stuks/porties":"personen"}?</b></span><div class="stepper"><button data-rp="-1" aria-label="Minder">−</button><output>${pers}</output><button data-rp="1" aria-label="Meer">+</button></div></div>
       <div id="verdict">${verdictHtml({allergenen: info.al})}</div>
       ${info.onbekendeIngr ? `<p class="small">${info.onbekendeIngr} ingrediënt${info.onbekendeIngr>1?"en staan":" staat"} nog niet in de app. Daarvan weet de app de allergenen nog niet.</p>` : ""}
-      <div class="ilist">${info.rows.map(x => `<div class="irow"><span class="st ${x.thuis?"thuis":"halen"}">${x.thuis?"In huis":"Halen"}</span><span>${esc(x.tekst)}</span></div>`).join("")}</div>
+      <div class="ilist">${info.rows.map((x, i) => { const pp = perPersoon(r.ingredienten, i, basis); return `<div class="irow"><span class="st ${x.thuis?"thuis":"halen"}">${x.thuis?"In huis":"Halen"}</span><span>${esc(x.tekst)}${pp ? `<span class="small" style="display:block">${esc(pp)} per ${r.soort==="Bakken"?"stuk":"persoon"}</span>` : ""}</span></div>`; }).join("")}</div>
       ${(() => { const vs = vervangVoorstellen(r.ingredienten); return vs.length ? `<div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Jullie vervangers</div>${vs.map(v => `<div class="row" style="justify-content:space-between"><span class="small">${esc(v.oud)} → <b>${esc(v.nieuw)}</b></span><button class="btn small ghost" data-vv="${v.i}">Vervangen</button></div>`).join("")}${vs.length > 1 ? `<button class="btn small primary" data-vv="alle">Alles vervangen</button>` : ""}</div>` : ""; })()}
       ${r.bron && /^https:\/\//.test(r.bron) ? `<a href="${esc(r.bron)}" target="_blank" rel="noopener" class="small">Origineel recept openen</a>` : ""}
       ${r.stappen ? `<details><summary><b>Bereiding</b></summary><p style="white-space:pre-wrap">${esc(r.stappen)}</p></details>` : ""}

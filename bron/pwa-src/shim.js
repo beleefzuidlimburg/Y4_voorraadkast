@@ -180,6 +180,22 @@ window.claude = {
     return null;
   }
 };
+// Recept van een website ophalen via de eigen Supabase-functie "recept" (gratis, zonder Claude)
+window.receptOphalen = async url => {
+  if (!(await klaar) || !client) throw {message: "Log eerst in. Dan kan de app recepten ophalen."};
+  const {data} = await client.auth.getSession(); const token = data.session && data.session.access_token;
+  if (!token) throw {message: "Log opnieuw in en probeer het nog eens."};
+  let res;
+  try{
+    res = await fetch(CFG.supabaseUrl + "/functions/v1/recept", {method: "POST",
+      headers: {"Content-Type": "application/json", "Authorization": "Bearer " + token, "apikey": CFG.supabaseAnonKey},
+      body: JSON.stringify({url})});
+  }catch{ throw {message: "Geen verbinding. Probeer het zo nog eens."}; }
+  const j = await res.json().catch(() => ({}));
+  if (res.status === 404) throw {message: "Het ophalen van recepten is nog niet ingesteld in Supabase (functie \"recept\")."};
+  if (!res.ok) throw {message: j.error || "Ophalen lukte niet."};
+  return j;
+};
 window.voorraadUitloggen = async () => { if (client){ await client.auth.signOut(); location.reload(); } };
 start();
 })();
