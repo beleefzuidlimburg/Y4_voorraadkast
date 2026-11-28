@@ -236,6 +236,7 @@ head = f'''<!doctype html>
 #splash .rechts{{right:2px;transform-origin:right center;animation-name:sRechts}}
 #splash .rechts::after{{left:8px}}
 #splash .stekst{{font-weight:700;font-size:1rem;animation:sIn .4s .3s ease both}}
+#splash .sversie{{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom,0px));font-size:.8rem;opacity:.6}}
 #splash .stekst span{{display:inline-block;animation:sDot 1s infinite}}
 #splash .stekst span:nth-child(2){{animation-delay:.2s}}#splash .stekst span:nth-child(3){{animation-delay:.4s}}
 @keyframes sIn{{from{{opacity:0;transform:translateY(8px)}}to{{opacity:1;transform:none}}}}
@@ -255,6 +256,7 @@ head = f'''<!doctype html>
   <div class="deur links"></div><div class="deur rechts"></div>
 </div>
 <div class="stekst">Voorraad bijwerken<span>.</span><span>.</span><span>.</span></div>
+<div class="sversie">Versie {VERSIE}</div>
 </div>
 <script>
 (function(){{
