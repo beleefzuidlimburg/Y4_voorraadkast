@@ -74,7 +74,7 @@ const OFF_CAT = [[/fruit|vegetable|groente/, "Groente & fruit"], [/bread|breakfa
 async function zoekOFF(code){
   try{
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
-    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_nl,brands,allergens_tags,traces_tags,categories_tags,image_front_small_url,image_small_url`, {signal: ctl.signal});
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_nl,brands,allergens_tags,traces_tags,categories_tags,image_front_small_url,image_small_url,quantity,product_quantity,product_quantity_unit`, {signal: ctl.signal});
     clearTimeout(t);
     if (!r.ok) return null;
     const j = await r.json(); if (!j || j.status !== 1 || !j.product) return null;
@@ -86,7 +86,7 @@ async function zoekOFF(code){
     const cat = (OFF_CAT.find(([re]) => re.test(cats)) || [null, "Overig"])[1];
     const merk = String(p.brands || "").split(",")[0].trim();
     const foto = String(p.image_front_small_url || p.image_small_url || "");
-    return {naam: naam.slice(0, 80), merk: merk.slice(0, 60), allergenen: al, cat, foto: /^https:\/\//.test(foto) ? foto.slice(0, 400) : ""};
+    return {naam: naam.slice(0, 80), merk: merk.slice(0, 60), allergenen: al, cat, foto: /^https:\/\//.test(foto) ? foto.slice(0, 400) : "", inhoud: leesInhoud(p.quantity) || (p.product_quantity ? naarBasis(+p.product_quantity, p.product_quantity_unit || "g") : null)};
   }catch{ return null; }
 }
 ''' + s[b:]
@@ -96,7 +96,7 @@ rep('''  editSheet(newItem({ean: code, id: "ean-" + code}), {titel:"Nieuw produc
   const off = await zoekOFF(code);
   if (off){
     const w = herkenWinkel(off.merk);
-    editSheet(newItem({ean: code, id: "ean-" + code, naam: off.naam, merk: off.merk, cat: off.cat, allergenen: off.allergenen, bron: "off", winkel: w, foto: off.foto}), {titel:"Gevonden: controleer even", labelKnop:true});
+    editSheet(newItem({ean: code, id: "ean-" + code, naam: off.naam, merk: off.merk, cat: off.cat, allergenen: off.allergenen, bron: "off", winkel: w, foto: off.foto, inhoud: off.inhoud}), {titel:"Gevonden: controleer even", labelKnop:true});
     return;
   }
   editSheet(newItem({ean: code, id: "ean-" + code}), {titel:"Nieuw product", labelKnop:true});

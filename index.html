@@ -673,14 +673,14 @@ function tegelRow(it){
   const n = it.aantal || 0;
   const tag = allergieTags(it, true);
   return `<div class="tegel ${n<=0?"leeg":""}">
-    <button class="tmain" data-open="${esc(it.id)}">${it.foto && /^(data:image\/|https:\/\/)/.test(it.foto) ? `<img class="tfoto" src="${esc(it.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="tfoto leeg">${esc((it.naam||"?").charAt(0).toUpperCase())}</span>`}<span class="tnaam">${esc(it.naam||"Naamloos")}</span></button>
+    <button class="tmain" data-open="${esc(it.id)}">${it.foto && /^(data:image\/|https:\/\/)/.test(it.foto) ? `<img class="tfoto" src="${esc(it.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="tfoto leeg">${esc((it.naam||"?").charAt(0).toUpperCase())}</span>`}<span class="tnaam">${esc(it.naam||"Naamloos")}</span>${inhoudTekst(it) ? `<span class="small">${esc([inhoudTekst(it), openTekst(it)].filter(Boolean).join(" · "))}</span>` : ""}</button>
     <div class="tstap"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
     <div class="tal">${tag}</div>
   </div>`;
 }
 function itemRow(it){
   const n = it.aantal || 0;
-  const meta = [it.merk, it.tht ? "THT " + fmtDate(it.tht) : ""].filter(Boolean).join(" · ");
+  const meta = [it.merk, inhoudTekst(it), openTekst(it), it.tht ? "THT " + fmtDate(it.tht) : ""].filter(Boolean).join(" · ");
   return `<div class="item ${n<=0?"leeg":""}">
     <button class="main" data-open="${esc(it.id)}">${fotoHtml(it)}<span class="mtekst"><span class="naam">${esc(it.naam||"Naamloos")}</span>${meta?`<span class="meta">${esc(meta)}</span>`:""}</span></button>
     <div class="stepper"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
@@ -765,8 +765,8 @@ function shopRow(it){
   </div>`;
 }
 
-const APP_VERSIE = "2.1";
-const APP_VERSIES = [{"versie": "2.1", "datum": "28 nov 2026", "nieuw": ["Iets veranderd en nog niet opgeslagen? De app vraagt eerst 'Wijzigingen opslaan?' voordat je naar een ander scherm gaat of een venster sluit"]}, {"versie": "2.0", "datum": "28 nov 2026", "nieuw": ["Gezin staat nu onder Instellingen (tandwieltje), samen met winkels, plekken, vervangers en versie", "Plekken in huis zelf toevoegen of weghalen", "Op de boodschappenlijst zie en kies je waar iets thuis komt te liggen", "Per product een winkel kiezen en een foto toevoegen; gescande producten krijgen de foto van Open Food Facts", "Frisser uiterlijk in de Y4-kleuren", "Voorraad overzichtelijker: groepen per plek in- en uitklappen, filters 'Bijna op' en 'Datum bijna/over', en weergave als tegels met foto", "Iets op? Tik op − of scan de lege verpakking bij Toevoegen > 'Iets is op'", "Per product instellen wanneer het op de lijst moet, bijv. melk al bij 1 pak over"]}, {"versie": "1.11", "datum": "28 nov 2026", "nieuw": ["Inzoomen met knijpen of dubbel tikken staat nu helemaal uit"]}, {"versie": "1.10", "datum": "28 nov 2026", "nieuw": ["Zoekknop in de boodschappenlijst hoort nu bij de winkel die je per product kiest: AH, Jumbo, Lidl, Plus of een eigen winkel", "Zonder gekozen winkel geen zoekknop meer"]}, {"versie": "1.9", "datum": "28 nov 2026", "nieuw": ["Boodschappenlijst toont 'Zout' in plaats van 'snufje zout', en wat je al in huis hebt komt er niet op", "Bij elk product een link naar de webwinkel (bijv. ah.nl), met in de lijst 'Open product' of 'Zoek bij AH'", "Knop 'Lijst delen' om de lijst naar WhatsApp, Notities of iemand anders te sturen", "Twee keer tikken zoomt niet meer in"]}, {"versie": "1.8", "datum": "28 nov 2026", "nieuw": ["Recept van een foto lezen: maak een foto of kies er een uit je fotobibliotheek", "Recept live scannen met Tekst scannen van de iPhone", "Foto van het gerecht bij een recept, ook uit je fotobibliotheek", "Slimmer invullen als er kopjes als Ingrediënten en Bereiding in de tekst staan"]}, {"versie": "1.7", "datum": "28 nov 2026", "nieuw": ["App herkent veel meer keukenspullen, zoals keukenfolie, keukenpapier en vormpjes", "Knop 'Geen eten' bij elk ingrediënt in een recept: het gaat dan naar Benodigdheden en de app onthoudt het", "Knop 'Is eten' als de app iets ten onrechte bij Benodigdheden zet"]}, {"versie": "1.6", "datum": "28 nov 2026", "nieuw": ["Versienummer staat nu bovenin elk scherm: tik erop voor wat er nieuw is", "Na een update zie je één keer wat er veranderd is", "Keukenspullen in oude recepten komen niet meer op de boodschappenlijst"]}, {"versie": "1.5", "datum": "28 nov 2026", "nieuw": ["Versienummer en 'Wat is nieuw' onder Gezin", "Melding als er een nieuwe versie klaarstaat", "Keukenspullen (bakplaat, mengkom...) apart onder Benodigdheden"]}, {"versie": "1.4", "datum": "28 nov 2026", "nieuw": ["App laadt altijd de nieuwste versie", "Duidelijker foutmelding bij recept ophalen"]}, {"versie": "1.3", "datum": "28 nov 2026", "nieuw": ["Nieuwe barcodescanner voor iPhone en iPad", "Camera gaat uit na scannen, er wordt niets opgenomen"]}, {"versie": "1.2", "datum": "28 nov 2026", "nieuw": ["Recept van een website ophalen met een link of geplakte tekst", "Recept nakijken op allergieën per persoon en op voorraad", "Hoeveelheid per persoon in het receptenboek"]}, {"versie": "1.1", "datum": "28 nov 2026", "nieuw": ["Duidelijker melding als de opslag niet bereikbaar is"]}, {"versie": "1.0", "datum": "28 nov 2026", "nieuw": ["Eerste losse versie: live barcode scannen, bonnen importeren, gedeelde voorraad, Y4-icoon"]}];
+const APP_VERSIE = "2.2";
+const APP_VERSIES = [{"versie": "2.2", "datum": "28 nov 2026", "nieuw": ["Per product de inhoud: bijv. pot appelmoes 700 g of knijpzakjes 100 g. Bij scannen vult de app dit zelf in als Open Food Facts het weet", "Recepten rekenen met de inhoud: is er te weinig, dan staat er 'Te weinig' en gaat het op de boodschappenlijst", "Gemaakt of Gekookt haalt precies de gebruikte hoeveelheid eraf; een open pak zie je als 'open, nog ±500 g'"]}, {"versie": "2.1", "datum": "28 nov 2026", "nieuw": ["Iets veranderd en nog niet opgeslagen? De app vraagt eerst 'Wijzigingen opslaan?' voordat je naar een ander scherm gaat of een venster sluit"]}, {"versie": "2.0", "datum": "28 nov 2026", "nieuw": ["Gezin staat nu onder Instellingen (tandwieltje), samen met winkels, plekken, vervangers en versie", "Plekken in huis zelf toevoegen of weghalen", "Op de boodschappenlijst zie en kies je waar iets thuis komt te liggen", "Per product een winkel kiezen en een foto toevoegen; gescande producten krijgen de foto van Open Food Facts", "Frisser uiterlijk in de Y4-kleuren", "Voorraad overzichtelijker: groepen per plek in- en uitklappen, filters 'Bijna op' en 'Datum bijna/over', en weergave als tegels met foto", "Iets op? Tik op − of scan de lege verpakking bij Toevoegen > 'Iets is op'", "Per product instellen wanneer het op de lijst moet, bijv. melk al bij 1 pak over"]}, {"versie": "1.11", "datum": "28 nov 2026", "nieuw": ["Inzoomen met knijpen of dubbel tikken staat nu helemaal uit"]}, {"versie": "1.10", "datum": "28 nov 2026", "nieuw": ["Zoekknop in de boodschappenlijst hoort nu bij de winkel die je per product kiest: AH, Jumbo, Lidl, Plus of een eigen winkel", "Zonder gekozen winkel geen zoekknop meer"]}, {"versie": "1.9", "datum": "28 nov 2026", "nieuw": ["Boodschappenlijst toont 'Zout' in plaats van 'snufje zout', en wat je al in huis hebt komt er niet op", "Bij elk product een link naar de webwinkel (bijv. ah.nl), met in de lijst 'Open product' of 'Zoek bij AH'", "Knop 'Lijst delen' om de lijst naar WhatsApp, Notities of iemand anders te sturen", "Twee keer tikken zoomt niet meer in"]}, {"versie": "1.8", "datum": "28 nov 2026", "nieuw": ["Recept van een foto lezen: maak een foto of kies er een uit je fotobibliotheek", "Recept live scannen met Tekst scannen van de iPhone", "Foto van het gerecht bij een recept, ook uit je fotobibliotheek", "Slimmer invullen als er kopjes als Ingrediënten en Bereiding in de tekst staan"]}, {"versie": "1.7", "datum": "28 nov 2026", "nieuw": ["App herkent veel meer keukenspullen, zoals keukenfolie, keukenpapier en vormpjes", "Knop 'Geen eten' bij elk ingrediënt in een recept: het gaat dan naar Benodigdheden en de app onthoudt het", "Knop 'Is eten' als de app iets ten onrechte bij Benodigdheden zet"]}, {"versie": "1.6", "datum": "28 nov 2026", "nieuw": ["Versienummer staat nu bovenin elk scherm: tik erop voor wat er nieuw is", "Na een update zie je één keer wat er veranderd is", "Keukenspullen in oude recepten komen niet meer op de boodschappenlijst"]}, {"versie": "1.5", "datum": "28 nov 2026", "nieuw": ["Versienummer en 'Wat is nieuw' onder Gezin", "Melding als er een nieuwe versie klaarstaat", "Keukenspullen (bakplaat, mengkom...) apart onder Benodigdheden"]}, {"versie": "1.4", "datum": "28 nov 2026", "nieuw": ["App laadt altijd de nieuwste versie", "Duidelijker foutmelding bij recept ophalen"]}, {"versie": "1.3", "datum": "28 nov 2026", "nieuw": ["Nieuwe barcodescanner voor iPhone en iPad", "Camera gaat uit na scannen, er wordt niets opgenomen"]}, {"versie": "1.2", "datum": "28 nov 2026", "nieuw": ["Recept van een website ophalen met een link of geplakte tekst", "Recept nakijken op allergieën per persoon en op voorraad", "Hoeveelheid per persoon in het receptenboek"]}, {"versie": "1.1", "datum": "28 nov 2026", "nieuw": ["Duidelijker melding als de opslag niet bereikbaar is"]}, {"versie": "1.0", "datum": "28 nov 2026", "nieuw": ["Eerste losse versie: live barcode scannen, bonnen importeren, gedeelde voorraad, Y4-icoon"]}];
 // Nieuwe versie online? Dan een melding om te verversen.
 async function checkVersie(){
   try{
@@ -969,10 +969,55 @@ function schoneNaam(naam){
   t = t.replace(/\s+/g, " ").trim();
   return t || String(naam || "").trim();
 }
+// ---------- inhoud per verpakking ----------
+// basis: g (gewicht), ml (vloeibaar) of st (stuks). 1 g ≈ 1 ml voor recepten.
+const OMREKEN = {g:["g",1], gr:["g",1], gram:["g",1], kg:["g",1000], kilo:["g",1000], mg:["g",.001], ml:["ml",1], cl:["ml",10], dl:["ml",100], l:["ml",1000], liter:["ml",1000], lt:["ml",1000], st:["st",1], stuk:["st",1], stuks:["st",1]};
+function naarBasis(n, eenheid){ const o = OMREKEN[String(eenheid||"").toLowerCase()]; return o && n > 0 ? {n: n * o[1], e: o[0]} : null; }
+function leesInhoud(t){
+  t = String(t||"").toLowerCase().replace(",", ".").trim(); if (!t) return null;
+  let m = t.match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(kg|kilo|g|gr|gram|mg|ml|cl|dl|l|liter|lt)\b/);
+  if (m) return naarBasis(+m[1] * +m[2], m[3]);
+  m = t.match(/(\d+(?:\.\d+)?)\s*(kg|kilo|gram|gr|g|mg|ml|cl|dl|liter|lt|l|stuks|stuk|st)\b/);
+  return m ? naarBasis(+m[1], m[2]) : null;
+}
+function fmtHoeveel(n, e){
+  if (e === "st") return Math.round(n*10)/10 + " st";
+  if (n >= 1000) return (Math.round(n/100)/10).toString().replace(".", ",") + (e === "g" ? " kg" : " l");
+  return Math.round(n) + " " + e;
+}
+function inhoudTekst(it){ return it.inhoud && it.inhoud.n ? fmtHoeveel(it.inhoud.n, it.inhoud.e) : ""; }
+// Hoeveel is er in totaal in huis (in g/ml/st), of null als de inhoud onbekend is
+function inHuis(it){
+  if (!it.inhoud || !it.inhoud.n) return null;
+  const n = it.aantal || 0; if (n <= 0) return 0;
+  const open = it.open != null && it.open >= 0 && it.open < it.inhoud.n ? it.open : it.inhoud.n;
+  return (n - 1) * it.inhoud.n + open;
+}
+function openTekst(it){ return it.inhoud && it.open != null && (it.aantal||0) > 0 && it.open < it.inhoud.n ? "open, nog ±" + fmtHoeveel(it.open, it.inhoud.e) : ""; }
+// Gebruik een hoeveelheid uit de voorraad; volle verpakkingen gaan eraf als ze leeg zijn
+function gebruik(it, hoeveel){
+  let rest = inHuis(it); if (rest == null) { it.aantal = Math.max(0, (it.aantal||0) - 1); it.open = null; return; }
+  rest = Math.max(0, rest - hoeveel);
+  const inh = it.inhoud.n;
+  if (rest <= inh * 0.02){ it.aantal = 0; it.open = null; return; }
+  it.aantal = Math.ceil(rest / inh - 1e-9);
+  const o = rest - (it.aantal - 1) * inh;
+  it.open = o >= inh - 1e-9 ? null : Math.round(o);
+}
 function ingrMatch(naam){ const s2 = schoneNaam(naam); return findByName(s2) || matchItem(s2) || findByName(naam) || matchItem(naam); }
 function gerechtInfo(g, factor){
   const ingr = (g.ingredienten || []).filter(x => x && !isSpullen(x));
-  const rows = ingr.map(line => { const pr = parseRegel(line); const it = ingrMatch(pr.naam); return {n: schoneNaam(pr.naam), tekst: regelTekst(pr, factor), it, thuis: !!(it && (it.aantal||0) > 0)}; });
+  const rows = ingr.map(line => {
+    const pr = parseRegel(line); const it = ingrMatch(pr.naam);
+    const row = {n: schoneNaam(pr.naam), tekst: regelTekst(pr, factor), it, thuis: !!(it && (it.aantal||0) > 0)};
+    const nodig = pr.aantal != null ? naarBasis(pr.aantal * (factor||1), pr.eenheid || (it && it.inhoud && it.inhoud.e === "st" ? "st" : "")) : null;
+    const heb = it ? inHuis(it) : null;
+    if (nodig && heb != null && (nodig.e === it.inhoud.e || (nodig.e !== "st" && it.inhoud.e !== "st"))){
+      row.nodig = nodig.n; row.heb = heb;
+      if (heb > 0 && heb < nodig.n){ row.thuis = false; row.teWeinig = true; }
+    }
+    return row;
+  });
   const rank = {vrij:0, onbekend:1, sporen:2, bevat:3};
   const al = {}; for (const a of AL()) al[a.k] = "vrij";
   let onbekendeIngr = 0;
@@ -1119,7 +1164,7 @@ function receptSheet(id){
       <div class="pers"><span><b>Voor hoeveel ${r.soort==="Bakken"?"stuks/porties":"personen"}?</b></span><div class="stepper"><button data-rp="-1" aria-label="Minder">−</button><output>${pers}</output><button data-rp="1" aria-label="Meer">+</button></div></div>
       <div id="verdict">${info.onbekendeIngr ? `<div class="small" style="font-weight:700">Nagekeken op de woorden in het recept</div>${nakijkHtml(r.ingredienten || [], true)}` : verdictHtml({allergenen: info.al})}</div>
       ${info.onbekendeIngr ? `<p class="small">${info.onbekendeIngr} ingrediënt${info.onbekendeIngr>1?"en staan":" staat"} nog niet in de app. Daarvan weet de app de allergenen nog niet.</p>` : ""}
-      <div class="ilist">${info.rows.map((x, i) => { const pp = perPersoon(r.ingredienten, i, basis); return `<div class="irow"><span class="st ${x.thuis?"thuis":"halen"}">${x.thuis?"In huis":"Halen"}</span><span style="flex:1">${esc(x.tekst)}${pp ? `<span class="small" style="display:block">${esc(pp)} per ${r.soort==="Bakken"?"stuk":"persoon"}</span>` : ""}</span><button class="btn small ghost" data-geeneten="${i}" aria-label="${esc(x.n)} is geen eten" title="Geen eten, verplaats naar benodigdheden">Geen eten</button></div>`; }).join("")}</div>
+      <div class="ilist">${info.rows.map((x, i) => { const pp = perPersoon(r.ingredienten, i, basis); return `<div class="irow"><span class="st ${x.thuis?"thuis":"halen"}">${x.thuis?"In huis":x.teWeinig?"Te weinig":"Halen"}</span><span style="flex:1">${esc(x.tekst)}${x.teWeinig ? `<span class="small" style="display:block">Nog maar ±${esc(fmtHoeveel(x.heb, x.it.inhoud.e))} in huis</span>` : ""}${pp ? `<span class="small" style="display:block">${esc(pp)} per ${r.soort==="Bakken"?"stuk":"persoon"}</span>` : ""}</span><button class="btn small ghost" data-geeneten="${i}" aria-label="${esc(x.n)} is geen eten" title="Geen eten, verplaats naar benodigdheden">Geen eten</button></div>`; }).join("")}</div>
       ${(() => { const vs = vervangVoorstellen(r.ingredienten); return vs.length ? `<div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Jullie vervangers</div>${vs.map(v => `<div class="row" style="justify-content:space-between"><span class="small">${esc(v.oud)} → <b>${esc(v.nieuw)}</b></span><button class="btn small ghost" data-vv="${v.i}">Vervangen</button></div>`).join("")}${vs.length > 1 ? `<button class="btn small primary" data-vv="alle">Alles vervangen</button>` : ""}</div>` : ""; })()}
       ${r.bron && /^https:\/\//.test(r.bron) ? `<a href="${esc(r.bron)}" target="_blank" rel="noopener" class="small">Origineel recept openen</a>` : ""}
       ${(() => { const sp = [...new Set([...(r.benodigdheden||[]), ...(r.ingredienten||[]).filter(isSpullen)])]; return sp.length ? `<details><summary><b>Benodigdheden</b> <span class="small">(niet op de boodschappenlijst)</span></summary>${sp.map((x, j) => `<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(x)}</span><button class="btn small ghost" data-weleten="${j}">Is eten</button></div>`).join("")}</details>` : ""; })()}
@@ -1164,7 +1209,7 @@ function receptSheet(id){
     }
     if (b.id === "r-edit"){ closeSheet(); return receptEdit(clone(r)); }
     if (b.id === "r-halen"){ await zetOpLijst(gerechtInfo(r, pers / basis).rows); closeSheet(); return; }
-    if (b.id === "r-gemaakt"){ await strepenAf(gerechtInfo(r, 1).rows); closeSheet(); return; }
+    if (b.id === "r-gemaakt"){ await strepenAf(gerechtInfo(r, pers / basis).rows); closeSheet(); return; }
     if (b.id === "r-menu"){
       const ma = maandagVan(S.weekOffset);
       $("#r-dag", sh).innerHTML = `<p class="small" style="margin-top:6px">Welke dag? (${esc(fmtDag(ma))} – week van ${S.weekOffset===0?"nu":"het weekmenu"})</p><div class="quick">${DAG_KEYS.map((k,i) => `<button class="chip" data-rdag="${k}">${DAGEN[i]}</button>`).join("")}</div>`;
@@ -1613,7 +1658,8 @@ async function strepenAf(rows){
   let op = 0;
   for (const r of rows){
     if (!r.thuis) continue;
-    const it = clone(S.items.get(r.it.id)); if (!it) continue; it.aantal = Math.max(0, (it.aantal||0) - 1);
+    const it = clone(S.items.get(r.it.id)); if (!it) continue;
+    if (r.nodig != null) gebruik(it, r.nodig); else { it.aantal = Math.max(0, (it.aantal||0) - 1); it.open = null; }
     if (it.aantal === 0){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; op++; }
     await store.saveItem(it);
   }
@@ -1630,7 +1676,7 @@ async function weekHalen(wk){
 }
 async function menuGekookt(wk, k){
   const w = S.menu[wk]; const g = w && w.dagen && w.dagen[k]; if (!g) return;
-  await strepenAf(gerechtInfo(g, 1).rows);
+  await strepenAf(gerechtInfo(g, dagFactor(g)).rows);
   g.gekookt = true; await store.saveWeek(wk);
 }
 
@@ -1669,6 +1715,8 @@ function editSheet(item, opts={}){
     <div class="grid2">
       <label class="f"><span>Merk</span><input type="text" id="e-merk" value="${esc(it.merk)}"></label>
       <label class="f"><span>Aantal in huis</span><input type="number" id="e-aantal" min="0" step="1" inputmode="numeric" value="${esc(it.aantal||0)}"></label>
+      <label class="f"><span>Inhoud per verpakking (bijv. 1 kg, 500 ml, 6 stuks)</span><input type="text" id="e-inhoud" autocomplete="off" value="${esc(inhoudTekst(it))}" placeholder="bijv. 700 g"></label>
+      <label class="f"><span>Over in de open verpakking (mag leeg)</span><input type="text" id="e-open" autocomplete="off" value="${esc(it.open != null && it.inhoud ? fmtHoeveel(it.open, it.inhoud.e) : "")}" placeholder="bijv. 300 g"></label>
       <label class="f"><span>Op de lijst zetten als er nog … over zijn</span><input type="number" id="e-min" min="0" step="1" inputmode="numeric" value="${esc(it.min||0)}"></label>
       <label class="f"><span>Plek</span><select id="e-plek">${(PLEKKEN.includes(it.plek)?PLEKKEN:[it.plek,...PLEKKEN]).map(p=>`<option ${it.plek===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
       <label class="f"><span>Soort</span><select id="e-cat">${CATS.map(p=>`<option ${it.cat===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
@@ -1748,6 +1796,9 @@ function readForm(it, sh){
   it.naam = $("#e-naam", sh).value.trim();
   it.merk = $("#e-merk", sh).value.trim();
   it.aantal = Math.max(0, parseInt($("#e-aantal", sh).value, 10) || 0);
+  const inh = leesInhoud(($("#e-inhoud", sh) || {}).value); it.inhoud = inh;
+  const op = inh ? leesInhoud(($("#e-open", sh) || {}).value) || (/^\s*\d+([.,]\d+)?\s*$/.test(($("#e-open", sh) || {}).value || "") ? {n: parseFloat($("#e-open", sh).value.replace(",", ".")), e: inh.e} : null) : null;
+  it.open = op && op.n < inh.n ? Math.round(op.n) : null;
   it.min = Math.max(0, Math.min(99, parseInt((($("#e-min", sh) || {}).value), 10) || 0));
   it.plek = $("#e-plek", sh).value; it.cat = $("#e-cat", sh).value;
   it.tht = $("#e-tht", sh).value || "";
@@ -1989,7 +2040,7 @@ const OFF_CAT = [[/fruit|vegetable|groente/, "Groente & fruit"], [/bread|breakfa
 async function zoekOFF(code){
   try{
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
-    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_nl,brands,allergens_tags,traces_tags,categories_tags,image_front_small_url,image_small_url`, {signal: ctl.signal});
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_nl,brands,allergens_tags,traces_tags,categories_tags,image_front_small_url,image_small_url,quantity,product_quantity,product_quantity_unit`, {signal: ctl.signal});
     clearTimeout(t);
     if (!r.ok) return null;
     const j = await r.json(); if (!j || j.status !== 1 || !j.product) return null;
@@ -2001,7 +2052,7 @@ async function zoekOFF(code){
     const cat = (OFF_CAT.find(([re]) => re.test(cats)) || [null, "Overig"])[1];
     const merk = String(p.brands || "").split(",")[0].trim();
     const foto = String(p.image_front_small_url || p.image_small_url || "");
-    return {naam: naam.slice(0, 80), merk: merk.slice(0, 60), allergenen: al, cat, foto: /^https:\/\//.test(foto) ? foto.slice(0, 400) : ""};
+    return {naam: naam.slice(0, 80), merk: merk.slice(0, 60), allergenen: al, cat, foto: /^https:\/\//.test(foto) ? foto.slice(0, 400) : "", inhoud: leesInhoud(p.quantity) || (p.product_quantity ? naarBasis(+p.product_quantity, p.product_quantity_unit || "g") : null)};
   }catch{ return null; }
 }
 async function handleEan(code){
@@ -2036,7 +2087,7 @@ async function handleEan(code){
   const off = await zoekOFF(code);
   if (off){
     const w = herkenWinkel(off.merk);
-    editSheet(newItem({ean: code, id: "ean-" + code, naam: off.naam, merk: off.merk, cat: off.cat, allergenen: off.allergenen, bron: "off", winkel: w, foto: off.foto}), {titel:"Gevonden: controleer even", labelKnop:true});
+    editSheet(newItem({ean: code, id: "ean-" + code, naam: off.naam, merk: off.merk, cat: off.cat, allergenen: off.allergenen, bron: "off", winkel: w, foto: off.foto, inhoud: off.inhoud}), {titel:"Gevonden: controleer even", labelKnop:true});
     return;
   }
   editSheet(newItem({ean: code, id: "ean-" + code}), {titel:"Nieuw product", labelKnop:true});
@@ -2231,7 +2282,7 @@ document.addEventListener("click", async ev => {
   if (d.open){ const it = S.items.get(d.open); if (it) editSheet(it); return; }
   if (d.plus || d.min){
     const id = d.plus || d.min; const it = clone(S.items.get(id)); if (!it) return;
-    it.aantal = Math.max(0, (it.aantal||0) + (d.plus ? 1 : -1));
+    it.aantal = Math.max(0, (it.aantal||0) + (d.plus ? 1 : -1)); if (d.min) it.open = null;
     if (d.plus){ it.opLijst = false; it.inMandje = false; }
     const werdOp = d.min && it.aantal <= (it.min || 0) && !it.opLijst;
     if (werdOp){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; }
