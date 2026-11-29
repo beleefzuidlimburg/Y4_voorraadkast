@@ -1486,9 +1486,10 @@ function receptRegels(g){
   const rec = g.receptId ? S.recepten[g.receptId] : g;
   const weg = Array.isArray(g.geschrapt) ? g.geschrapt : [];
   const basis = (g.ingredienten || []).filter(x => !weg.includes(x));
-  if (!rec || !rec.pakket) return {lines: basis, pakket: new Set()};
+  const erbij = (Array.isArray(g.erbij) ? g.erbij : []).filter(x => x && !weg.includes(x) && !basis.includes(x));
+  if (!rec || !rec.pakket) return {lines: [...basis, ...erbij], pakket: new Set(), erbij: new Set(erbij)};
   const extra = (rec.extra || []).filter(x => x && !basis.includes(x) && !weg.includes(x));
-  return {lines: [...basis, ...extra], pakket: new Set(basis.filter(x => !(rec.extra || []).includes(x)))};
+  return {lines: [...basis, ...extra, ...erbij], pakket: new Set(basis.filter(x => !(rec.extra || []).includes(x))), erbij: new Set(erbij)};
 }
 // Dingen die altijd in huis zijn (kraanwater, zout): nooit halen, niet koppelen
 const STD_ALTIJD = ["water", "kraanwater", "ijsblokjes", "zout", "peper"];
@@ -1505,7 +1506,7 @@ function gerechtInfo(g, factor){
   const rr = receptRegels(g);
   const ingr = rr.lines.filter(x => x && !isSpullen(x) && !isNotitie(x));
   const rows = ingr.map(line => {
-    const pr = parseRegel(line);
+    const pr = parseRegel(line); const factor0 = factor; { const factor = rr.erbij && rr.erbij.has(line) ? 1 : factor0;
     if (rr.pakket.has(line)) return {n: schoneNaam(pr.naam), tekst: regelTekst(pr, factor), it: null, thuis: true, pakket: true, line};
     if (isAltijd(pr.naam)) return {n: schoneNaam(pr.naam), tekst: regelTekst(pr, factor), it: null, thuis: true, altijd: true, line};
     const it = ingrMatch(pr.naam);
@@ -1516,7 +1517,7 @@ function gerechtInfo(g, factor){
       row.nodig = nodig.n; row.heb = heb;
       if (heb > 0 && heb < nodig.n){ row.thuis = false; row.teWeinig = true; }
     }
-    return row;
+    return row; }
   });
   const rank = {vrij:0, onbekend:1, sporen:2, bevat:3};
   const al = {}; for (const a of AL()) al[a.k] = "vrij";
@@ -1586,7 +1587,7 @@ function viewWeek(){
       ${g.kantKlaar ? (() => { const m = S.items.get(g.kantKlaar); const vr = m && isVriezer(m.plek);
         return `<div class="small">${m ? `${m.cat === MAALTIJD_CAT ? "Al gemaakt" : "Uit de voorraad"} · ${esc((m.plek || "").toLowerCase())}` : "Uit de voorraad"}${g.gekookt || !m || m.cat !== MAALTIJD_CAT ? "" : ` · ${esc(g.kkAantal || 1)} ${(g.kkAantal||1) > 1 ? "bakjes" : "bakje"}`}</div>${!g.gekookt && vr ? `<div class="ingr"><span class="tag ${g.ontdooid ? "thuis" : "halen"}">${g.ontdooid ? "Ligt te ontdooien" : `${dagNaamVan(DAG_KEYS[(DAG_KEYS.indexOf(dagVan(k)) + 6) % 7])} ontdooien`}</span></div>` : ""}`; })() :
       g.meenemen ? meeTags(g) : g.extern ? `<div class="small">Niet koken vandaag</div>` : `<div class="small">${wieTekst(g)}${g.gekookt ? "" : halen ? ` · <b>${halen} nog halen</b>` : info.rows.length ? " · alles in huis" : ""}</div>`}
-      ${info.rows.length || (g.geschrapt || []).length ? `<div class="ingr">${info.rows.map(r => g.gekookt ? `<span class="tag smaak">${r.pakket ? "📦 " : ""}${esc(r.tekst)}</span>` : `<button type="button" class="tag ${r.thuis?"thuis":"halen"}" data-schrap="${k}" data-wk="${esc(id)}" data-line="${esc(r.line)}" aria-label="${esc(r.tekst)} schrappen voor deze keer">${r.pakket ? "📦 " : ""}${esc(r.tekst)}</button>`).join("")}${g.gekookt ? "" : (g.geschrapt || []).map(l => `<button type="button" class="tag geschrapt" data-terugzet="${k}" data-wk="${esc(id)}" data-line="${esc(l)}" aria-label="${esc(l)} terugzetten">${esc(l)}</button>`).join("")}</div>` : ""}
+      ${info.rows.length || (g.geschrapt || []).length ? `<div class="ingr">${info.rows.map(r => g.gekookt ? `<span class="tag smaak">${r.pakket ? "📦 " : ""}${esc(r.tekst)}</span>` : `<button type="button" class="tag ${r.thuis?"thuis":"halen"}" data-schrap="${k}" data-wk="${esc(id)}" data-line="${esc(r.line)}" aria-label="${esc(r.tekst)} schrappen voor deze keer">${r.pakket ? "📦 " : ""}${(g.erbij || []).includes(r.line) ? "+ " : ""}${esc(r.tekst)}</button>`).join("")}${g.gekookt ? "" : (g.geschrapt || []).map(l => `<button type="button" class="tag geschrapt" data-terugzet="${k}" data-wk="${esc(id)}" data-line="${esc(l)}" aria-label="${esc(l)} terugzetten">${esc(l)}</button>`).join("")}${g.gekookt || g.extern || g.meenemen ? "" : `<button type="button" class="tag geschrapt" style="text-decoration:none" data-erbij="${k}" data-wk="${esc(id)}">+ Erbij of vervangen</button>`}</div>` : g.gekookt || g.extern || g.meenemen || g.kantKlaar ? "" : `<div class="ingr"><button type="button" class="tag geschrapt" style="text-decoration:none" data-erbij="${k}" data-wk="${esc(id)}">+ Erbij of vervangen</button></div>`}
       ${+g.vooraf && !g.gekookt ? (() => { const di = DAG_KEYS.indexOf(dagVan(k)), mi = di - (+g.vooraf);
         const wanneer = DAGEN[((mi % 7) + 7) % 7].toLowerCase();
         return `<div class="row" style="gap:6px;margin-top:2px"><span class="tag ${g.gemaakt ? "thuis" : "sporen"}">${g.gemaakt ? I.check + "Al gemaakt" : "🕒 " + (maakWoord(g) === "bakken" ? "Bakken" : "Maken") + " op " + esc(wanneer)}</span>${g.gemaakt ? "" : `<button class="btn small ghost" data-gemaakt="${k}" data-wk="${esc(id)}">Al gemaakt</button>`}</div>`; })() : ""}
@@ -1607,6 +1608,41 @@ function viewWeek(){
   if (totHalen) html += `<div style="height:12px"></div><button class="btn primary" data-weekhalen="${esc(id)}">${I.plus}Alles voor deze week op de lijst (${totHalen})</button>`;
   html += `<p class="small" style="margin-top:12px">Groen is in huis, oranje moet nog gehaald worden. Tik op een ingrediënt om het voor die keer te schrappen; tik nog eens om het terug te zetten. Tik op Gekookt na het eten: dan gaat er van elk ingrediënt één af, en wat op is komt op de boodschappenlijst.</p>`;
   return html;
+}
+// Voor één keer iets erbij doen of vervangen (courgette in de paprikasoep)
+function erbijSheet(wk, k){
+  const w = S.menu[wk]; const g = w && w.dagen && w.dagen[k]; if (!g) return;
+  const rr = receptRegels(g); const vervangbaar = rr.lines.filter(l => !rr.erbij.has(l));
+  const its = [...S.items.values()].filter(i => i.naam && !isGeenEten(i)).sort((a, b) => ((b.aantal||0) > 0) - ((a.aantal||0) > 0) || a.naam.localeCompare(b.naam, "nl"));
+  const sh = openSheet(sheetHead(g.gerecht) + `<div class="body">
+    <p class="small" style="margin:0">Alleen voor deze keer. Het recept zelf blijft hetzelfde. Wat je erbij doet telt mee voor de boodschappenlijst, de voorraad en de allergiecheck.</p>
+    <label class="f"><span>Wat doe je erbij? (met hoeveelheid voor ${esc(g.personen || stdPersonen())} personen)</span><input type="text" id="e-wat" placeholder="bijv. 1 courgette" list="e-watlijst" autocomplete="off"><datalist id="e-watlijst">${its.map(i => `<option value="${esc(i.naam.toLowerCase())}">`).join("")}</datalist></label>
+    <label class="f"><span>In plaats van (mag leeg)</span><select id="e-ipv"><option value="">Niets, gewoon erbij</option>${vervangbaar.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join("")}</select></label>
+    <div class="row"><button class="btn primary" id="e-erbijok" style="flex:1 1 160px">${I.plus}Toevoegen</button><button class="btn ghost" id="e-nog">Toevoegen en nog een</button></div>
+    ${(g.erbij || []).length || (g.geschrapt || []).length ? `<div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Vaker zo maken?</div><p class="small" style="margin:0">Bewaar deze versie als eigen recept in het receptenboek.</p><input type="text" id="e-varnaam" value="${esc(g.gerecht + " (variant)")}"><button class="btn ghost" id="e-variant">Bewaren als variant</button></div>` : ""}
+  </div>`);
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    if (b.id === "e-erbijok" || b.id === "e-nog"){
+      const wat = ($("#e-wat", sh).value || "").trim().slice(0, 80), ipv = $("#e-ipv", sh).value;
+      if (!wat){ toast("Typ wat je erbij doet."); return; }
+      g.erbij = [...new Set([...(g.erbij || []), wat])];
+      if (ipv) g.geschrapt = [...new Set([...(g.geschrapt || []), ipv])];
+      const it = findByName(schoneNaam(parseRegel(wat).naam)); if (it) koppelZet(parseRegel(wat).naam, it.id);
+      await store.saveWeek(wk); toast(ipv ? `${wat} in plaats van ${ipv}` : `${wat} erbij`);
+      if (b.id === "e-nog"){ $("#e-wat", sh).value = ""; $("#e-ipv", sh).value = ""; $("#e-wat", sh).focus(); } else closeSheet();
+      return;
+    }
+    if (b.id === "e-variant"){
+      const naam = ($("#e-varnaam", sh).value || "").trim().slice(0, 80) || g.gerecht + " (variant)";
+      const bron = g.receptId && S.recepten[g.receptId];
+      const r = {id: "r-" + Date.now().toString(36), naam, soort: bron ? bron.soort || "Avondeten" : "Avondeten", personen: +g.basisPersonen || +g.personen || stdPersonen(), ingredienten: receptRegels(g).lines.filter(l => !(bron && bron.pakket && (bron.extra || []).includes(l))), stappen: bron ? bron.stappen || "" : "", foto: bron ? bron.foto || "" : ""};
+      await store.saveRecept(r);
+      Object.assign(g, {receptId: r.id, gerecht: naam, ingredienten: r.ingredienten.slice(), erbij: [], geschrapt: [], basisPersonen: r.personen});
+      await store.saveWeek(wk); closeSheet(); toast(`${naam} staat in het receptenboek`); return;
+    }
+  });
 }
 function ruilSheet(wk, k){
   const w = S.menu[wk] || {dagen:{}};
@@ -2854,9 +2890,12 @@ document.addEventListener("click", async ev => {
   if (d.ontdooid){ const g = (((S.menu[d.wk]||{}).dagen)||{})[d.ontdooid]; if (g){ g.ontdooid = true; await store.saveWeek(d.wk); toast("Fijn, staat genoteerd"); } return; }
   if (d.kkop){ return maaltijdGegeten(d.wk, d.kkop); }
   if (d.mnop){ return meeGegeten(d.wk, d.mnop); }
+  if (d.erbij){ return erbijSheet(d.wk, d.erbij); }
   if (d.schrap || d.terugzet){
     const k = d.schrap || d.terugzet, w = S.menu[d.wk], g = w && w.dagen && w.dagen[k]; if (!g) return;
-    const l = d.line; const weg = new Set(g.geschrapt || []);
+    const l = d.line;
+    if (d.schrap && (g.erbij || []).includes(l)){ g.erbij = g.erbij.filter(x => x !== l); await store.saveWeek(d.wk); toast(`${l} weggehaald`); return; }
+    const weg = new Set(g.geschrapt || []);
     if (d.schrap) weg.add(l); else weg.delete(l);
     g.geschrapt = [...weg]; await store.saveWeek(d.wk);
     if (d.schrap) toast(`${l} geschrapt voor deze keer`, "Terugzetten", async () => { g.geschrapt = (g.geschrapt || []).filter(x => x !== l); await store.saveWeek(d.wk); });
