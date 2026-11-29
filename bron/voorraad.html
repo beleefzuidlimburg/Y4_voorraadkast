@@ -214,6 +214,9 @@ button.tag{border:0;font-family:inherit;cursor:pointer;text-align:left}
 .shop .plekkies select{height:32px;padding:2px 8px;font-size:.84rem}
 .shop .plekkies .small{font-size:.76rem}
 .shop > .iconbtn{font-size:1.4rem;font-weight:700;color:var(--muted);width:32px}
+.veeg{position:relative;overflow:hidden;border-radius:12px}
+.veeg .veegweg{position:absolute;inset:0;background:#C62828;color:#fff;display:flex;align-items:center;justify-content:flex-end;padding-right:16px;font-weight:700;font-size:.85rem;border-radius:12px}
+.veeg .shop{position:relative;transition:transform .18s ease;touch-action:pan-y}
 .shop.compact{grid-template-columns:auto 1fr auto;padding:5px 8px;gap:8px;border-radius:12px}
 .shop.compact .check{width:26px;height:26px;border-radius:8px}
 .shop.compact .sbody{background:none;border:0;padding:4px 0;text-align:left;font:inherit;color:inherit;min-width:0;display:flex;flex-direction:column}
@@ -858,7 +861,8 @@ function deelTekst(it, dl){
 }
 function viewVoorraad(){
   // Alles blijft zichtbaar, ook op 0 (behalve wat alleen voor de lijst is aangemaakt en nog nooit in huis was)
-  const all = [...S.items.values()].filter(i => ((i.aantal||0) > 0 || !i.opLijst || !i.nieuw) && (!i.archief || S.zoek));
+  // Op 0 en op de lijst: staat alleen op de boodschappenlijst. Zoeken vindt alles, ook wat je niet meer koopt
+  const all = [...S.items.values()].filter(i => S.zoek ? !(i.nieuw && !((i.aantal||0) > 0) && i.opLijst) : ((i.aantal||0) > 0 || !i.opLijst) && !i.archief);
   const ps = S.settings.personen || [];
   let list = all;
   if (S.filterPlek !== "Alles") list = list.filter(i => delenVan(i).some(d => d.plek === S.filterPlek));
@@ -1070,18 +1074,36 @@ function viewLijst(){
     <button class="btn ghost" data-act="besteld" ${inMandje?"":"disabled"}>📦 ${inMandje} afgevinkt is besteld</button>
     <button class="btn ghost" data-act="kopieer">${I.copy}Lijst kopiëren</button>
     ${navigator.share ? `<button class="btn ghost" data-act="delen">Lijst delen</button>` : ""}
-  </div><p class="small" style="margin-top:8px">Vink af wat in je mandje ligt. Thuis zet je het met één tik in de voorraad. Online besteld? Vink af wat je besteld hebt en tik op Besteld. Komt het binnen, dan tik je bovenaan op Binnen. Tik op het winkellabel om te kiezen of iets bij AH of Lidl gehaald wordt; de app onthoudt dat voor de volgende keer.</p>`;
+  </div><p class="small" style="margin-top:8px">Vink af wat in je mandje ligt. Thuis zet je het met één tik in de voorraad. Wil je iets niet meer? Veeg het naar links; de app onthoudt het wel. Online besteld? Vink af wat je besteld hebt en tik op Besteld. Komt het binnen, dan tik je bovenaan op Binnen. Tik op het winkellabel om te kiezen of iets bij AH of Lidl gehaald wordt; de app onthoudt dat voor de volgende keer.</p>`;
   return html;
 }
 function shopRow(it){
   const sub = [it.lijstNotitie, it.merk].filter(Boolean).join(" · ");
-  return `<div class="shop compact ${it.inMandje?"done":""}">
+  return `<div class="veeg" data-veeg="${esc(it.id)}"><div class="veegweg" aria-hidden="true">Weg 🗑</div><div class="shop compact ${it.inMandje?"done":""}">
     <button class="check" data-mand="${esc(it.id)}" aria-label="${it.inMandje?"Niet in mandje":"In mandje"}">${it.inMandje?I.check:""}</button>
     <button class="sbody" data-open="${esc(it.id)}" aria-label="${esc(it.naam)} details"><span class="naam">${esc(it.naam)}${it.lijstAantal>1?` <span class="small">× ${it.lijstAantal}</span>`:""}</span>${sub ? `<span class="small ssub">${esc(sub)}</span>` : ""}</button>
     <button class="winkel" data-winkel="${esc(it.id)}" aria-label="Winkel kiezen">${esc(winkelsVan(it).join("/") || "?")}</button>
     ${samenHtml(it) ? `<div class="srest">${samenHtml(it)}</div>` : ""}
-  </div>`;
+  </div></div>`;
 }
+// Vegen naar links op de boodschappenlijst: niet meer kopen (de app onthoudt het product wel)
+async function vanLijstWeg(id){
+  const b = S.items.get(id); if (!b) return; const voor = clone(b); const it = clone(b);
+  it.opLijst = false; it.inMandje = false; it.lijstAantal = 1; it.lijstNotitie = ""; delete it.besteld;
+  if (!((it.aantal || 0) > 0)) it.archief = true;
+  await store.saveItem(it);
+  toast(`${it.naam} van de lijst gehaald`, "Ongedaan maken", async () => { await store.saveItem(voor); });
+}
+(function(){
+  let x0 = 0, y0 = 0, el = null, dx = 0, actief = false;
+  document.addEventListener("touchstart", ev => { const v = ev.target.closest(".veeg"); if (!v || ev.target.closest("select,input")) return; el = v.querySelector(".shop"); x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; dx = 0; actief = false; }, {passive: true});
+  document.addEventListener("touchmove", ev => { if (!el) return; const tx = ev.touches[0].clientX - x0, ty = ev.touches[0].clientY - y0;
+    if (!actief){ if (Math.abs(ty) > Math.abs(tx) || Math.abs(tx) < 10){ if (Math.abs(ty) > 10) el = null; return; } actief = true; el.style.transition = "none"; }
+    dx = Math.min(0, tx); el.style.transform = `translateX(${dx}px)`; }, {passive: true});
+  document.addEventListener("touchend", () => { if (!el) return; const e = el; el = null; e.style.transition = "";
+    if (actief && dx < -Math.min(120, e.offsetWidth * 0.35)){ e.style.transform = "translateX(-110%)"; const id = e.closest(".veeg").dataset.veeg; setTimeout(() => vanLijstWeg(id), 160); }
+    else e.style.transform = ""; });
+})();
 // Nieuw product van een recept dat eigenlijk al in de voorraad staat? Dan samenvoegen
 function samenKandidaten(it){
   return [...S.items.values()].filter(x => x.id !== it.id && x.naam && !x.nieuw).map(x => ({x, sc: naamScore(it.naam, x.naam)}));
@@ -1142,8 +1164,8 @@ function archiefSheet(){
 async function ietsOp(ex, vanLijst){
   {
     const it = clone(ex); if ((it.aantal||0) > 0) verbruikErbij(it, 1); it.aantal = Math.max(0, (it.aantal||0) - 1);
-    const naarLijst = it.aantal > 0 && it.aantal <= (it.min || 0) && !it.opLijst;
-    const vraagKopen = it.aantal === 0 && !it.opLijst && !it.besteld;
+    const naarLijst = it.aantal <= (it.min || 0) && !it.opLijst;
+    const vraagKopen = false;
     if (naarLijst){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; }
     await store.saveItem(it);
     const sh = openSheet(sheetHead(it.naam) + `<div class="body"><p>${it.aantal ? `Er ${it.aantal === 1 ? "is" : "zijn"} er nog <b>${it.aantal}</b>.` : "<b>Op.</b>"} ${it.opLijst ? "Staat op de boodschappenlijst." : vraagKopen ? "Weer kopen?" : ""}</p>
@@ -3064,11 +3086,9 @@ document.addEventListener("click", async ev => {
     if (d.min && perZakje(it)) gebruik(it, perZakje(it));
     else { it.aantal = Math.max(0, (it.aantal||0) + (d.plus ? 1 : -1)); if (d.min) it.open = null; }
     if (d.plus){ it.opLijst = false; it.inMandje = false; }
-    const vraag = d.min && it.aantal === 0 && !it.opLijst && !it.besteld;
-    const werdOp = !vraag && d.min && it.aantal <= (it.min || 0) && !it.opLijst;
+    const werdOp = d.min && it.aantal <= (it.min || 0) && !it.opLijst;
     if (werdOp){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; }
     await store.saveItem(it);
-    if (vraag) return weerKopenVraag(it);
     if (werdOp) toast(it.aantal ? `Nog ${it.aantal} ${it.naam}: staat op de lijst` : `${it.naam} is op en staat op de lijst`, "Toch niet", async () => { const x = clone(S.items.get(id)); x.opLijst = false; await store.saveItem(x); });
     return;
   }
