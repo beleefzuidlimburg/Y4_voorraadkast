@@ -449,7 +449,7 @@ const GEEN_ETEN_CAT = "Huishouden (geen eten)";
 const isGeenEten = it => !!it && it.cat === GEEN_ETEN_CAT;
 const MAALTIJD_CAT = "Maaltijden & restjes";
 const isVriezer = p => /vries|vriez/i.test(p || "");
-function maaltijden(){ return [...S.items.values()].filter(i => i.cat === MAALTIJD_CAT && (i.aantal||0) > 0).sort((a, b) => (a.naam||"").localeCompare(b.naam||"", "nl")); }
+function maaltijden(){ return [...S.items.values()].filter(i => (i.cat === MAALTIJD_CAT || i.maaltijd) && (i.aantal||0) > 0).sort((a, b) => (a.naam||"").localeCompare(b.naam||"", "nl")); }
 // Gerechten van morgen die nog uit de vriezer moeten
 function ontdooiMorgen(){
   const t = new Date(); t.setHours(12,0,0,0); t.setDate(t.getDate() + 1);
@@ -1717,7 +1717,7 @@ function receptEdit(r){
       <div id="r-plakvak" hidden><p class="small" style="margin:0 0 6px">Open het recept in Safari, selecteer de ingrediënten en bereiding, kies Kopieer en plak het hier. Een link alleen kan de app niet openen, maar plak hem er gerust bij: dan bewaart de app hem.</p><textarea id="r-plaktxt" rows="6" placeholder="Plak hier het recept (en eventueel de link)"></textarea><div style="height:8px"></div><button class="btn primary small" type="button" id="r-plakgo">Lees dit recept</button></div>
       <div id="r-inout"></div></div>` : ""}
     ${S.sample ? `<div class="panel" style="padding:12px"><div class="row"><button class="btn ghost" type="button" id="r-claude">Recept laten zoeken door Claude</button><span class="small" style="flex:1 1 180px">Typ eerst een naam, bijvoorbeeld "pepernoten". Claude maakt het zonder de allergieën van jullie gezin.</span></div><div id="r-out"></div></div>` : ""}
-    <label class="f checkrij" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="r-pakket" ${r.pakket ? "checked" : ""} style="width:22px;height:22px"><span><b>Dit is een verspakket</b> (maaltijdbox): wat in het pakket zit hoeft niet gekocht te worden</span></label>
+    <label class="checkrij" style="display:flex;flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="r-pakket" ${r.pakket ? "checked" : ""} style="width:22px;height:22px"><span><b>Dit is een verspakket</b> (maaltijdbox): wat in het pakket zit hoeft niet gekocht te worden</span></label>
     <label class="f"><span id="r-ingrLabel">${r.pakket ? "Wat zit er in het pakket? Eén per regel. Wat niet mag, haal je hier weg" : "Ingrediënten, één per regel (met hoeveelheid)"}</span><textarea id="r-ingr" rows="8" placeholder="250 g glutenvrije bloem&#10;200 ml havermelk&#10;2 bananen&#10;Bakpoeder">${esc((r.ingredienten||[]).join("\n"))}</textarea></label>
     <label class="f" id="r-extraVak" ${r.pakket ? "" : "hidden"}><span>Zelf erbij (dit komt wel op de boodschappenlijst)</span><textarea id="r-extra" rows="3" placeholder="200 g glutenvrije tortilla's&#10;1 bakje plantaardige crème fraîche">${esc((r.extra||[]).join("\n"))}</textarea></label>
     <label class="f"><span>Benodigdheden: keukenspullen zoals bakplaat of mengkom (tellen niet mee)</span><textarea id="r-spullen" rows="3" placeholder="Bakplaat&#10;Bakpapier&#10;Mengkom">${esc((r.benodigdheden||[]).join("\n"))}</textarea></label>
@@ -1908,9 +1908,8 @@ function dagSheet(wk, k){
   const sh = openSheet(sheetHead(dagNaam) + `<div class="body">
     <div><div class="small" style="font-weight:600;margin-bottom:6px">Wanneer?</div><div class="quick" id="g-momenten">${MOMENTEN.map(m => `<button class="chip" data-moment="${m}" aria-pressed="${m === moment}">${m}</button>`).join("")}</div></div>
     <div class="pers"><span><b>Met hoeveel eten we?</b></span><div class="stepper"><button data-dp="-1" aria-label="Minder">−</button><output id="d-pers">${pers}</output><button data-dp="1" aria-label="Meer">+</button></div></div>
-    ${(() => { const ms = maaltijden(); const rest = [...S.items.values()].filter(i => (i.aantal||0) > 0 && i.naam && !isGeenEten(i) && !ms.includes(i)).sort((a, b) => a.naam.localeCompare(b.naam, "nl"));
-      return ms.length || rest.length ? `<div><div class="small" style="font-weight:600;margin-bottom:6px">Uit de voorraad (al gemaakt, pakket of kant-en-klaar)</div>${ms.length ? `<div class="quick">${ms.map(m => `<button class="chip" data-kk="${esc(m.id)}" aria-pressed="${g.kantKlaar === m.id}">${esc(m.naam)} <span class="small">· ${esc(m.plek)} · ${m.aantal}</span></button>`).join("")}</div>` : ""}
-        ${rest.length ? `<select id="g-kksel" style="margin-top:6px;width:100%"><option value="">Ander product uit de voorraad kiezen…</option>${rest.map(i => `<option value="${esc(i.id)}">${esc(i.naam)}${i.merk ? " (" + esc(i.merk) + ")" : ""} · ${esc(i.plek || "")} · ${i.aantal}</option>`).join("")}</select>` : ""}</div>` : ""; })()}
+    ${(() => { const ms = maaltijden();
+      return `<div><div class="small" style="font-weight:600;margin-bottom:6px">Uit de voorraad (al gemaakt, pakket of kant-en-klaar)</div>${ms.length ? `<div class="quick">${ms.map(m => `<button class="chip" data-kk="${esc(m.id)}" aria-pressed="${g.kantKlaar === m.id}">${esc(m.naam)} <span class="small">· ${esc(m.plek)} · ${m.aantal}</span></button>`).join("")}</div>` : `<p class="small" style="margin:0">Nog niets. Zet bij een product in de voorraad (bijv. pizza of verspakket) het vinkje "Kan als maaltijd in het menu" aan.</p>`}</div>`; })()}
     <div><div class="small" style="font-weight:600;margin-bottom:6px">Snel</div><div class="quick">${SNEL.map((x,i)=>`<button class="chip" data-snel="${i}">${esc(x)}</button>`).join("")}</div></div>
     ${recepten.length ? `<div><div class="small" style="font-weight:600;margin-bottom:6px">Uit het receptenboek</div><div class="quick">${recepten.slice(0,30).map(r=>`<button class="chip" data-kies="${esc(r.id)}" aria-pressed="${gekozen&&gekozen.id===r.id}">${esc(r.naam)}</button>`).join("")}</div></div>` : `<p class="small">Tip: zet vaste gerechten in het Receptenboek, dan kies je ze hier met één tik.</p>`}
     ${eerder.length ? `<div><div class="small" style="font-weight:600;margin-bottom:6px">Eerder gegeten</div><div class="quick">${eerder.slice(0,20).map((e,i)=>`<button class="chip" data-eerder="${i}">${esc(e.gerecht)}</button>`).join("")}</div></div>` : ""}
@@ -2109,6 +2108,7 @@ function editSheet(item, opts={}){
       <label class="f"><span>Op de lijst zetten als er nog … over zijn</span><input type="number" id="e-min" min="0" step="1" inputmode="numeric" value="${esc(it.min||0)}"></label>
       <label class="f"><span>Ook altijd … in</span><span class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" id="e-ookn" min="1" max="9" inputmode="numeric" value="${esc((it.ook && it.ook.n) || 1)}" style="width:56px;flex:0 0 56px"><select id="e-ookplek" style="flex:1;min-width:0"><option value="">Nee, alles op één plek</option>${(it.ook && it.ook.plek && !PLEKKEN.includes(it.ook.plek) ? [it.ook.plek, ...PLEKKEN] : PLEKKEN).map(p => `<option ${it.ook && it.ook.plek === p ? "selected" : ""}>${esc(p)}</option>`).join("")}<option value="__anders">Anders… (zelf typen)</option></select></span><input type="text" id="e-ookplekNieuw" maxlength="30" placeholder="bijv. Vriezer in de garage" hidden style="margin-top:6px"></label>
       <label class="f"><span>Plek (de rest)</span><select id="e-plek">${(PLEKKEN.includes(it.plek)?PLEKKEN:[it.plek,...PLEKKEN]).map(p=>`<option ${it.plek===p?"selected":""}>${esc(p)}</option>`).join("")}<option value="__anders">Anders… (zelf typen)</option></select><input type="text" id="e-plekNieuw" maxlength="30" placeholder="bijv. Schuur" hidden style="margin-top:6px"></label>
+      <label class="checkrij" style="grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:10px;font-size:.95rem"><input type="checkbox" id="e-maaltijd" ${it.maaltijd ? "checked" : ""} style="width:22px;height:22px;flex:0 0 22px"><span><b>Kan als maaltijd in het menu</b> (bijv. pizza, verspakket, nasi)</span></label>
       <label class="f"><span>Soort</span><select id="e-cat">${CATS.map(p=>`<option ${it.cat===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
     </div>
     <label class="f"><span>Houdbaar tot (mag leeg)</span><input type="date" id="e-tht" value="${esc(it.tht||"")}"></label>
@@ -2230,6 +2230,7 @@ function readForm(it, sh){
   it.open = op && op.n < inh.n ? Math.round(op.n) : null;
   it.min = Math.max(0, Math.min(99, parseInt((($("#e-min", sh) || {}).value), 10) || 0));
   it.plek = $("#e-plek", sh).value; it.cat = $("#e-cat", sh).value;
+  if ($("#e-maaltijd", sh)) it.maaltijd = !!$("#e-maaltijd", sh).checked;
   it.tht = $("#e-tht", sh).value || "";
   let ookPlek = ($("#e-ookplek", sh) || {}).value || "";
   if (ookPlek === "__anders"){ ookPlek = (($("#e-ookplekNieuw", sh) || {}).value || "").trim().slice(0, 30); if (ookPlek) plekErbij(ookPlek); }

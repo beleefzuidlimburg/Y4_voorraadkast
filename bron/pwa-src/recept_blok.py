@@ -113,14 +113,14 @@ rep('''    <label class="f"><span>Bereiding (mag leeg)</span><textarea id="r-sta
     '''    <button class="btn ghost" type="button" id="r-nakijk">${I.check}Nakijken op allergieën en voorraad</button>
     <div id="r-check"></div>
     <label class="f"><span>Bereiding (mag leeg)</span><textarea id="r-stappen" rows="5">''')
-rep('''    <label class="f checkrij" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="r-pakket"''',
+rep('''    <label class="checkrij" style="display:flex;flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="r-pakket"''',
     '''    ${window.receptOphalen ? `<div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Recept van een website</div>
       <p class="small" style="margin:0">Kopieer in Safari de link van het recept (of de tekst) en tik op Plakken. De app vult alles in en kijkt het na. Daarna hoef je alleen nog aan te passen.</p>
       <div class="row"><textarea id="r-url" rows="2" autocomplete="off" placeholder="Link of tekst van het recept" aria-label="Link of tekst van het recept" style="flex:1 1 200px"></textarea><button class="btn small ghost" type="button" id="r-urlplak">Plakken</button></div>
       <div class="row"><button class="btn primary" type="button" id="r-ophalen">Invullen en nakijken</button><button class="btn ghost" type="button" id="r-fotolees">${I.cam}Foto van recept</button><button class="btn ghost" type="button" id="r-scanhulp">Live scannen</button></div>
       <div id="r-scanuitleg" hidden class="small" style="line-height:1.55"><b>Zo scan je een recept uit een boek of van een briefje:</b><br>1. Tik in het vak hierboven.<br>2. Kies <b>Tekst scannen</b>. Zie je dat niet, houd het vak dan even ingedrukt.<br>3. Richt de camera op het recept, wacht tot de tekst geel omlijnd is en tik op <b>Voeg in</b>.<br>4. Tik op <b>Invullen en nakijken</b>.<br>Lukt <b>Foto van recept</b> niet goed? Open de foto in Foto's, houd de tekst ingedrukt, kies <b>Selecteer alles</b> en <b>Kopieer</b>, en tik hier op Plakken.</div>
       <div id="r-urlout"></div></div>` : ""}
-    <label class="f checkrij" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="r-pakket"''')
+    <label class="checkrij" style="display:flex;flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="r-pakket"''')
 rep('''    if (b.id === "r-claude") return claudeRecept(sh, b);''',
     '''    if (b.id === "r-claude") return claudeRecept(sh, b);
     if (b.id === "r-fotolees"){
