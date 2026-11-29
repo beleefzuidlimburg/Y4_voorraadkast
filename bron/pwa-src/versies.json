@@ -1,5 +1,13 @@
 [
  {
+  "versie": "4.3",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Vervangers in een recept: pas de tekst aan (bijv. de hoeveelheid) voordat je op Vervangen tikt",
+   "Instellingen: vervangers kun je nu aanpassen"
+  ]
+ },
+ {
   "versie": "4.2",
   "datum": "29 nov 2026",
   "nieuw": [

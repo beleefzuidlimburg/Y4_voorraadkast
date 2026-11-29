@@ -271,6 +271,8 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .hrow.uit{opacity:.6}
 .hrow .hwat{display:flex;flex-direction:column;gap:4px;min-width:0}
 .hrow select,.kopsel{font-size:.85rem;padding:4px 6px;max-width:100%}
+.vvrij{display:flex;flex-direction:column;gap:4px;flex:1 1 200px;min-width:0}
+.vvrij input{font-size:.95rem;padding:6px 8px}
 .samen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
 .samen select{font-size:.85rem;padding:4px 6px;max-width:100%;flex:1 1 160px}
 .irow .kopsel{display:block;margin-top:4px;width:100%}
@@ -1052,12 +1054,12 @@ function viewGezin(){
   <div class="panel">
     <h2>Onze vervangers</h2>
     <p class="small">Zit dit in een recept, dan stelt de app jullie vervanger voor.</p>
-    <div class="list">${vervangers().map((r, i) => `<div class="row" style="justify-content:space-between;gap:6px"><span>${esc(regelLabel(r))}</span><button class="iconbtn" data-vdel="${i}" aria-label="Verwijderen">${I.x}</button></div>`).join("")}</div>
+    <div class="list">${vervangers().map((r, i) => `<div class="row" style="justify-content:space-between;gap:6px"><span>${esc(regelLabel(r))}</span><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn small ghost" data-vedit="${i}">Aanpassen</button><button class="iconbtn" data-vdel="${i}" aria-label="Verwijderen">${I.x}</button></span></div>`).join("")}</div>
     <form class="grid2" id="vvForm" style="grid-template-columns:1fr 1fr">
       <label class="f"><span>Vervang</span><input type="text" id="vv-van" placeholder="ei"></label>
       <label class="f"><span>Door</span><input type="text" id="vv-naar" placeholder="appelmoes"></label>
       <label class="f"><span>Hoeveel per stuk (mag leeg)</span><input type="text" id="vv-hoeveel" placeholder="50 g"></label>
-      <div style="display:flex;align-items:end"><button class="btn small ghost" type="submit" style="width:100%">${I.plus}Toevoegen</button></div>
+      <div style="display:flex;align-items:end"><button class="btn small ghost" type="submit" id="vvSave" style="width:100%">${I.plus}Toevoegen</button></div>
     </form>
   </div>
   <div style="height:14px"></div>
@@ -1467,7 +1469,7 @@ function receptSheet(id){
       <div id="verdict">${verdictHtml({allergenen: info.al})}</div>
       ${info.onbekendeIngr ? `<p class="small">${info.onbekendeIngr} ingrediënt${info.onbekendeIngr>1?"en staan":" staat"} nog niet in de app. Daarvan weet de app de allergenen nog niet.</p>` : ""}
       <div class="ilist">${info.rows.map((x, i) => { const pp = perPersoon(r.ingredienten, i, basis); return `<div class="irow"><span class="st ${x.thuis?"thuis":"halen"}">${x.thuis?"In huis":x.teWeinig?"Te weinig":"Halen"}</span><span style="flex:1">${esc(x.tekst)}${x.teWeinig ? `<span class="small" style="display:block">Nog maar ±${esc(fmtHoeveel(x.heb, x.it.inhoud.e))} in huis</span>` : ""}${pp ? `<span class="small" style="display:block">${esc(pp)} per ${r.soort==="Bakken"?"stuk":"persoon"}</span>` : ""}${koppelSelect(x, "data-rkop", i)}</span><button class="btn small ghost" data-geeneten="${i}" aria-label="${esc(x.n)} is geen eten" title="Geen eten, verplaats naar benodigdheden">Geen eten</button></div>`; }).join("")}</div>
-      ${(() => { const vs = vervangVoorstellen(r.ingredienten); return vs.length ? `<div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Jullie vervangers</div>${vs.map(v => `<div class="row" style="justify-content:space-between"><span class="small">${esc(v.oud)} → <b>${esc(v.nieuw)}</b></span><button class="btn small ghost" data-vv="${v.i}">Vervangen</button></div>`).join("")}${vs.length > 1 ? `<button class="btn small primary" data-vv="alle">Alles vervangen</button>` : ""}</div>` : ""; })()}
+      ${(() => { const vs = vervangVoorstellen(r.ingredienten); return vs.length ? `<div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Jullie vervangers</div>${vs.map(v => `<div class="row" style="justify-content:space-between"><div class="vvrij"><span class="small">${esc(v.oud)} wordt:</span><input type="text" data-vvin="${v.i}" value="${esc(v.nieuw)}" aria-label="Vervanger voor ${esc(v.oud)}, pas gerust aan"></div><button class="btn small ghost" data-vv="${v.i}">Vervangen</button></div>`).join("")}<p class="small" style="margin:0">Pas de tekst gerust aan voordat je op Vervangen tikt, bijvoorbeeld de hoeveelheid.</p>${vs.length > 1 ? `<button class="btn small primary" data-vv="alle">Alles vervangen</button>` : ""}</div>` : ""; })()}
       ${r.bron && /^https:\/\//.test(r.bron) ? `<a href="${esc(r.bron)}" target="_blank" rel="noopener" class="small">Origineel recept openen</a>` : ""}
       ${(() => { const sp = [...new Set([...(r.benodigdheden||[]), ...(r.ingredienten||[]).filter(isSpullen)])]; return sp.length ? `<details><summary><b>Benodigdheden</b> <span class="small">(niet op de boodschappenlijst)</span></summary>${sp.map((x, j) => `<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(x)}</span><button class="btn small ghost" data-weleten="${j}">Is eten</button></div>`).join("")}</details>` : ""; })()}
       ${r.stappen ? `<details><summary><b>Bereiding</b></summary><p style="white-space:pre-wrap">${esc(r.stappen)}</p></details>` : ""}
@@ -1491,7 +1493,7 @@ function receptSheet(id){
     if (b.hasAttribute("data-close")) return closeSheet();
     if (b.dataset.vv){
       const vs = vervangVoorstellen(r.ingredienten); const nieuw = (r.ingredienten||[]).slice();
-      for (const v of vs) if (b.dataset.vv === "alle" || +b.dataset.vv === v.i) nieuw[v.i] = v.nieuw;
+      for (const v of vs) if (b.dataset.vv === "alle" || +b.dataset.vv === v.i){ const inp = sh.querySelector(`[data-vvin="${v.i}"]`); const t = inp ? inp.value.trim().slice(0, 80) : ""; nieuw[v.i] = t || v.nieuw; }
       r.ingredienten = nieuw; await store.saveRecept(r); teken(); toast("Vervangen in het recept"); return;
     }
     if (b.dataset.rp){ pers = Math.max(1, Math.min(40, pers + +b.dataset.rp)); teken(); return; }
@@ -2446,6 +2448,7 @@ document.addEventListener("click", async ev => {
     return editSheet(newItem({naam: g.gerecht, cat: MAALTIJD_CAT, plek: PLEKKEN.find(isVriezer) || "Koelkast", aantal: 1, bron: "menu", allergenen: Object.assign({}, info.al)}), {titel: "Restje bewaren"}); }
   if (d.act === "tellen") return telSheet();
   if (d.act === "restaurant") return restaurantFlow();
+  if (d.vedit){ const v = vervangers()[+d.vedit]; if (!v) return; S.vvEditVan = v.van; $("#vv-van").value = v.van; $("#vv-naar").value = v.naar; $("#vv-hoeveel").value = v.hoeveel ? fmtGetal(v.hoeveel, v.eenheid) + " " + (v.eenheid || "") : ""; $("#vvSave").innerHTML = I.check + "Opslaan"; $("#vv-naar").focus(); $("#vvForm").scrollIntoView({block:"center"}); return; }
   if (d.vdel){ S.settings.vervangers = vervangers().filter((_, i) => i !== +d.vdel); store.saveSettings(); return; }
   if (d.pldel){
     const n = [...S.items.values()].filter(i => i.plek === d.pldel).length;
@@ -2593,7 +2596,10 @@ document.addEventListener("submit", ev => {
     if (!van || !naar){ toast("Vul in wat je vervangt en waardoor."); return; }
     const h = $("#vv-hoeveel").value.trim(); const pr = h ? parseRegel(h + " x") : null;
     const regel = {van, naar, hoeveel: pr && pr.aantal ? pr.aantal : null, eenheid: pr && pr.aantal ? pr.eenheid : ""};
-    S.settings.vervangers = [...vervangers().filter(r => norm(r.van) !== norm(van)), regel];
+    const oud = S.vvEditVan; S.vvEditVan = null;
+    const lijst = vervangers().slice(); const pos = lijst.findIndex(r => norm(r.van) === norm(oud || van));
+    if (pos >= 0) lijst[pos] = regel; else lijst.push(regel);
+    S.settings.vervangers = lijst.filter((r, i) => i === (pos >= 0 ? pos : lijst.length - 1) || norm(r.van) !== norm(van));
     store.saveSettings(); toast("Vervanger bewaard"); return;
   }
   if (ev.target.id === "plekForm"){
