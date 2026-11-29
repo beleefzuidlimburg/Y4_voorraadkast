@@ -2213,12 +2213,16 @@ async function zetOpLijst(rows, stil){
   if (!stil) toast(n ? `${n} op de boodschappenlijst gezet` : "Staat al op de lijst");
   return n;
 }
-async function strepenAf(rows){
+async function strepenAf(rows, fr){
   let op = 0;
   for (const r of rows){
     if (!r.thuis || r.pakket || !r.it) continue;
     const it = clone(S.items.get(r.it.id)); if (!it) continue;
-    if (r.nodig != null){ verbruikErbij(it, it.inhoud && it.inhoud.n ? r.nodig / it.inhoud.n : 1); gebruik(it, r.nodig); } else { verbruikErbij(it, 1); it.aantal = Math.max(0, (it.aantal||0) - 1); it.open = null; }
+    const f = fr && fr[r.it.id] != null ? fr[r.it.id] : 1;
+    if (f <= 0) continue;
+    if (f < 1 && r.nodig == null && it.inhoud && it.inhoud.n){ const h = it.inhoud.n * f; verbruikErbij(it, f); gebruik(it, h); }
+    else if (r.nodig != null){ const h = r.nodig * f; verbruikErbij(it, it.inhoud && it.inhoud.n ? h / it.inhoud.n : f); gebruik(it, h); }
+    else { verbruikErbij(it, 1); it.aantal = Math.max(0, (it.aantal||0) - 1); it.open = null; }
     if (it.aantal === 0){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; op++; }
     await store.saveItem(it);
   }
@@ -2284,9 +2288,14 @@ function geraakteItems(g, soort){
 function bevestigKoken(wk, k, soort){
   const w = S.menu[wk]; const g = w && w.dagen && w.dagen[k]; if (!g) return;
   const its = [...new Map(geraakteItems(g, soort).map(i => [i.id, i])).values()];
+  const kRows = soort === "gekookt" ? gerechtInfo(g, dagFactor(g)).rows : [];
   const woord = soort === "gekookt" ? "Gekookt" : "Gegeten";
   const sh = openSheet(sheetHead(`${g.gerecht}: ${woord.toLowerCase()}?`) + `<div class="body">
-    ${its.length ? `<p class="small" style="margin:0">Dit gaat van de voorraad af:</p><div class="ingr">${its.map(i => `<span class="tag thuis">${esc(i.naam)}</span>`).join("")}</div>` : `<p class="small" style="margin:0">Er gaat niets van de voorraad af.</p>`}
+    ${!its.length ? `<p class="small" style="margin:0">Er gaat niets van de voorraad af.</p>` : soort === "gekookt" ? `<p class="small" style="margin:0">Dit gaat van de voorraad af. Minder gebruikt, bijv. een halve zak friet? Kies dan hoeveel.</p>
+      <div class="list">${its.map(i => { const r = kRows.find(x => x.it && x.it.id === i.id) || {}; const heel = r.nodig != null && i.inhoud && i.inhoud.n ? fmtHoeveel(r.nodig, i.inhoud.e) : i.inhoud && i.inhoud.n ? "hele " + (/zak/i.test(i.naam) ? "zak" : "verpakking") : "1";
+        const kan = r.nodig != null || (i.inhoud && i.inhoud.n);
+        return `<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><span style="flex:1;min-width:0"><b>${esc(i.naam)}</b></span><select data-kfrac="${esc(i.id)}" style="width:auto;min-width:0;flex:0 0 auto">${(kan ? [[1, "Alles (" + heel + ")"], [0.75, "¾"], [0.5, "de helft"], [0.25, "¼"], [0, "niets"]] : [[1, heel], [0, "niets"]]).map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("")}</select></div>`; }).join("")}</div>`
+      : `<p class="small" style="margin:0">Dit gaat van de voorraad af:</p><div class="ingr">${its.map(i => `<span class="tag thuis">${esc(i.naam)}</span>`).join("")}</div>`}
     <p class="small" style="margin:0">Het gerecht blijft in het weekmenu staan met een vinkje. Vergist? Dan kun je het terugdraaien.</p>
     <div class="row"><button class="btn primary" id="k-ja" style="flex:1 1 140px">${I.check}Ja, ${woord.toLowerCase()}</button><button class="btn ghost" data-close>Nee, nog niet</button></div></div>`);
   sh.addEventListener("click", async ev => {
@@ -2295,7 +2304,8 @@ function bevestigKoken(wk, k, soort){
     if (b.id !== "k-ja") return;
     const undo = its.map(i => { const o = {id: i.id}; UNDO_VELDEN.forEach(v => { o[v] = i[v] === undefined ? null : clone(i[v]); }); return o; });
     closeSheet();
-    if (soort === "kk") await maaltijdGegeten(wk, k); else if (soort === "mn") await meeGegeten(wk, k); else await menuGekookt(wk, k);
+    const fr = {}; sh.querySelectorAll("[data-kfrac]").forEach(x => { fr[x.dataset.kfrac] = +x.value; });
+    if (soort === "kk") await maaltijdGegeten(wk, k); else if (soort === "mn") await meeGegeten(wk, k); else await menuGekookt(wk, k, fr);
     const g2 = ((S.menu[wk] || {}).dagen || {})[k]; if (g2){ g2.undo = undo; await store.saveWeek(wk); }
     toast(`${g.gerecht}: ${woord.toLowerCase()}`, "Ongedaan maken", () => kokenTerug(wk, k));
   });
@@ -2350,9 +2360,9 @@ function vandaagKoken(){
   const wk = weekId(ma), week = S.menu[wk];
   return gerechtKeys(week, DAG_KEYS[wd]).map(k => ({wk, k, g: week.dagen[k]})).filter(x => x.g && x.g.gerecht && !x.g.gekookt && !x.g.extern);
 }
-async function menuGekookt(wk, k){
+async function menuGekookt(wk, k, fr){
   const w = S.menu[wk]; const g = w && w.dagen && w.dagen[k]; if (!g) return;
-  await strepenAf(gerechtInfo(g, dagFactor(g)).rows);
+  await strepenAf(gerechtInfo(g, dagFactor(g)).rows, fr);
   g.gekookt = true; await store.saveWeek(wk);
 }
 
