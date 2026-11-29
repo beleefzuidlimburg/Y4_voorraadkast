@@ -1720,7 +1720,7 @@ function viewWeek(){
     const halen = info.rows.filter(r => !r.thuis).length;
     if (!g.gekookt) totHalen += halen;
     return `<div class="dgerecht${g.gekookt ? " klaar" : ""}">${keys.length > 1 || g.moment && g.moment !== "Avondeten" ? `<div class="moment">${esc(g.moment || "Avondeten")}</div>` : ""}
-      <div class="gerecht">${g.receptId && S.recepten[g.receptId] ? `<button class="linkbtn" data-recept="${esc(g.receptId)}">${esc(g.gerecht)} ›</button>` : esc(g.gerecht)}${g.gekookt?` <span class="tag ok">${I.ok}Gegeten</span>`:""}</div>
+      <div class="gerecht">${g.receptId && S.recepten[g.receptId] ? `<button class="linkbtn" data-recept="${esc(g.receptId)}" data-rwk="${esc(id)}" data-rdag="${esc(k)}">${esc(g.gerecht)} ›</button>` : esc(g.gerecht)}${g.gekookt?` <span class="tag ok">${I.ok}Gegeten</span>`:""}</div>
       ${g.kantKlaar ? (() => { const m = S.items.get(g.kantKlaar); const vr = m && isVriezer(m.plek);
         return `<div class="small">${m ? `${m.cat === MAALTIJD_CAT ? "Al gemaakt" : "Uit de voorraad"} · ${esc((m.plek || "").toLowerCase())}` : "Uit de voorraad"}${g.gekookt || !m || m.cat !== MAALTIJD_CAT ? "" : ` · ${esc(g.kkAantal || 1)} ${(g.kkAantal||1) > 1 ? "bakjes" : "bakje"}`}</div>${!g.gekookt && vr ? `<div class="ingr"><span class="tag ${g.ontdooid ? "thuis" : "halen"}">${g.ontdooid ? "Ligt te ontdooien" : `${dagNaamVan(DAG_KEYS[(DAG_KEYS.indexOf(dagVan(k)) + 6) % 7])} ontdooien`}</span></div>` : ""}`; })() :
       g.meenemen ? meeTags(g) : g.extern ? `<div class="small">Niet koken vandaag</div>` : `<div class="small">${wieTekst(g)}${g.gekookt ? "" : halen ? ` · <b>${halen} nog halen</b>` : info.rows.length ? " · alles in huis" : ""}</div>`}
@@ -1872,9 +1872,12 @@ function perPersoon(ingr, i, basis){
   const pr = parseRegel(line); if (pr.aantal == null) return "";
   return fmtGetal(pr.aantal / basis, pr.eenheid) + (pr.eenheid ? " " + pr.eenheid : "");
 }
-function receptSheet(id){
+function receptSheet(id, wk, dk){
   const r = S.recepten[id]; if (!r) return;
-  let pers = +r.personen || stdPersonen();
+  // Geopend vanuit het weekmenu: het aantal personen hoort bij die dag en wordt daar ook bewaard
+  const wg = () => wk && dk ? (((S.menu[wk] || {}).dagen || {})[dk] || null) : null;
+  const wg0 = wg() && wg().receptId === id ? wg() : null; if (!wg0) wk = dk = null;
+  let pers = wg0 ? (+wg0.personen || +r.personen || stdPersonen()) : (+r.personen || stdPersonen());
   const basis = +r.personen || stdPersonen();
   const sh = openSheet(sheetHead(r.naam) + `<div class="body" id="rbody"></div>`);
   const teken = () => {
@@ -1885,7 +1888,7 @@ function receptSheet(id){
       <div class="row" style="gap:6px;margin-top:-4px"><button class="btn small ghost" id="r-fotowissel">${I.cam}${r.foto ? "Andere foto" : "Foto toevoegen"}</button>${r.foto ? `<button class="btn small ghost" id="r-fotoweg2">Foto weg</button>` : ""}</div>
       <div class="row" style="gap:6px"><button class="btn small ghost" id="r-edit2">Recept aanpassen</button></div>
       ${r.pakket ? `<div class="banner info"><div><b>Verspakket</b>Wat in het pakket zit hoeft niet gekocht te worden. Mag iets niet? Tik op Weglaten. Wat je zelf toevoegt, komt wel op de boodschappenlijst.</div></div>` : ""}
-      <div class="pers"><span><b>${isStuks(r.soort) ? "Hoeveel stuks maken we?" : "Met hoeveel personen eten we?"}</b><span class="small" style="display:block">Het recept is voor ${esc(basis)}. De hoeveelheden rekent de app om.</span></span><div class="stepper"><button data-rp="-1" aria-label="Minder">−</button><output>${pers}</output><button data-rp="1" aria-label="Meer">+</button></div></div>
+      <div class="pers"><span><b>${isStuks(r.soort) ? "Hoeveel stuks maken we?" : "Met hoeveel personen eten we?"}</b><span class="small" style="display:block">Het recept is voor ${esc(basis)}. De hoeveelheden rekent de app om.${wk ? ` Dit geldt ook voor ${esc(dagNaamVan(dk).toLowerCase())} in het weekmenu.` : ""}</span></span><div class="stepper"><button data-rp="-1" aria-label="Minder">−</button><output>${pers}</output><button data-rp="1" aria-label="Meer">+</button></div></div>
       <div id="verdict">${verdictHtml({allergenen: info.al})}</div>
       ${info.onbekendeIngr ? `<p class="small">${info.onbekendeIngr} ingrediënt${info.onbekendeIngr>1?"en staan":" staat"} nog niet in de app. Daarvan weet de app de allergenen nog niet.</p>` : ""}
       <div class="ilist">${info.rows.map((x, i) => { const pp = perPersoon(receptRegels(r).lines, i, basis); return `<div class="irow"><span class="st ${x.thuis?"thuis":"halen"}">${x.pakket?"In pakket":x.altijd?"Altijd":x.thuis?"In huis":x.teWeinig?"Te weinig":"Halen"}</span><span style="flex:1">${esc(x.tekst)}${x.teWeinig ? `<span class="small" style="display:block">Nog maar ±${esc(fmtHoeveel(x.heb, x.it.inhoud.e))} in huis</span>` : ""}${pp ? `<span class="small" style="display:block">${esc(pp)} per ${r.soort==="Bakken"?"stuk":"persoon"}</span>` : ""}${x.pakket || x.altijd ? "" : koppelSelect(x, "data-rkop", i)}</span>${x.altijd ? "" : x.pakket ? `<button class="btn small ghost" data-weg="${i}" aria-label="${esc(x.n)} weglaten">Weglaten</button>` : `<button class="btn small ghost" data-geeneten="${i}" aria-label="${esc(x.n)} is geen eten" title="Geen eten, verplaats naar benodigdheden">Geen eten</button>`}</div>`; }).join("")}</div>
@@ -1949,7 +1952,9 @@ function receptSheet(id){
       r.weggelaten = r.weggelaten.filter(x => x !== l); r.ingredienten = [...(r.ingredienten || []), l];
       await store.saveRecept(r); teken(); return;
     }
-    if (b.dataset.rp){ pers = Math.max(1, Math.min(40, pers + +b.dataset.rp)); teken(); return; }
+    if (b.dataset.rp){ pers = Math.max(1, Math.min(40, pers + +b.dataset.rp)); teken();
+      const g = wg(); if (g){ g.personen = pers; g.basisPersonen = basis; await store.saveWeek(wk); }
+      return; }
     if (b.dataset.geeneten){
       const lijn = (r.ingredienten || []).filter(x => x && !isSpullen(x) && !isNotitie(x))[+b.dataset.geeneten]; if (!lijn) return;
       const naam = norm(parseRegel(lijn).naam);
@@ -3162,7 +3167,7 @@ document.addEventListener("click", async ev => {
   if (d.mview){ S.menuView = d.mview; lsSet("vk.menuView", d.mview); render(); return; }
   if (d.rfilter){ S.receptFilter = d.rfilter; render(); return; }
   if (d.wfilter){ S.winkelFilter = d.wfilter; render(); return; }
-  if (d.recept){ return receptSheet(d.recept); }
+  if (d.recept){ return receptSheet(d.recept, d.rwk, d.rdag); }
   if (d.act === "rnieuw"){ return receptEdit({}); }
   if (d.weekkopie){ return weekKopieSheet(d.weekkopie); }
   if (d.ruil){ return ruilSheet(d.wk, d.ruil); }
