@@ -332,6 +332,8 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .samen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
 .samen select{font-size:.85rem;padding:4px 6px;max-width:100%;flex:1 1 160px}
 .irow .kopsel{display:block;margin-top:4px;width:100%}
+.pnotitie{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.pnotitie.klaar{opacity:.6}
 .kopknop{display:flex;align-items:center;gap:6px;width:100%;margin-top:4px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:.88rem;color:var(--fg);min-height:40px;cursor:pointer}
 .kopknop span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kopknop.leeg span{color:var(--muted)}
@@ -642,6 +644,16 @@ const store = {
     if (S.mode === "gedeeld") return queued("items/"+id, () => db.collection("items").doc(id).delete()).catch(writeFail);
     persistLocal(); return Promise.resolve();
   },
+  savePilot(n){
+    S.pilot = S.pilot || {}; S.pilot[n.id] = n; render();
+    if (S.mode === "gedeeld"){ const body = clone(n); delete body.id; return queued("pilot/"+n.id, () => db.collection("pilot").doc(n.id).set(body)).catch(writeFail); }
+    persistLocal(); return Promise.resolve();
+  },
+  deletePilot(id){
+    if (S.pilot) delete S.pilot[id]; render();
+    if (S.mode === "gedeeld") return queued("pilot/"+id, () => db.collection("pilot").doc(id).delete()).catch(writeFail);
+    persistLocal(); return Promise.resolve();
+  },
   saveRecept(r){
     r.bijgewerkt = Date.now(); S.recepten[r.id] = r; render();
     if (S.mode === "gedeeld"){ const body = clone(r); delete body.id; return queued("recepten/"+r.id, () => db.collection("recepten").doc(r.id).set(body)).catch(writeFail); }
@@ -664,7 +676,7 @@ const store = {
     persistLocal(); return Promise.resolve();
   }
 };
-function persistLocal(){ lsSet("vk.local", {items:[...S.items.values()], settings:S.settings, menu:S.menu, recepten:S.recepten}); }
+function persistLocal(){ lsSet("vk.local", {items:[...S.items.values()], settings:S.settings, menu:S.menu, recepten:S.recepten, pilot:S.pilot || {}}); }
 function writeFail(e){
   console.warn("opslaan mislukt", e);
   if (e && e.code === "quota_exceeded") toast("De opslag is vol. Verwijder oude producten.");
@@ -685,7 +697,7 @@ async function initStore(){
   try { d = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch { d = null; }
   if (!d){
     const loc = lsGet("vk.local", null);
-    if (loc){ (loc.items||[]).forEach(it => S.items.set(it.id, it)); if (loc.settings) S.settings = loc.settings; if (loc.menu) S.menu = loc.menu; if (loc.recepten) S.recepten = loc.recepten; }
+    if (loc){ (loc.items||[]).forEach(it => S.items.set(it.id, it)); if (loc.settings) S.settings = loc.settings; if (loc.menu) S.menu = loc.menu; if (loc.recepten) S.recepten = loc.recepten; if (loc.pilot) S.pilot = loc.pilot; }
     S.settingsLoaded = true;
     setSync("local","Alleen op dit apparaat");
     render(); return;
@@ -704,6 +716,10 @@ async function initStore(){
   }, err => { console.warn(err); });
   db.collection("menu").onSnapshot(snap => {
     S.menu = Object.fromEntries(snap.docs.map(doc => [doc.id, clone(doc.data())]));
+    render();
+  }, err => { console.warn(err); });
+  db.collection("pilot").onSnapshot(snap => {
+    S.pilot = Object.fromEntries(snap.docs.map(doc => [doc.id, Object.assign(clone(doc.data()), {id: doc.id})]));
     render();
   }, err => { console.warn(err); });
   db.doc("huis/instellingen").onSnapshot(snap => {
@@ -1337,6 +1353,73 @@ function viewFinancieel(){
     </div>
   </div>`;
 }
+// ---------- Pilot-notities: tijdens de proefweek opschrijven wat opvalt, gedeeld tussen beide telefoons ----------
+const PILOT_SOORTEN = [["fout","Gaat fout"],["wens","Wens"],["vraag","Vraag"],["tip","Goed zo"]];
+const PLEK_NAMEN = {voorraad:"Voorraad", scan:"Toevoegen", menu:"Menu", lijst:"Boodschappen", gezin:"Instellingen"};
+function pilotLijst(){ return Object.values(S.pilot || {}).filter(n => n && n.tekst).sort((a, b) => (b.op || 0) - (a.op || 0)); }
+function pilotTijd(ms){ const d = new Date(ms || 0); return DAGEN[(d.getDay()+6)%7].slice(0,2).toLowerCase() + " " + d.getDate() + " " + MAANDEN[d.getMonth()] + ", " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
+function pilotSoort(k){ return (PILOT_SOORTEN.find(x => x[0] === k) || [k, "Opmerking"])[1]; }
+function pilotPanel(){
+  const l = pilotLijst(), open = l.filter(n => !n.klaar).length;
+  return `<div class="panel" id="pilotPanel" style="margin-bottom:18px">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">📝 Pilot-notities</h2><span class="small">${l.length ? `${l.length} notitie${l.length>1?"s":""}${open !== l.length ? `, ${open} open` : ""}` : "Nog leeg"}</span></div>
+    <p class="small" style="margin:0">Proefweek: schrijf hier op wat fout gaat, wat je mist of wat handig is. Datum, tijd en wie worden vanzelf ingevuld. Jullie zien elkaars notities. Volgende week lopen we ze samen door.</p>
+    <div class="row"><button class="btn primary" data-act="pilotnieuw">${I.plus}Notitie schrijven</button>${l.length ? `<button class="btn ghost" data-act="pilotdeel">${I.copy}Alles delen of kopiëren</button>` : ""}</div>
+    ${l.length ? `<div class="list">${l.map(n => `<div class="pnotitie${n.klaar ? " klaar" : ""}">
+      <div class="small"><b>${esc(pilotSoort(n.soort))}</b> · ${esc(pilotTijd(n.op))} · ${esc(n.wie || "?")}${n.waar ? " · bij " + esc(n.waar) : ""}</div>
+      <div style="white-space:pre-wrap">${esc(n.tekst)}</div>
+      ${n.foto && /^data:image\//.test(n.foto) ? `<img src="${esc(n.foto)}" alt="Foto bij notitie" style="max-width:180px;max-height:180px;border-radius:10px;margin-top:6px;object-fit:cover">` : ""}
+      <div class="row" style="gap:6px;margin-top:6px"><button class="btn small ghost" data-pilotklaar="${esc(n.id)}">${n.klaar ? "Weer open" : `${I.check}Besproken`}</button><button class="btn small ghost" data-pilotedit="${esc(n.id)}">Aanpassen</button></div>
+    </div>`).join("")}</div>` : ""}
+  </div>`;
+}
+function pilotSheet(id){
+  const oud = id && S.pilot && S.pilot[id] ? clone(S.pilot[id]) : null;
+  const ps = (S.settings.personen || []).map(p => p.naam).filter(Boolean);
+  let wie = oud ? oud.wie : (lsGet("vk.pilotWie", "") || ps[0] || ""), soort = oud ? oud.soort : "fout", foto = oud ? oud.foto || "" : "";
+  const waar = oud ? oud.waar || "" : (PLEK_NAMEN[S.vorigeTab || ""] || "");
+  const sh = openSheet(sheetHead(oud ? "Notitie aanpassen" : "Pilot-notitie") + `<div class="body">
+    <div class="f"><span>Wat is het?</span><div class="quick">${PILOT_SOORTEN.map(([k, t]) => `<button type="button" class="chip" data-psoort="${k}" aria-pressed="${soort === k}">${esc(t)}</button>`).join("")}</div></div>
+    <label class="f"><span>Wat viel op?</span><textarea id="pi-tekst" rows="5" placeholder="Bijv. bij het weekmenu zag ik oranje terwijl het in huis was">${esc(oud ? oud.tekst : "")}</textarea></label>
+    <label class="f"><span>Waar in de app (mag leeg)</span><input type="text" id="pi-waar" value="${esc(waar)}" placeholder="Bijv. Menu, recept boerenkool"></label>
+    <div class="f"><span>Wie schrijft?</span><div class="quick">${ps.map(n => `<button type="button" class="chip" data-pwie="${esc(n)}" aria-pressed="${wie === n}">${esc(n)}</button>`).join("")}</div></div>
+    <div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Foto of schermafbeelding (mag leeg)</div><div id="pi-fotovak">${foto ? `<img src="${esc(foto)}" alt="" style="max-width:100%;max-height:200px;border-radius:10px">` : ""}</div>
+      <div class="row"><button type="button" class="btn small ghost" id="pi-foto">${I.cam}${foto ? "Andere foto" : "Foto toevoegen"}</button>${foto ? `<button type="button" class="btn small ghost" id="pi-fotoweg">Foto weg</button>` : ""}</div></div>
+    <div class="row"><button class="btn primary" id="pi-save" style="flex:1 1 160px">${I.check}Bewaren</button>${oud ? `<button class="btn danger" id="pi-del">${I.trash}Weg</button>` : ""}</div>
+  </div>`);
+  setTimeout(() => { try{ $("#pi-tekst", sh).focus(); }catch{} }, 80);
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    if (b.dataset.psoort){ soort = b.dataset.psoort; sh.querySelectorAll("[data-psoort]").forEach(x => x.setAttribute("aria-pressed", x === b)); return; }
+    if (b.dataset.pwie){ wie = b.dataset.pwie; sh.querySelectorAll("[data-pwie]").forEach(x => x.setAttribute("aria-pressed", x === b)); return; }
+    if (b.id === "pi-foto"){
+      pickFile("fileBon", async f => {
+        try{ const blob = await scaledBlob(f, 900); foto = await new Promise((ok, nee) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = nee; fr.readAsDataURL(blob); });
+          $("#pi-fotovak", sh).innerHTML = `<img src="${esc(foto)}" alt="" style="max-width:100%;max-height:200px;border-radius:10px">`; b.textContent = "Andere foto"; }
+        catch{ toast("Deze foto kon niet geopend worden."); }
+      }); return;
+    }
+    if (b.id === "pi-fotoweg"){ foto = ""; $("#pi-fotovak", sh).innerHTML = ""; b.remove(); return; }
+    if (b.id === "pi-del"){ await store.deletePilot(oud.id); closeSheet(); toast("Notitie weggehaald"); return; }
+    if (b.id === "pi-save"){
+      const tekst = $("#pi-tekst", sh).value.trim(); if (!tekst){ toast("Schrijf eerst wat er opviel."); return; }
+      if (wie) lsSet("vk.pilotWie", wie);
+      const n = Object.assign(oud || {id: "n-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), op: Date.now(), klaar: false}, {tekst: tekst.slice(0, 2000), soort, wie: wie || (window.voorraadEmail || ""), waar: $("#pi-waar", sh).value.trim().slice(0, 80), foto, versie: typeof APP_VERSIE !== "undefined" ? APP_VERSIE : "", bijgewerkt: Date.now()});
+      await store.savePilot(n); closeSheet(); toast("Notitie bewaard. Dank je!");
+    }
+  });
+}
+function pilotTekst(){
+  const l = pilotLijst().slice().reverse();
+  return "Pilot-notities voorraadkast (" + l.length + ")\n\n" + l.map((n, i) => `${i+1}. [${pilotSoort(n.soort)}] ${pilotTijd(n.op)} · ${n.wie || "?"}${n.waar ? " · bij " + n.waar : ""}${n.versie ? " · versie " + n.versie : ""}${n.klaar ? " · besproken" : ""}${n.foto ? " · met foto" : ""}\n${n.tekst}`).join("\n\n");
+}
+async function pilotDelen(){
+  const txt = pilotTekst();
+  if (navigator.share){ try{ await navigator.share({title: "Pilot-notities", text: txt}); return; }catch(e){ if (e && e.name === "AbortError") return; } }
+  try{ await navigator.clipboard.writeText(txt); toast("Notities gekopieerd. Plak ze in een bericht of in Notities."); }
+  catch{ const sh = openSheet(sheetHead("Pilot-notities") + `<div class="body"><textarea rows="14" readonly>${esc(txt)}</textarea><p class="small">Houd je vinger op de tekst en kies Alles selecteren en Kopieer.</p></div>`); sh.addEventListener("click", ev => { if (ev.target.closest("[data-close]")) closeSheet(); }); }
+}
 function viewGezin(){
   const ps = S.settings.personen || [];
   const html = ps.map((p, idx) => `<div class="person">
@@ -1350,7 +1433,7 @@ function viewGezin(){
     <p class="psum">${persoonSamenvatting(p)}</p></div>
     ${ps.length>1?`<div><button class="btn small ghost" data-pdel="${esc(p.id)}">${I.trash}Verwijderen</button></div>`:""}
   </div>`).join("");
-  return `<h2 class="sectiekop">Gezin en allergieën</h2><div class="cols two">${html}</div>
+  return pilotPanel() + `<h2 class="sectiekop">Gezin en allergieën</h2><div class="cols two">${html}</div>
   <div style="height:14px"></div>
   <div class="row"><button class="btn ghost" data-act="padd">${I.plus}Persoon toevoegen</button>${S.settings.ingesteld?"":`<button class="btn primary" data-act="pklaar">${I.check}Klopt zo</button>`}</div>
   <div style="height:22px"></div>
@@ -3132,13 +3215,13 @@ function bonReview(lijst, winkel, opKlaar){
 // ---------- events ----------
 document.querySelector("nav.tabs").addEventListener("click", ev => {
   const b = ev.target.closest("button[data-tab]"); if (!b) return;
-  S.tab = b.dataset.tab; lsSet("vk.tab", S.tab); window.scrollTo(0,0); render();
+  if (S.tab !== b.dataset.tab) S.vorigeTab = S.tab; S.tab = b.dataset.tab; lsSet("vk.tab", S.tab); window.scrollTo(0,0); render();
 });
 document.addEventListener("click", async ev => {
   if (ev.target.closest("#sheet")) return;
   const b = ev.target.closest("button"); if (!b) return;
   const d = b.dataset;
-  if (d.go){ S.tab = d.go; lsSet("vk.tab", S.tab); window.scrollTo(0,0); render(); return; }
+  if (d.go){ if (S.tab !== d.go) S.vorigeTab = S.tab; S.tab = d.go; lsSet("vk.tab", S.tab); window.scrollTo(0,0); render(); return; }
   if (d.plek){ S.filterPlek = S.filterPlek === d.plek ? "Alles" : d.plek; S.snelFilter = ""; render(); window.scrollTo(0, 0); return; }
   if (d.alles){ S.filterPlek = "Alles"; S.snelFilter = ""; render(); return; }
   if (d.insttab){ S.instTab = d.insttab; render(); return; }
@@ -3278,6 +3361,10 @@ document.addEventListener("click", async ev => {
   if (d.pal){ const p = S.settings.personen.find(x => x.id === d.pal); if (!p) return; p.allergie = p.allergie || {}; p.allergie[d.a] = !p.allergie[d.a]; store.saveSettings(); return; }
   if (d.psp){ const p = S.settings.personen.find(x => x.id === d.psp); if (!p) return; p.sporenMijden = !p.sporenMijden; store.saveSettings(); return; }
   if (d.pdel){ S.settings.personen = S.settings.personen.filter(x => x.id !== d.pdel); store.saveSettings(); return; }
+  if (d.act === "pilotnieuw"){ return pilotSheet(); }
+  if (d.act === "pilotdeel"){ return pilotDelen(); }
+  if (d.pilotedit){ return pilotSheet(d.pilotedit); }
+  if (d.pilotklaar){ const n = S.pilot && S.pilot[d.pilotklaar]; if (!n) return; await store.savePilot(Object.assign(clone(n), {klaar: !n.klaar})); return; }
   if (d.act === "padd"){ S.settings.personen.push({id:"p"+Date.now().toString(36), naam:"Nieuw", allergie:{gluten:false,ei:false,melk:false}, sporenMijden:true}); store.saveSettings(); return; }
   if (d.act === "pklaar"){ S.settings.ingesteld = true; store.saveSettings(); toast("Gezin opgeslagen"); return; }
 });
