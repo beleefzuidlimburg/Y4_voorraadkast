@@ -444,7 +444,9 @@ function syncPlekken(){
   const l = (S && S.settings && Array.isArray(S.settings.plekken) && S.settings.plekken.length) ? S.settings.plekken : STD_PLEKKEN;
   PLEKKEN.splice(0, PLEKKEN.length, ...l.filter(x => x !== "Overig"), "Overig");
 }
-const CATS = ["Groente & fruit","Brood & ontbijt","Zuivel & eieren","Vlees & vis","Pasta, rijst & bakken","Conserven & sauzen","Snacks & snoep","Drinken","Diepvries","Allergie-vrij","Maaltijden & restjes","Overig"];
+const CATS = ["Groente & fruit","Brood & ontbijt","Zuivel & eieren","Vlees & vis","Pasta, rijst & bakken","Conserven & sauzen","Snacks & snoep","Drinken","Diepvries","Allergie-vrij","Maaltijden & restjes","Huishouden (geen eten)","Overig"];
+const GEEN_ETEN_CAT = "Huishouden (geen eten)";
+const isGeenEten = it => !!it && it.cat === GEEN_ETEN_CAT;
 const MAALTIJD_CAT = "Maaltijden & restjes";
 const isVriezer = p => /vries|vriez/i.test(p || "");
 function maaltijden(){ return [...S.items.values()].filter(i => i.cat === MAALTIJD_CAT && (i.aantal||0) > 0).sort((a, b) => (a.naam||"").localeCompare(b.naam||"", "nl")); }
@@ -636,6 +638,7 @@ async function initSample(){
 // ---------- allergie logica ----------
 function persoonStatus(item, p){
   // geeft {niveau: 'nee'|'sporen'|'onb'|'ok', redenen:[]}
+  if (isGeenEten(item)) return {niveau: "ok", redenen: []};
   const al = item.allergenen || {};
   let niveau = "ok"; const redenen = [];
   const rank = {ok:0, onb:1, sporen:2, nee:3};
@@ -685,6 +688,7 @@ function afkorting(p){
 }
 // Compacte gekleurde bolletjes: rood = mag niet, oranje = sporen, grijs = nog controleren, groen = veilig
 function allergieStippen(item){
+  if (isGeenEten(item)) return "";
   const per = itemOordeel(item);
   const allergisch = per.filter(x => AL().some(a => x.p.allergie && x.p.allergie[a.k]));
   if (!allergisch.length) return "";
@@ -2093,6 +2097,7 @@ function editSheet(item, opts={}){
     <div class="f"><span>Te koop bij (kies er één of meer)</span><div class="quick" id="e-winkels">${[...new Set([...winkels(), ...winkelsVan(it)])].map(w => `<button type="button" class="chip" data-ewinkel="${esc(w)}" aria-pressed="${winkelsVan(it).includes(w)}">${esc(w)}</button>`).join("")}<button type="button" class="chip" id="e-winkelAnders">${I.plus}Andere winkel</button></div>
       <div class="row" id="e-winkelRij" hidden style="gap:8px;margin-top:6px"><input type="text" id="e-winkelNieuw" maxlength="24" placeholder="bijv. Slager of Markt" style="flex:1 1 140px"><button type="button" class="btn small ghost" id="e-winkelErbij">Erbij</button></div></div>
     <label class="f"><span>Link naar dit product in de webwinkel (mag leeg, bijv. van ah.nl)</span><input type="text" id="e-link" inputmode="url" autocomplete="off" value="${esc(it.link||"")}" placeholder="https://www.ah.nl/producten/…"></label>
+    <div id="e-eten" ${isGeenEten(it) ? "hidden" : ""}>
     <hr class="sep">
     <h2>Allergenen</h2>
     <p class="small" style="margin-top:-8px">Wat staat er op het etiket? Tik bij "Alles" om in één keer een hele kolom te kiezen, en pas daarna los aan wat anders is. Geen etiket, zoals vlees van de slager of brood van de bakker? Vraag het na en tik op de knop hieronder, of kies zelf per allergeen.</p>
@@ -2107,6 +2112,7 @@ function editSheet(item, opts={}){
       <button type="button" class="s-lekker" data-sm="${esc(p.id)}" data-v="lekker" aria-pressed="${(it.smaak||{})[p.id]==="lekker"}">Lekker</button>
       <button type="button" class="s-niet" data-sm="${esc(p.id)}" data-v="niet" aria-pressed="${(it.smaak||{})[p.id]==="niet"}">Niet lekker</button>
       <button type="button" class="s-geen" data-sm="${esc(p.id)}" data-v="" aria-pressed="${!(it.smaak||{})[p.id]}">–</button></div></div>`).join("")}
+    </div>
     <hr class="sep">
     <div class="row">
       <button class="btn primary" id="e-save" style="flex:1 1 160px">${I.check}Opslaan</button>
@@ -2243,6 +2249,7 @@ function bronTekst(it){
   return "Zelf ingevuld.";
 }
 function verdictHtml(it){
+  if (isGeenEten(it)) return `<div class="verdict ok"><strong>Geen eten</strong><span class="small">Huishouden, dus geen allergiecheck nodig.</span></div>`;
   const per = itemOordeel(it);
   const nee = per.filter(x=>x.niveau==="nee"), sp = per.filter(x=>x.niveau==="sporen"), onb = per.filter(x=>x.niveau==="onb");
   if (nee.length) return `<div class="verdict nee"><strong>Niet voor ${esc(names(nee))}</strong>${nee.map(x=>`<span class="small">${esc(x.p.naam)}: ${esc(x.redenen.join(", "))}</span>`).join("")}</div>`;
@@ -2482,6 +2489,7 @@ function matchItem(naam){
   if (!norm(naam)) return null;
   let best = null, score = 0;
   for (const it of S.items.values()){
+    if (isGeenEten(it)) continue;
     const sc = naamScore(naam, it.naam); if (sc === 1) return it;
     if (sc > score){ score = sc; best = it; }
   }
@@ -2730,6 +2738,7 @@ document.addEventListener("toggle", ev => {
 }, true);
 document.addEventListener("change", ev => {
   if (ev.target.id === "fPersoon"){ S.filterPersoon = ev.target.value; render(); }
+  if (ev.target.id === "e-cat"){ const e = $("#e-eten"); if (e) e.hidden = ev.target.value === GEEN_ETEN_CAT; return; }
   if (ev.target.id === "r-pakket"){ const v = $("#r-extraVak"), l = $("#r-ingrLabel"); if (v) v.hidden = !ev.target.checked; if (l) l.textContent = ev.target.checked ? "Wat zit er in het pakket? Eén per regel. Wat niet mag, haal je hier weg" : "Ingrediënten, één per regel (met hoeveelheid)"; return; }
   if (ev.target.id === "r-soort"){ const n = $("#r-soortNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
   if (ev.target.id === "e-ookplek"){ const n = $("#e-ookplekNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
