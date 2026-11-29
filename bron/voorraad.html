@@ -714,11 +714,18 @@ function renderBanner(){
   } else b.innerHTML = "";
 }
 
+// Eén product over twee plekken: bijv. altijd 1 pak melk in de koelkast, de rest in de kelder
+function delenVan(it){
+  const n = it.aantal || 0, hoofd = it.plek || "Overig", o = it.ook;
+  if (!o || !o.plek || o.plek === hoofd || n <= 0) return [{plek: hoofd, n}];
+  const k = Math.min(Math.max(1, +o.n || 1), n);
+  return [{plek: o.plek, n: k}, ...(n - k > 0 ? [{plek: hoofd, n: n - k}] : [])];
+}
 function viewVoorraad(){
   const all = [...S.items.values()].filter(i => (i.aantal||0) > 0 || !i.opLijst);
   const ps = S.settings.personen || [];
   let list = all;
-  if (S.filterPlek !== "Alles") list = list.filter(i => (i.plek||"Overig") === S.filterPlek);
+  if (S.filterPlek !== "Alles") list = list.filter(i => delenVan(i).some(d => d.plek === S.filterPlek));
   if (S.filterPersoon) list = list.filter(i => veiligVoor(i, S.filterPersoon) && (i.aantal||0) > 0);
   if (S.zoek){ const q = norm(S.zoek); list = list.filter(i => norm(i.naam + " " + (i.merk||"")).includes(q)); }
   const snel = S.snelFilter || "";
@@ -730,8 +737,8 @@ function viewVoorraad(){
   if (snel === "datum") list = list.filter(overDatum);
   const nBijna = all.filter(bijnaOp).length, nDatum = all.filter(overDatum).length;
   const tegels = S.weergave === "tegels";
-  const tellen = p => all.filter(i => (i.plek||"Overig") === p).length;
-  const extra = uniq(all.map(i => i.plek || "Overig").filter(p => !PLEKKEN.includes(p)));
+  const tellen = p => all.filter(i => delenVan(i).some(d => d.plek === p)).length;
+  const extra = uniq(all.flatMap(i => delenVan(i).map(d => d.plek)).filter(p => !PLEKKEN.includes(p)));
   const plekChips = ["Alles", ...PLEKKEN.filter(p => tellen(p)), ...extra].map(p => `<button class="chip" data-plek="${esc(p)}" aria-pressed="${S.filterPlek===p}">${esc(p)}</button>`).join("");
   const persOpts = `<option value="">Alles tonen</option>` + ps.map(p => `<option value="${esc(p.id)}" ${S.filterPersoon===p.id?"selected":""}>Veilig voor ${esc(p.naam)}</option>`).join("");
   const persoonActief = !!S.filterPersoon;
@@ -760,24 +767,25 @@ function viewVoorraad(){
   if (!list.length) return html + `<div class="empty"><p>Niets gevonden met deze filters.</p></div>`;
   const groups = {};
   list.sort((a,b) => (a.naam||"").localeCompare(b.naam||"", "nl"));
-  for (const it of list){ const g = it.plek || "Overig"; (groups[g] = groups[g] || []).push(it); }
+  for (const it of list) for (const dl of delenVan(it)){ if (S.filterPlek !== "Alles" && dl.plek !== S.filterPlek) continue; (groups[dl.plek] = groups[dl.plek] || []).push({it, dl}); }
   const order = [...PLEKKEN.filter(p => groups[p]), ...Object.keys(groups).filter(p => !PLEKKEN.includes(p))];
   const dicht = lsGet("vk.dicht", {});
   const open = g => S.zoek || snel ? true : !dicht[g];
-  html += `<div class="cols ${order.length>1 && !tegels?"two":""}">` + order.map(g => `<details class="group" data-groep="${esc(g)}" ${open(g) ? "open" : ""}><summary><h3><span>${esc(g)}</span><span>${groups[g].length}</span></h3></summary><div class="${tegels ? "tegels" : "list"}">${groups[g].map(tegels ? tegelRow : itemRow).join("")}</div></details>`).join("") + `</div>`;
+  html += `<div class="cols ${order.length>1 && !tegels?"two":""}">` + order.map(g => `<details class="group" data-groep="${esc(g)}" ${open(g) ? "open" : ""}><summary><h3><span>${esc(g)}</span><span>${groups[g].length}</span></h3></summary><div class="${tegels ? "tegels" : "list"}">${groups[g].map(x => (tegels ? tegelRow : itemRow)(x.it, x.dl)).join("")}</div></details>`).join("") + `</div>`;
   return html;
 }
-function tegelRow(it){
-  const n = it.aantal || 0;
+function tegelRow(it, dl){
+  const n = dl ? dl.n : (it.aantal || 0);
   const foto = it.foto && /^(data:image\/|https:\/\/)/.test(it.foto) ? `<img src="${esc(it.foto)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="tletter">${esc((it.naam||"?").charAt(0).toUpperCase())}</span>`;
   return `<div class="tegel ${n<=0?"leeg":""}">
     <button class="tmain" data-open="${esc(it.id)}" title="${esc([it.naam, inhoudTekst(it)].filter(Boolean).join(" · "))}"><span class="tfoto">${foto}<span class="tal">${allergieStippen(it)}</span></span><span class="tnaam">${esc(it.naam||"Naamloos")}</span></button>
     <div class="tstap"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
   </div>`;
 }
-function itemRow(it){
-  const n = it.aantal || 0;
-  const meta = [it.merk, inhoudTekst(it), openTekst(it), it.tht ? "THT " + fmtDate(it.tht) : "", prijsTekst(it)].filter(Boolean).join(" · ");
+function itemRow(it, dl){
+  const n = dl ? dl.n : (it.aantal || 0);
+  const gedeeld = dl && dl.n !== (it.aantal || 0);
+  const meta = [gedeeld ? `${it.aantal} in totaal` : "", it.merk, inhoudTekst(it), openTekst(it), it.tht ? "THT " + fmtDate(it.tht) : "", prijsTekst(it)].filter(Boolean).join(" · ");
   return `<div class="item ${n<=0?"leeg":""}">
     <button class="main" data-open="${esc(it.id)}">${fotoHtml(it)}<span class="mtekst"><span class="naam">${esc(it.naam||"Naamloos")}</span>${meta?`<span class="meta">${esc(meta)}</span>`:""}</span>${allergieStippen(it)}</button>
     <div class="stepper"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
@@ -1740,7 +1748,8 @@ function editSheet(item, opts={}){
       <label class="f"><span>Over in de open verpakking (mag leeg)</span><input type="text" id="e-open" autocomplete="off" value="${esc(it.open != null && it.inhoud ? fmtHoeveel(it.open, it.inhoud.e) : "")}" placeholder="bijv. 300 g"></label>
       <label class="f"><span>Gewone prijs per stuk (mag leeg)</span><input type="text" id="e-prijs" inputmode="decimal" autocomplete="off" value="${it.prijs ? String(it.prijs).replace(".", ",") : ""}" placeholder="€ 1,29"></label>
       <label class="f"><span>Op de lijst zetten als er nog … over zijn</span><input type="number" id="e-min" min="0" step="1" inputmode="numeric" value="${esc(it.min||0)}"></label>
-      <label class="f"><span>Plek</span><select id="e-plek">${(PLEKKEN.includes(it.plek)?PLEKKEN:[it.plek,...PLEKKEN]).map(p=>`<option ${it.plek===p?"selected":""}>${esc(p)}</option>`).join("")}<option value="__anders">Anders… (zelf typen)</option></select><input type="text" id="e-plekNieuw" maxlength="30" placeholder="bijv. Schuur" hidden style="margin-top:6px"></label>
+      <label class="f"><span>Ook altijd … in</span><span class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" id="e-ookn" min="1" max="9" inputmode="numeric" value="${esc((it.ook && it.ook.n) || 1)}" style="width:56px;flex:0 0 56px"><select id="e-ookplek" style="flex:1;min-width:0"><option value="">Nee, alles op één plek</option>${PLEKKEN.map(p => `<option ${it.ook && it.ook.plek === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></span></label>
+      <label class="f"><span>Plek (de rest)</span><select id="e-plek">${(PLEKKEN.includes(it.plek)?PLEKKEN:[it.plek,...PLEKKEN]).map(p=>`<option ${it.plek===p?"selected":""}>${esc(p)}</option>`).join("")}<option value="__anders">Anders… (zelf typen)</option></select><input type="text" id="e-plekNieuw" maxlength="30" placeholder="bijv. Schuur" hidden style="margin-top:6px"></label>
       <label class="f"><span>Soort</span><select id="e-cat">${CATS.map(p=>`<option ${it.cat===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
     </div>
     <label class="f"><span>Houdbaar tot (mag leeg)</span><input type="date" id="e-tht" value="${esc(it.tht||"")}"></label>
@@ -1845,6 +1854,8 @@ function readForm(it, sh){
   it.min = Math.max(0, Math.min(99, parseInt((($("#e-min", sh) || {}).value), 10) || 0));
   it.plek = $("#e-plek", sh).value; it.cat = $("#e-cat", sh).value;
   it.tht = $("#e-tht", sh).value || "";
+  const ookPlek = ($("#e-ookplek", sh) || {}).value || "";
+  it.ook = ookPlek ? {plek: ookPlek, n: Math.max(1, Math.min(9, parseInt(($("#e-ookn", sh) || {}).value, 10) || 1))} : null;
   const pk = $("#e-plek", sh);
   if (pk && pk.value === "__anders"){
     const nw = (($("#e-plekNieuw", sh) || {}).value || "").trim().slice(0, 30);
