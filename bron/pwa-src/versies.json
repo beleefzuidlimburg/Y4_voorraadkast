@@ -1,5 +1,13 @@
 [
  {
+  "versie": "5.4",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Klein streepjes-icoon bij producten die nog geen barcode hebben, en een filter 'Nog scannen'",
+   "Bij een product: 'Heeft geen barcode' (bijv. eieren), dan verdwijnt het icoon"
+  ]
+ },
+ {
   "versie": "5.3",
   "datum": "29 nov 2026",
   "nieuw": [

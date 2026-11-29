@@ -155,6 +155,9 @@ label.f > span{letter-spacing:.02em}
 .item .stepper output{min-width:24px;font-size:.92rem}
 .item .stepper.laag output{color:#B85C00}
 .item .stepper.nul output{color:var(--muted)}
+.geencodewrap{display:inline-flex;vertical-align:middle;margin-left:6px;color:var(--muted);opacity:.85}
+svg.geencode{width:16px;height:11px;flex:0 0 auto}
+.chip svg.geencode{margin-right:4px;vertical-align:-1px}
 .item .dbadge{font-size:.68rem;padding:0 5px;margin-top:1px}
 .list{gap:5px}
 .stippen{display:inline-flex;gap:3px;flex:none;margin-left:auto;padding-left:4px;align-items:center}
@@ -806,7 +809,8 @@ function viewVoorraad(){
   const overDatum = i => i.tht && i.tht <= over3;
   if (snel === "bijna") list = list.filter(bijnaOp);
   if (snel === "datum") list = list.filter(overDatum);
-  const nBijna = all.filter(bijnaOp).length, nDatum = all.filter(overDatum).length;
+  if (snel === "scan") list = list.filter(nogScannen);
+  const nBijna = all.filter(bijnaOp).length, nDatum = all.filter(overDatum).length, nScan = all.filter(nogScannen).length;
   const tegels = S.weergave === "tegels";
   const tellen = p => all.filter(i => delenVan(i).some(d => d.plek === p)).length;
   const extra = uniq(all.flatMap(i => delenVan(i).map(d => d.plek)).filter(p => !PLEKKEN.includes(p)));
@@ -822,6 +826,7 @@ function viewVoorraad(){
       <button class="chip" data-alles="1" aria-pressed="${!snel && S.filterPlek === "Alles"}">Alles</button>
       ${nBijna ? `<button class="chip" data-snel="bijna" aria-pressed="${snel === "bijna"}">Bijna op ${nBijna}</button>` : ""}
       ${nDatum ? `<button class="chip" data-snel="datum" aria-pressed="${snel === "datum"}">Datum ${nDatum}</button>` : ""}
+      ${nScan ? `<button class="chip" data-snel="scan" aria-pressed="${snel === "scan"}">${GEEN_CODE_ICOON}Nog scannen ${nScan}</button>` : ""}
       ${["Alles", ...PLEKKEN.filter(p => tellen(p)), ...extra].filter(p => p !== "Alles").map(p => `<button class="chip" data-plek="${esc(p)}" aria-pressed="${S.filterPlek===p}">${esc(p)}</button>`).join("")}
     </div>
     ${S.meerOpen ? `<div class="meerpaneel">
@@ -865,6 +870,13 @@ function datumStatus(it){
   if (dagen <= 3) return {k: "bijna", tekst: dagen === 1 ? "Morgen over datum" : `Nog ${dagen} dagen`, dagen};
   return null;
 }
+// Nog geen barcode? (en niet aangegeven dat het er geen heeft, zoals eieren of los fruit)
+const GEEN_CODE_ICOON = `<svg class="geencode" viewBox="0 0 20 14" aria-hidden="true"><path d="M2 2v10M5 2v10M8 2v10M11 2v10M14 2v10M17 2v10" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 1.6"/></svg>`;
+function nogScannen(it){
+  if (!it || it.ean || (it.eans || []).length || it.geenBarcode) return false;
+  if (it.bron === "los" || it.geenEtiket || it.cat === MAALTIJD_CAT || it.cat === "Groente & fruit") return false;
+  return true;
+}
 function itemRow(it, dl){
   const n = dl ? dl.n : (it.aantal || 0);
   const ds = datumStatus(it);
@@ -873,7 +885,7 @@ function itemRow(it, dl){
   const meta = [deelTekst(it, dl) || (gedeeld ? `${it.aantal} in totaal` : ""), openTekst(it)].filter(Boolean).join(" · ");
   const laag = n > 0 && (it.aantal || 0) <= (it.min || 0);
   return `<div class="item ${n<=0?"leeg":""} ${ds ? "d-" + ds.k : ""}">
-    <button class="main" data-open="${esc(it.id)}">${fotoHtml(it)}<span class="mtekst"><span class="naam">${esc(it.naam||"Naamloos")}</span>${ds ? `<span class="dbadge ${ds.k}">${ds.k === "over" ? "! over datum" : "⏳ " + esc(ds.tekst.toLowerCase())}</span>` : ""}${meta?`<span class="meta">${esc(meta)}</span>`:""}</span>${allergieStippen(it)}</button>
+    <button class="main" data-open="${esc(it.id)}">${fotoHtml(it)}<span class="mtekst"><span class="naam">${esc(it.naam||"Naamloos")}${nogScannen(it) ? `<span class="geencodewrap" title="Nog geen barcode">${GEEN_CODE_ICOON}</span>` : ""}</span>${ds ? `<span class="dbadge ${ds.k}">${ds.k === "over" ? "! over datum" : "⏳ " + esc(ds.tekst.toLowerCase())}</span>` : ""}${meta?`<span class="meta">${esc(meta)}</span>`:""}</span>${allergieStippen(it)}</button>
     <div class="stepper ${n <= 0 ? "nul" : laag ? "laag" : ""}"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
   </div>`;
 }
@@ -2127,7 +2139,7 @@ function editSheet(item, opts={}){
       <label class="f"><span>Soort</span><select id="e-cat">${CATS.map(p=>`<option ${it.cat===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
     </div>
     <label class="f"><span>Houdbaar tot (mag leeg)</span><input type="date" id="e-tht" value="${esc(it.tht||"")}"></label>
-    ${!isNew && !it.ean && !(it.eans || []).length ? `<div class="banner info" style="justify-content:space-between"><div><b>Nog geen barcode</b>Scan de barcode van de verpakking. Dan vult de app merk, foto en allergenen aan, en herkent hij het product voortaan.</div><button class="btn small primary" type="button" id="e-scan">${I.barcode}Scannen</button></div>` : ""}
+    ${!isNew && !it.ean && !(it.eans || []).length ? (it.geenBarcode ? `<p class="small" style="margin:0">Dit product heeft geen barcode. <button type="button" class="linkbtn" id="e-welcode">Toch wel een barcode?</button></p>` : `<div class="banner info" style="justify-content:space-between;flex-wrap:wrap"><div><b>Nog geen barcode</b>Scan de barcode van de verpakking. Dan vult de app merk, foto en allergenen aan, en herkent hij het product voortaan.</div><div class="row" style="gap:6px"><button class="btn small primary" type="button" id="e-scan">${I.barcode}Scannen</button><button class="btn small ghost" type="button" id="e-geencode">Heeft geen barcode</button></div></div>`) : ""}
     <div class="fotorij"><div id="e-fotovak">${it.foto ? `<img class="thumb groot" src="${esc(it.foto)}" alt="">` : `<span class="thumb groot leeg">${I.cam}</span>`}</div><div class="row" style="gap:8px"><button class="btn small ghost" type="button" id="e-foto">${I.cam}${it.foto ? "Andere foto" : "Foto van product"}</button>${it.foto ? `<button class="btn small ghost" type="button" id="e-fotoweg">Foto weg</button>` : ""}</div></div>
     <div class="f"><span>Te koop bij (kies er één of meer)</span><div class="quick" id="e-winkels">${[...new Set([...winkels(), ...winkelsVan(it)])].map(w => `<button type="button" class="chip" data-ewinkel="${esc(w)}" aria-pressed="${winkelsVan(it).includes(w)}">${esc(w)}</button>`).join("")}<button type="button" class="chip" id="e-winkelAnders">${I.plus}Andere winkel</button></div>
       <div class="row" id="e-winkelRij" hidden style="gap:8px;margin-top:6px"><input type="text" id="e-winkelNieuw" maxlength="24" placeholder="bijv. Slager of Markt" style="flex:1 1 140px"><button type="button" class="btn small ghost" id="e-winkelErbij">Erbij</button></div></div>
@@ -2187,6 +2199,7 @@ function editSheet(item, opts={}){
       it.bron = "handmatig"; $("#bronTxt", sh).textContent = bronTekst(it); upd(); return;
     }
     if (b.id === "labelBtn"){ pickFile("fileLabel", f => leesEtiket(f, it, sh, upd)); return; }
+    if (b.id === "e-geencode" || b.id === "e-welcode"){ readForm(it, sh); it.geenBarcode = b.id === "e-geencode"; if (it.naam.trim()) await store.saveItem(it); closeSheet(); editSheet(S.items.get(it.id) || it); toast(it.geenBarcode ? "Genoteerd: geen barcode" : "Je kunt nu de barcode scannen"); return; }
     if (b.id === "e-scan"){ readForm(it, sh); if (it.naam.trim()) await store.saveItem(it); S.scanOp = false; S.scanKoppel = {id: it.id, t: Date.now()}; closeSheet(); return barcodeFlow(); }
     if (b.id === "e-foto"){
       pickFile("fileBon", async f => {
