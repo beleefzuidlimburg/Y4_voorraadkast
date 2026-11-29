@@ -32,7 +32,7 @@ function toonLogin(melding){
     status("Bezig…");
     const {data, error} = await client.auth.signInWithPassword({email: box.querySelector("#li-mail").value.trim(), password: box.querySelector("#li-ww").value});
     if (error){ status(error.message.includes("confirm") ? "Bevestig eerst je e-mailadres via de mail die je kreeg." : "Inloggen lukte niet. Klopt het wachtwoord?"); return; }
-    sessie = data.session; box.remove(); klaarZetten(true);
+    sessie = data.session; box.remove(); lidCheck();
   });
   box.querySelector("#li-nieuw").addEventListener("click", async () => {
     const mail = box.querySelector("#li-mail").value.trim(), ww = box.querySelector("#li-ww").value;
@@ -48,8 +48,42 @@ async function start(){
   const {data} = await client.auth.getSession();
   sessie = data.session;
   client.auth.onAuthStateChange((_e, s) => { sessie = s; });
-  if (sessie) klaarZetten(true); else toonLogin();
+  if (sessie) lidCheck(); else toonLogin();
 }
+// Hoort dit e-mailadres bij het huis? Anders zie je een lege voorraad, dus eerst duidelijk zeggen
+async function lidCheck(){
+  const mail = ((sessie && sessie.user && sessie.user.email) || "").toLowerCase();
+  window.voorraadEmail = mail;
+  try{
+    const {data, error} = await client.from("leden").select("email").eq("email", mail).maybeSingle();
+    if (!error && !data){ toonGeenLid(mail); return; }
+  }catch{}
+  klaarZetten(true);
+}
+function toonGeenLid(mail){
+  document.getElementById("login")?.remove();
+  const box = el(`<div id="login" class="loginbox" role="dialog" aria-modal="true"><div class="loginkaart">
+    <h1>Nog geen toegang</h1>
+    <p class="sub">Je bent ingelogd als <b>${esc(mail)}</b>, maar dit adres hoort nog niet bij jullie huis. Daarom zie je de voorraad, de boodschappen en het menu niet.</p>
+    <p class="small">Open de app op een telefoon die al wel toegang heeft. Ga naar Instellingen (het tandwiel), zet dit adres bij <b>Toegang tot ons huis</b> en tik op Toegang geven. Kom daarna hier terug.</p>
+    <div class="row"><button class="btn primary" id="gl-opnieuw">Opnieuw proberen</button><button class="btn ghost" id="gl-uit">Ander adres gebruiken</button></div>
+  </div></div>`);
+  document.body.append(box);
+  box.querySelector("#gl-opnieuw").onclick = () => location.reload();
+  box.querySelector("#gl-uit").onclick = async () => { await client.auth.signOut(); location.reload(); };
+}
+// Instellingen: een ander e-mailadres toegang geven
+document.addEventListener("submit", async ev => {
+  if (!ev.target || ev.target.id !== "lidForm") return;
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  const inp = document.getElementById("lidIn"), uit = document.getElementById("lidUit");
+  const mail = (inp.value || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ uit.textContent = "Dat lijkt geen e-mailadres."; return; }
+  uit.textContent = "Bezig…";
+  const {error} = await client.from("leden").insert({email: mail});
+  if (!error || error.code === "23505"){ inp.value = ""; uit.textContent = mail + " heeft nu toegang. Log op die telefoon in met dit adres (of tik daar op Opnieuw proberen)."; return; }
+  uit.innerHTML = "Dit moet nog één keer ingesteld worden in Supabase. Open Supabase &gt; SQL Editor, plak de regels uit <b>toegang.sql</b> en klik op Run. Of voeg het adres toe via Table Editor &gt; leden &gt; Insert row.";
+}, true);
 
 // ---------- opslag (zelfde vorm als de Claude-database) ----------
 function maakDb(){

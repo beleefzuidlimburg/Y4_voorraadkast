@@ -36,7 +36,13 @@ create policy "gezin schrijft" on public.docs
 -- Toegang voor ingelogde gebruikers (de regels hierboven bepalen wie wat ziet)
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.docs to authenticated;
-grant select on public.leden to authenticated;
+grant select, insert on public.leden to authenticated;
+
+-- Gezinsleden mogen in de app een ander e-mailadres toegang geven
+drop policy if exists "gezin voegt lid toe" on public.leden;
+create policy "gezin voegt lid toe" on public.leden
+  for insert to authenticated
+  with check (exists (select 1 from public.leden l where l.email = lower(auth.jwt() ->> 'email')) and email = lower(email));
 
 -- Live bijwerken tussen telefoons
 alter table public.docs replica identity full;

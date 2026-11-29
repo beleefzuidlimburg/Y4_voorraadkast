@@ -114,7 +114,11 @@ rep('''<b>Alleen op dit apparaat</b>Open de app via Claude om de voorraad met he
 s = s.replace('${I.cam}Foto van het etiket</button>', '${I.cam}Vraag Claude: foto van het etiket</button>')
 # uitloggen op het gezinsscherm
 rep('''  <div class="panel">
-    <h2>Onze vervangers</h2>''', '''  ${window.voorraadUitloggen && S.mode === "gedeeld" ? `<div class="row"><button class="btn small ghost" onclick="voorraadUitloggen()">Uitloggen</button></div><div style="height:14px"></div>` : ""}
+    <h2>Onze vervangers</h2>''', '''  ${window.voorraadUitloggen && S.mode === "gedeeld" ? `<div class="panel"><h2>Toegang tot ons huis</h2>
+    <p class="small" style="margin:0">Ingelogd als <b>${esc(window.voorraadEmail || "")}</b>. Iedereen die hier is toegevoegd ziet dezelfde voorraad, boodschappenlijst, menu en recepten.</p>
+    <form class="row" id="lidForm"><input type="email" id="lidIn" placeholder="ander e-mailadres" aria-label="E-mailadres toevoegen" autocomplete="off" style="flex:1 1 180px"><button class="btn small ghost" type="submit">${I.plus}Toegang geven</button></form>
+    <div id="lidUit" class="small"></div>
+    <div class="row"><button class="btn small ghost" onclick="voorraadUitloggen()">Uitloggen</button></div></div><div style="height:14px"></div>` : ""}
   <div class="panel">
     <h2>Onze vervangers</h2>''')
 
