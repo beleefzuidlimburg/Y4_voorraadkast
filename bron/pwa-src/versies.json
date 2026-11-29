@@ -1,5 +1,13 @@
 [
  {
+  "versie": "3.8",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Menu: bij 'Op de lijst' zie je eerst welk product bij elk ingrediënt hoort. Klopt het niet? Kies een ander product, de app onthoudt het",
+   "Wat genoeg in huis is, staat al uitgevinkt"
+  ]
+ },
+ {
   "versie": "3.7",
   "datum": "29 nov 2026",
   "nieuw": [

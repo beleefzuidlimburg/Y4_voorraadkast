@@ -267,6 +267,14 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .pers .stepper output{min-width:24px}
 .ilist{display:grid;gap:6px}
 .irow{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.hrow{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.hrow.uit{opacity:.6}
+.hrow .hwat{display:flex;flex-direction:column;gap:4px;min-width:0}
+.hrow select{font-size:.85rem;padding:4px 6px;max-width:100%}
+.hrow .hthuis{color:var(--ok);font-weight:700}
+.hvink{width:30px;height:30px;border-radius:8px;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0;color:#fff}
+.hvink[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
+.hvink svg{width:18px;height:18px}
 .irow .st{font-size:.75rem;font-weight:700;border-radius:6px;padding:2px 7px}
 .irow .st.thuis{background:var(--ok-soft);color:var(--ok)} .irow .st.halen{background:var(--sporen-soft);color:var(--sporen)}
 .winkel{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:3px 8px;font-size:.78rem;font-weight:700;min-height:30px}
@@ -1192,7 +1200,18 @@ function gebruik(it, hoeveel){
   const o = rest - (it.aantal - 1) * inh;
   it.open = o >= inh - 1e-9 ? null : Math.round(o);
 }
-function ingrMatch(naam){ const s2 = schoneNaam(naam); return findByName(s2) || matchItem(s2) || findByName(naam) || matchItem(naam); }
+// Zelf gekoppeld: ingrediënt "appelmoes" hoort bij dit product uit de voorraad
+function koppelVan(naam){
+  const k = (S.settings && S.settings.koppel) || {};
+  for (const n of [norm(schoneNaam(naam)), norm(naam)]){ const id = k[n]; if (id && S.items.get(id)) return S.items.get(id); }
+  return null;
+}
+async function koppelZet(naam, id){
+  const k = Object.assign({}, S.settings.koppel || {}); const n = norm(schoneNaam(naam)); if (!n) return;
+  if (id) k[n] = id; else delete k[n];
+  S.settings.koppel = k; await store.saveSettings();
+}
+function ingrMatch(naam){ const s2 = schoneNaam(naam); return koppelVan(naam) || findByName(s2) || matchItem(s2) || findByName(naam) || matchItem(naam); }
 function gerechtInfo(g, factor){
   const ingr = (g.ingredienten || []).filter(x => x && !isSpullen(x));
   const rows = ingr.map(line => {
@@ -1708,7 +1727,41 @@ async function strepenAf(rows){
 }
 async function menuHalen(wk, k){
   const g = ((S.menu[wk]||{}).dagen||{})[k]; if (!g) return;
-  await zetOpLijst(gerechtInfo(g, dagFactor(g)).rows);
+  halenSheet(g);
+}
+// Eerst laten zien welk product bij welk ingrediënt hoort, dan pas op de lijst
+function halenSheet(g){
+  let rows = gerechtInfo(g, dagFactor(g)).rows;
+  const mee = rows.map(r => !r.thuis);
+  const items = [...S.items.values()].filter(x => x.naam).sort((a, b) => a.naam.localeCompare(b.naam, "nl"));
+  const sh = openSheet(sheetHead("Op de boodschappenlijst") + `<div class="body" id="halenBody"></div>`);
+  const teken = () => {
+    const n = mee.filter(Boolean).length;
+    $("#halenBody", sh).innerHTML = `<p class="small" style="margin-top:-6px">${esc(g.gerecht)}. Klopt het product? Kies anders een ander product, dan onthoudt de app dat voor de volgende keer.</p>
+      <div class="ilist">${rows.map((r, i) => `<div class="hrow ${mee[i] ? "" : "uit"}">
+        <button type="button" class="hvink" data-hmee="${i}" aria-pressed="${mee[i]}" aria-label="${esc(r.n)} op de lijst">${mee[i] ? I.check : ""}</button>
+        <div class="hwat"><b>${esc(r.tekst)}</b>
+          <span class="small">${r.it ? `${esc(r.it.naam)}${r.it.merk ? " (" + esc(r.it.merk) + ")" : ""}${winkelsVan(r.it).length ? " · " + esc(winkelsVan(r.it).join(", ")) : ""}` : "Nog geen product, wordt nieuw op de lijst gezet"}${r.thuis ? " · <span class=\"hthuis\">in huis</span>" : r.teWeinig ? " · te weinig in huis" : ""}</span>
+          <select data-hkop="${i}" aria-label="Ander product voor ${esc(r.n)}"><option value="">${r.it ? "Ander product kiezen…" : "Product kiezen…"}</option>${items.map(x => `<option value="${esc(x.id)}" ${r.it && r.it.id === x.id ? "selected" : ""}>${esc(x.naam)}${x.merk ? " (" + esc(x.merk) + ")" : ""}</option>`).join("")}<option value="__nieuw">Nieuw product: ${esc(r.n)}</option></select>
+        </div></div>`).join("")}</div>
+      <button class="btn primary" id="halenOk" ${n ? "" : "disabled"} style="margin-top:12px">${I.check}${n ? `Oké, ${n} op de lijst` : "Niets op de lijst"}</button>`;
+  };
+  teken();
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    if (b.dataset.hmee){ const i = +b.dataset.hmee; mee[i] = !mee[i]; teken(); return; }
+    if (b.id === "halenOk"){ const n = await zetOpLijst(rows.filter((r, i) => mee[i]).map(r => Object.assign({}, r, {thuis:false})), true); closeSheet(); toast(n ? `${n} op de boodschappenlijst gezet` : "Staat al op de lijst"); }
+  });
+  sh.addEventListener("change", async ev => {
+    const sel = ev.target.closest("[data-hkop]"); if (!sel || !sel.value) return;
+    const i = +sel.dataset.hkop, r = rows[i];
+    if (sel.value === "__nieuw"){ r.it = null; r.thuis = false; await koppelZet(r.n, ""); mee[i] = true; teken(); return; }
+    const it = S.items.get(sel.value); if (!it) return;
+    await koppelZet(r.n, it.id);
+    rows = gerechtInfo(g, dagFactor(g)).rows; mee[i] = !rows[i].thuis; teken();
+    toast(`${r.n} hoort nu bij ${it.naam}`);
+  });
 }
 async function weekHalen(wk){
   const w = S.menu[wk]; if (!w) return; let n = 0;
