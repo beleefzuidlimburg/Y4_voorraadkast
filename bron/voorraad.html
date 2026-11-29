@@ -215,7 +215,7 @@ button.tag{border:0;font-family:inherit;cursor:pointer;text-align:left}
 .shop .plekkies .small{font-size:.76rem}
 .shop > .iconbtn{font-size:1.4rem;font-weight:700;color:var(--muted);width:32px}
 .veeg{position:relative;overflow:hidden;border-radius:12px}
-.veeg .veegweg{position:absolute;inset:0;background:#C62828;color:#fff;display:flex;align-items:center;justify-content:flex-end;padding-right:16px;font-weight:700;font-size:.85rem;border-radius:12px}
+.veeg .veegweg{position:absolute;top:0;bottom:0;right:0;width:104px;background:#C62828;color:#fff;border:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;font-family:inherit;border-radius:0 12px 12px 0}
 .veeg .shop{position:relative;transition:transform .18s ease;touch-action:pan-y}
 .shop.compact{grid-template-columns:auto 1fr auto;padding:5px 8px;gap:8px;border-radius:12px}
 .shop.compact .check{width:26px;height:26px;border-radius:8px}
@@ -1074,12 +1074,12 @@ function viewLijst(){
     <button class="btn ghost" data-act="besteld" ${inMandje?"":"disabled"}>📦 ${inMandje} afgevinkt is besteld</button>
     <button class="btn ghost" data-act="kopieer">${I.copy}Lijst kopiëren</button>
     ${navigator.share ? `<button class="btn ghost" data-act="delen">Lijst delen</button>` : ""}
-  </div><p class="small" style="margin-top:8px">Vink af wat in je mandje ligt. Thuis zet je het met één tik in de voorraad. Wil je iets niet meer? Veeg het naar links; de app onthoudt het wel. Online besteld? Vink af wat je besteld hebt en tik op Besteld. Komt het binnen, dan tik je bovenaan op Binnen. Tik op het winkellabel om te kiezen of iets bij AH of Lidl gehaald wordt; de app onthoudt dat voor de volgende keer.</p>`;
+  </div><p class="small" style="margin-top:8px">Vink af wat in je mandje ligt. Thuis zet je het met één tik in de voorraad. Wil je iets niet meer? Veeg het naar links en tik op Verwijderen; de app onthoudt het wel. Online besteld? Vink af wat je besteld hebt en tik op Besteld. Komt het binnen, dan tik je bovenaan op Binnen. Tik op het winkellabel om te kiezen of iets bij AH of Lidl gehaald wordt; de app onthoudt dat voor de volgende keer.</p>`;
   return html;
 }
 function shopRow(it){
   const sub = [it.lijstNotitie, it.merk].filter(Boolean).join(" · ");
-  return `<div class="veeg" data-veeg="${esc(it.id)}"><div class="veegweg" aria-hidden="true">Weg 🗑</div><div class="shop compact ${it.inMandje?"done":""}">
+  return `<div class="veeg" data-veeg="${esc(it.id)}"><button class="veegweg" type="button" data-veegweg="${esc(it.id)}" tabindex="-1">Verwijderen</button><div class="shop compact ${it.inMandje?"done":""}">
     <button class="check" data-mand="${esc(it.id)}" aria-label="${it.inMandje?"Niet in mandje":"In mandje"}">${it.inMandje?I.check:""}</button>
     <button class="sbody" data-open="${esc(it.id)}" aria-label="${esc(it.naam)} details"><span class="naam">${esc(it.naam)}${it.lijstAantal>1?` <span class="small">× ${it.lijstAantal}</span>`:""}</span>${sub ? `<span class="small ssub">${esc(sub)}</span>` : ""}</button>
     <button class="winkel" data-winkel="${esc(it.id)}" aria-label="Winkel kiezen">${esc(winkelsVan(it).join("/") || "?")}</button>
@@ -1096,13 +1096,16 @@ async function vanLijstWeg(id){
 }
 (function(){
   let x0 = 0, y0 = 0, el = null, dx = 0, actief = false;
-  document.addEventListener("touchstart", ev => { const v = ev.target.closest(".veeg"); if (!v || ev.target.closest("select,input")) return; el = v.querySelector(".shop"); x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; dx = 0; actief = false; }, {passive: true});
+  const sluitAlle = behalve => document.querySelectorAll(".veeg.open").forEach(v => { if (v !== behalve){ v.classList.remove("open"); v.querySelector(".shop").style.transform = ""; } });
+  document.addEventListener("touchstart", ev => { const v = ev.target.closest(".veeg"); if (!ev.target.closest(".veegweg")) sluitAlle(v); if (!v || ev.target.closest("select,input,.veegweg")) return; el = v.querySelector(".shop"); x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; dx = 0; actief = false; }, {passive: true});
   document.addEventListener("touchmove", ev => { if (!el) return; const tx = ev.touches[0].clientX - x0, ty = ev.touches[0].clientY - y0;
     if (!actief){ if (Math.abs(ty) > Math.abs(tx) || Math.abs(tx) < 10){ if (Math.abs(ty) > 10) el = null; return; } actief = true; el.style.transition = "none"; }
-    dx = Math.min(0, tx); el.style.transform = `translateX(${dx}px)`; }, {passive: true});
+    const basis = el.closest(".veeg").classList.contains("open") ? -104 : 0; dx = Math.min(0, basis + tx); el.style.transform = `translateX(${Math.max(dx, -160)}px)`; }, {passive: true});
   document.addEventListener("touchend", () => { if (!el) return; const e = el; el = null; e.style.transition = "";
-    if (actief && dx < -Math.min(120, e.offsetWidth * 0.35)){ e.style.transform = "translateX(-110%)"; const id = e.closest(".veeg").dataset.veeg; setTimeout(() => vanLijstWeg(id), 160); }
-    else e.style.transform = ""; });
+    if (!actief) return;
+    const v = e.closest(".veeg");
+    if (dx < -50){ v.classList.add("open"); e.style.transform = "translateX(-104px)"; }
+    else { v.classList.remove("open"); e.style.transform = ""; } });
 })();
 // Nieuw product van een recept dat eigenlijk al in de voorraad staat? Dan samenvoegen
 function samenKandidaten(it){
@@ -3092,6 +3095,7 @@ document.addEventListener("click", async ev => {
     if (werdOp) toast(it.aantal ? `Nog ${it.aantal} ${it.naam}: staat op de lijst` : `${it.naam} is op en staat op de lijst`, "Toch niet", async () => { const x = clone(S.items.get(id)); x.opLijst = false; await store.saveItem(x); });
     return;
   }
+  if (d.veegweg){ return vanLijstWeg(d.veegweg); }
   if (d.lsug){ const it = clone(S.items.get(d.lsug)); if (!it) return; it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; await store.saveItem(it); toast(`${it.naam} staat op de lijst`); return; }
   if (d.mand){ const it = clone(S.items.get(d.mand)); if (!it) return; it.inMandje = !it.inMandje; await store.saveItem(it); return; }
   if (d.week){ S.weekOffset += +d.week; render(); return; }

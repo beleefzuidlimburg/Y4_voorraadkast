@@ -1,5 +1,12 @@
 [
  {
+  "versie": "7.5",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Boodschappenlijst: naar links vegen toont een rode knop Verwijderen. Pas als je daarop tikt gaat het eraf"
+  ]
+ },
+ {
   "versie": "7.4",
   "datum": "29 nov 2026",
   "nieuw": [
