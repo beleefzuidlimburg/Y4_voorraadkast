@@ -1,5 +1,14 @@
 [
  {
+  "versie": "4.6",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Verspakket (maaltijdbox) als recept: wat in het pakket zit gaat niet op de boodschappenlijst. Weglaten wat niet mag, zelf iets erbij zetten",
+   "Recept aanpassen: knop bovenaan in het recept",
+   "Duidelijker: 'Met hoeveel personen eten we?' en voor hoeveel het recept is"
+  ]
+ },
+ {
   "versie": "4.5",
   "datum": "29 nov 2026",
   "nieuw": [
