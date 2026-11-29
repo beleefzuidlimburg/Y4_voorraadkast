@@ -103,7 +103,8 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 .btn svg{width:20px;height:20px;flex:none}
 input[type=text],input[type=search],input[type=number],input[type=date],select,textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
 textarea{min-height:80px}
-label.f{display:grid;gap:4px;font-size:.85rem;font-weight:600;color:var(--muted)}
+label.f, div.f{display:grid;gap:4px;font-size:.85rem;font-weight:600;color:var(--muted)}
+div.f .chip, div.f .btn{color:var(--fg)}
 label.f > span{letter-spacing:.02em}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -234,7 +235,10 @@ label.f > span{letter-spacing:.02em}
 .small{font-size:.85rem;color:var(--muted)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tab-h) + 18px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:.92rem;box-shadow:var(--shadow);max-width:calc(100vw - 32px)}
 .toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700;margin-left:10px}
-.quick{display:flex;flex-wrap:wrap;gap:6px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:4px;line-height:1.2}
+.chip svg{width:14px;height:14px;flex:none}
+.btn svg{flex:none}
 hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .weeknav{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-bottom:14px}
 .weeknav strong{text-align:center;font-family:var(--f-display);font-size:1.05rem}
