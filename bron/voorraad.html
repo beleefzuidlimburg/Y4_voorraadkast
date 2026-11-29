@@ -770,7 +770,7 @@ function render(){
   const gk = $("#gearKnop"); if (gk) gk.setAttribute("aria-current", S.tab === "gezin" ? "page" : "false");
   if (S.tab === "gezin"){ if (!S.instVoor && S.settingsLoaded) S.instVoor = JSON.stringify(S.settings); }
   else { S.instVoor = null; }
-  const nl = [...S.items.values()].filter(i => i.opLijst && !i.inMandje).length;
+  const nl = [...S.items.values()].filter(i => i.opLijst && !i.inMandje && !i.besteld).length;
   const badge = $("#lijstn"); badge.hidden = !nl; badge.textContent = nl;
   renderBanner();
   const v = $("#view");
@@ -971,11 +971,22 @@ async function winkelErbij(w){
 function winkels(){ const w = (S.settings && S.settings.winkels); return Array.isArray(w) && w.length ? w : ["AH","Lidl"]; }
 function winkelsVan(i){ return [...new Set([i.winkel, ...(Array.isArray(i.winkels) ? i.winkels : [])].filter(Boolean))]; }
 function winkelOk(i, f){ f = f || S.winkelFilter; return f === "Alles" || (f === "Maakt niet uit" ? !winkelsVan(i).length : winkelsVan(i).includes(f)); }
+function besteldHtml(){
+  const b = [...S.items.values()].filter(i => i.opLijst && i.besteld).sort((x, y) => (x.naam||"").localeCompare(y.naam||"", "nl"));
+  if (!b.length) return "";
+  const dagen = [...new Set(b.map(i => i.besteld.op).filter(Boolean))].sort();
+  const dagTxt = dagen.map(d => { const x = new Date(d + "T12:00:00"); return isNaN(x) ? "" : DAGEN[(x.getDay() + 6) % 7].toLowerCase() + " " + fmtDag(x); }).filter(Boolean).join(" en ");
+  const winkelTxt = [...new Set(b.map(i => i.besteld.winkel).filter(Boolean))].join(" en ");
+  return `<div class="panel" style="padding:12px;gap:8px;margin-bottom:14px"><div class="row" style="justify-content:space-between"><b>📦 Besteld${winkelTxt ? " bij " + esc(winkelTxt) : ""} (${b.length})</b>${dagTxt ? `<span class="small">Komt ${esc(dagTxt)}</span>` : ""}</div>
+    <div class="list">${b.map(i => `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap"><span style="flex:1;min-width:0">${esc(i.naam)}${(i.lijstAantal||1) > 1 ? ` <span class="small">× ${i.lijstAantal}</span>` : ""}</span><button class="btn small ghost" data-nietgel="${esc(i.id)}">Niet geleverd</button></div>`).join("")}</div>
+    <button class="btn primary" data-act="binnen">${I.check}Binnen: alles in de voorraad</button>
+    <p class="small" style="margin:0">Kwam iets niet mee? Tik op Niet geleverd, dan staat het weer op de lijst.</p></div>`;
+}
 function viewLijst(){
-  const alle = [...S.items.values()].filter(i => i.opLijst);
+  const alle = [...S.items.values()].filter(i => i.opLijst && !i.besteld);
   const items = alle.filter(i => winkelOk(i));
   const wchips = ["Alles", ...winkels(), "Maakt niet uit"].map(w => `<button class="chip" data-wfilter="${esc(w)}" aria-pressed="${S.winkelFilter===w}">${esc(w)}${w!=="Alles"?` (${alle.filter(i => winkelOk(i, w)).length})`:""}</button>`).join("");
-  let html = `<div class="chips" role="group" aria-label="Winkel" style="margin-bottom:10px">${wchips}</div><form class="row" id="lijstForm" style="margin-bottom:14px"><input type="text" id="lijstIn" placeholder="Iets toevoegen aan de lijst…" aria-label="Product voor de lijst" style="flex:1 1 200px"><button class="btn primary" type="submit">${I.plus}Toevoegen</button></form>`;
+  let html = besteldHtml() + `<div class="chips" role="group" aria-label="Winkel" style="margin-bottom:10px">${wchips}</div><form class="row" id="lijstForm" style="margin-bottom:14px"><input type="text" id="lijstIn" placeholder="Iets toevoegen aan de lijst…" aria-label="Product voor de lijst" style="flex:1 1 200px"><button class="btn primary" type="submit">${I.plus}Toevoegen</button></form>`;
   const nOpen = alle.filter(i => !i.inMandje).length, nHier = items.filter(i => !i.inMandje).length;
   if (S.winkelFilter !== "Alles" && nHier < nOpen) html += `<div class="banner info" style="justify-content:space-between"><span>Je ziet alleen <b style="display:inline">${esc(S.winkelFilter)}</b>: ${nHier} van de ${nOpen} producten.</span><button class="btn small ghost" data-wfilter="Alles">Toon alles</button></div>`;
   if (!items.length && alle.length) return html + `<div class="empty"><p>Niets voor deze winkel.</p></div>`;
@@ -988,9 +999,10 @@ function viewLijst(){
   html += `<div class="cols">` + order.map(g => `<section class="group"><h3><span>${esc(g)}</span><span>${groups[g].length}</span></h3><div class="list">${groups[g].map(shopRow).join("")}</div></section>`).join("") + `</div>`;
   html += `<div style="height:16px"></div><div class="row">
     <button class="btn primary" data-act="mandje" ${inMandje?"":"disabled"}>${I.check}${inMandje} afgevinkt naar voorraad</button>
+    <button class="btn ghost" data-act="besteld" ${inMandje?"":"disabled"}>📦 ${inMandje} afgevinkt is besteld</button>
     <button class="btn ghost" data-act="kopieer">${I.copy}Lijst kopiëren</button>
     ${navigator.share ? `<button class="btn ghost" data-act="delen">Lijst delen</button>` : ""}
-  </div><p class="small" style="margin-top:8px">Vink af wat in je mandje ligt. Thuis zet je het met één tik in de voorraad. Tik op het winkellabel om te kiezen of iets bij AH of Lidl gehaald wordt; de app onthoudt dat voor de volgende keer.</p>`;
+  </div><p class="small" style="margin-top:8px">Vink af wat in je mandje ligt. Thuis zet je het met één tik in de voorraad. Online besteld? Vink af wat je besteld hebt en tik op Besteld. Komt het binnen, dan tik je bovenaan op Binnen. Tik op het winkellabel om te kiezen of iets bij AH of Lidl gehaald wordt; de app onthoudt dat voor de volgende keer.</p>`;
   return html;
 }
 function shopRow(it){
@@ -2841,13 +2853,35 @@ document.addEventListener("click", async ev => {
   if (d.act === "opkies"){ return opKiesSheet(); }
   if (d.act === "bon") return bonFlow();
   if (d.act === "los") return losSheet();
-  if (d.act === "mandje"){
-    const done = [...S.items.values()].filter(i => i.opLijst && i.inMandje);
+  if (d.nietgel){ const it = clone(S.items.get(d.nietgel)); if (!it) return; delete it.besteld; it.inMandje = false; await store.saveItem(it); toast(`${it.naam} staat weer op de lijst`); return; }
+  if (d.act === "besteld"){
+    const done = [...S.items.values()].filter(i => i.opLijst && i.inMandje && !i.besteld); if (!done.length) return;
+    const morgen = new Date(); morgen.setDate(morgen.getDate() + 1);
+    const iso = x => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+    const wf = S.winkelFilter !== "Alles" && S.winkelFilter !== "Maakt niet uit" ? S.winkelFilter : (winkels().includes("AH") ? "AH" : winkels()[0] || "");
+    const sh = openSheet(sheetHead("Besteld") + `<div class="body">
+      <p class="small" style="margin:0">${done.length} ${done.length > 1 ? "producten gaan" : "product gaat"} van de lijst naar Besteld. Ze komen pas in de voorraad als je op Binnen tikt.</p>
+      <label class="f"><span>Bij welke winkel?</span><select id="b-winkel">${winkels().map(w => `<option ${w === wf ? "selected" : ""}>${esc(w)}</option>`).join("")}</select></label>
+      <label class="f"><span>Wanneer wordt het bezorgd? (mag leeg)</span><input type="date" id="b-dag" value="${iso(morgen)}"></label>
+      <button class="btn primary" id="b-ok">📦 Besteld</button></div>`);
+    sh.addEventListener("click", async ev => {
+      const b = ev.target.closest("button"); if (!b) return;
+      if (b.hasAttribute("data-close")) return closeSheet();
+      if (b.id !== "b-ok") return;
+      const op = $("#b-dag", sh).value || "", winkel = $("#b-winkel", sh).value || "";
+      for (const x of done){ const it = clone(S.items.get(x.id) || x); it.besteld = {op, winkel, wanneer: Date.now()}; it.inMandje = false; await store.saveItem(it); }
+      closeSheet(); toast(`${done.length} besteld. Tik op Binnen als het er is.`);
+    });
+    return;
+  }
+  if (d.act === "mandje" || d.act === "binnen"){
+    const binnen = d.act === "binnen";
+    const done = [...S.items.values()].filter(i => i.opLijst && (binnen ? i.besteld : i.inMandje && !i.besteld));
     const opslaan = async prijzen => {
       for (const x of done){ const it = clone(S.items.get(x.id) || x); const n = it.lijstAantal || 1;
         it.aantal = (it.aantal||0) + n; gekochtErbij(it, n);
-        if (prijzen && prijzen[it.id]) prijsErbij(it, prijzen[it.id].p, n, S.winkelFilter !== "Alles" && S.winkelFilter !== "Maakt niet uit" ? S.winkelFilter : it.winkel || "", "", prijzen[it.id].k);
-        it.opLijst = false; it.inMandje = false; it.lijstAantal = 1; it.lijstNotitie = ""; delete it.nieuw; await store.saveItem(it); }
+        if (prijzen && prijzen[it.id]) prijsErbij(it, prijzen[it.id].p, n, it.besteld && it.besteld.winkel ? it.besteld.winkel : S.winkelFilter !== "Alles" && S.winkelFilter !== "Maakt niet uit" ? S.winkelFilter : it.winkel || "", "", prijzen[it.id].k);
+        it.opLijst = false; it.inMandje = false; it.lijstAantal = 1; it.lijstNotitie = ""; delete it.nieuw; delete it.besteld; await store.saveItem(it); }
       toast(`${done.length} producten in de voorraad gezet`);
     };
     if (!S.settings.prijzenAan) return opslaan(null);
@@ -2864,12 +2898,12 @@ document.addEventListener("click", async ev => {
     return;
   }
   if (d.act === "delen"){
-    const items = [...S.items.values()].filter(i => i.opLijst && !i.inMandje && winkelOk(i)).map(i => "- " + i.naam + (i.lijstAantal>1 ? " ×" + i.lijstAantal : ""));
+    const items = [...S.items.values()].filter(i => i.opLijst && !i.inMandje && !i.besteld && winkelOk(i)).map(i => "- " + i.naam + (i.lijstAantal>1 ? " ×" + i.lijstAantal : ""));
     try{ await navigator.share({title: "Boodschappen", text: "Boodschappen" + (S.winkelFilter !== "Alles" ? " " + S.winkelFilter : "") + "\n" + items.join("\n")}); }catch{}
     return;
   }
   if (d.act === "kopieer"){
-    const items = [...S.items.values()].filter(i => i.opLijst && !i.inMandje && winkelOk(i)).map(i => "- " + i.naam + (i.lijstNotitie ? " (" + i.lijstNotitie + ")" : "") + (i.lijstAantal>1 ? " ×" + i.lijstAantal : ""));
+    const items = [...S.items.values()].filter(i => i.opLijst && !i.inMandje && !i.besteld && winkelOk(i)).map(i => "- " + i.naam + (i.lijstNotitie ? " (" + i.lijstNotitie + ")" : "") + (i.lijstAantal>1 ? " ×" + i.lijstAantal : ""));
     const txt = "Boodschappen" + (S.winkelFilter !== "Alles" ? " " + S.winkelFilter : "") + "\n" + items.join("\n");
     try{ await navigator.clipboard.writeText(txt); toast("Lijst gekopieerd. Plak hem in WhatsApp of Notities."); }
     catch{ openSheet(sheetHead("Lijst") + `<div class="body"><p class="small">Kopiëren lukte niet. Houd de tekst ingedrukt om te kopiëren.</p><textarea id="kopietxt" rows="10">${esc(txt)}</textarea></div>`).querySelector("[data-close]").onclick = closeSheet; }

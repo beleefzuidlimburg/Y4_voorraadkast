@@ -1,5 +1,12 @@
 [
  {
+  "versie": "6.2",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Online besteld: vink af wat je besteld hebt en tik op Besteld (met bezorgdag). Het staat dan bovenaan de lijst, en met Binnen gaat alles in één keer in de voorraad"
+  ]
+ },
+ {
   "versie": "6.1",
   "datum": "29 nov 2026",
   "nieuw": [
