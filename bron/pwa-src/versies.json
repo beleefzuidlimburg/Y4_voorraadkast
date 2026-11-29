@@ -1,5 +1,13 @@
 [
  {
+  "versie": "7.3",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Is iets op? Dan vraagt de app: weer kopen, niet meer kopen, of later. Niet meer kopen haalt het uit de voorraad, maar de app onthoudt het; scan je het weer, dan komt het terug",
+   "Overzicht van wat je niet meer koopt: Voorraad > filterknop > Niet meer kopen"
+  ]
+ },
+ {
   "versie": "7.2",
   "datum": "29 nov 2026",
   "nieuw": [

@@ -607,6 +607,8 @@ let db = null;
 const store = {
   saveItem(item){
     item.bijgewerkt = Date.now();
+    // Weer gekocht, gescand of op de lijst gezet? Dan komt het vanzelf terug uit 'niet meer kopen'
+    if (item.archief && (item.opLijst || (item.aantal || 0) > 0)) delete item.archief;
     S.items.set(item.id, item);
     render();
     if (S.mode === "gedeeld"){
@@ -856,7 +858,7 @@ function deelTekst(it, dl){
 }
 function viewVoorraad(){
   // Alles blijft zichtbaar, ook op 0 (behalve wat alleen voor de lijst is aangemaakt en nog nooit in huis was)
-  const all = [...S.items.values()].filter(i => (i.aantal||0) > 0 || !i.opLijst || !i.nieuw);
+  const all = [...S.items.values()].filter(i => ((i.aantal||0) > 0 || !i.opLijst || !i.nieuw) && (!i.archief || S.zoek));
   const ps = S.settings.personen || [];
   let list = all;
   if (S.filterPlek !== "Alles") list = list.filter(i => delenVan(i).some(d => d.plek === S.filterPlek));
@@ -892,6 +894,7 @@ function viewVoorraad(){
       <label class="f"><span>Toon wat veilig is voor</span><select id="fPersoon" aria-label="Toon wat veilig is voor">${persOpts}</select></label>
       <div class="row"><button class="btn small ghost" data-klap="${iets ? "open" : "dicht"}">${iets ? "Alle groepen open" : "Alle groepen dicht"}</button>
       ${all.length ? `<button class="btn small ghost" data-act="tellen">Tellen per plek</button>` : ""}
+      ${[...S.items.values()].some(i => i.archief) ? `<button class="btn small ghost" data-act="archief">Niet meer kopen (${[...S.items.values()].filter(i => i.archief).length})</button>` : ""}
       ${controleItems().length ? `<button class="btn small ghost" data-act="controle">${I.check}Weekcontrole</button>` : ""}</div>
       ${controleItems().length ? `<span class="small">Weekcontrole snoep en fruit: ${S.settings.laatsteControle ? "laatst " + fmtDag(new Date(S.settings.laatsteControle)) : "nog niet gedaan"}</span>` : ""}
     </div>` : ""}
@@ -951,6 +954,7 @@ function nogScannen(it){
   return true;
 }
 function lijstBadge(it){
+  if (it.archief) return `<span class="dbadge op">niet meer kopen</span>`;
   if ((it.aantal || 0) > 0 && !it.besteld) return "";
   if (it.besteld) return `<span class="dbadge halen">📦 besteld</span>`;
   if (it.opLijst) return `<span class="dbadge halen">🛍 op de lijst</span>`;
@@ -1102,16 +1106,53 @@ async function samenvoegen(nieuwId, bestaandId){
 }
 
 // Eén van dit product is op: tel af en zet het zo nodig op de lijst
+// Op 0: weer kopen, niet meer kopen, of later
+async function kopenKeuze(id, k){
+  const b = S.items.get(id); if (!b) return; const it = clone(b);
+  if (k === "ja"){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; }
+  if (k === "nee"){ it.opLijst = false; it.archief = true; }
+  await store.saveItem(it);
+}
+function weerKopenVraag(it){
+  const sh = openSheet(sheetHead(`${it.naam} is op`) + `<div class="body"><p style="margin:0"><b>Weer kopen?</b></p>
+    <div class="list"><button class="btn primary" data-kk="ja">🛍 Ja, op de boodschappenlijst</button>
+    <button class="btn ghost" data-kk="nee">Nee, niet meer kopen</button>
+    <button class="btn ghost" data-kk="later">Later beslissen</button></div>
+    <p class="small" style="margin:0">Niet meer kopen? Dan verdwijnt het uit de voorraad, maar de app onthoudt het (barcode, foto, allergieën). Scan je het later weer, dan staat het er gewoon weer.</p></div>`);
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    const k = b.dataset.kk; if (!k) return;
+    await kopenKeuze(it.id, k); closeSheet();
+    toast(k === "ja" ? `${it.naam} staat op de lijst` : k === "nee" ? `${it.naam} komt niet meer op de lijst` : `${it.naam} blijft op 0 staan`, "Ongedaan maken", async () => { const x = clone(S.items.get(it.id)); x.aantal = 1; x.opLijst = false; delete x.archief; await store.saveItem(x); });
+  });
+}
+function archiefSheet(){
+  const l = [...S.items.values()].filter(i => i.archief).sort((a, b) => (a.naam||"").localeCompare(b.naam||"", "nl"));
+  const sh = openSheet(sheetHead("Niet meer kopen") + `<div class="body"><p class="small" style="margin:0">Deze producten koop je niet meer. Ze staan niet in de voorraad, maar de app onthoudt ze. Scan je er een, dan komt hij vanzelf terug.</p>
+    <div class="list">${l.map(i => `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap"><span style="flex:1;min-width:0"><b>${esc(i.naam)}</b>${i.merk ? ` <span class="small">${esc(i.merk)}</span>` : ""}</span><button class="btn small ghost" data-arlijst="${esc(i.id)}">🛍 Op de lijst</button><button class="btn small ghost" data-arterug="${esc(i.id)}">Terug</button></div>`).join("") || `<p class="small">Nog niets.</p>`}</div></div>`);
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    const id = b.dataset.arlijst || b.dataset.arterug; if (!id) return;
+    const it = clone(S.items.get(id)); if (!it) return; delete it.archief; if (b.dataset.arlijst){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; }
+    await store.saveItem(it); closeSheet(); toast(b.dataset.arlijst ? `${it.naam} staat op de lijst` : `${it.naam} staat weer in de voorraad`);
+  });
+}
 async function ietsOp(ex, vanLijst){
   {
     const it = clone(ex); if ((it.aantal||0) > 0) verbruikErbij(it, 1); it.aantal = Math.max(0, (it.aantal||0) - 1);
-    const naarLijst = it.aantal <= (it.min || 0) && !it.opLijst;
+    const naarLijst = it.aantal > 0 && it.aantal <= (it.min || 0) && !it.opLijst;
+    const vraagKopen = it.aantal === 0 && !it.opLijst && !it.besteld;
     if (naarLijst){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; }
     await store.saveItem(it);
-    const sh = openSheet(sheetHead(it.naam) + `<div class="body"><p>${it.aantal ? `Er ${it.aantal === 1 ? "is" : "zijn"} er nog <b>${it.aantal}</b>.` : "<b>Op.</b>"} ${it.opLijst ? "Staat op de boodschappenlijst." : ""}</p>
+    const sh = openSheet(sheetHead(it.naam) + `<div class="body"><p>${it.aantal ? `Er ${it.aantal === 1 ? "is" : "zijn"} er nog <b>${it.aantal}</b>.` : "<b>Op.</b>"} ${it.opLijst ? "Staat op de boodschappenlijst." : vraagKopen ? "Weer kopen?" : ""}</p>
+      ${vraagKopen ? `<div class="row" id="kopenrij"><button class="btn primary" id="kj">🛍 Ja, op de lijst</button><button class="btn ghost" id="kn">Nee, niet meer kopen</button><button class="btn ghost" id="kl">Later</button></div>` : ""}
       <div class="row"><button class="btn primary" id="nog">${vanLijst ? "" : I.barcode}Nog iets is op</button><button class="btn ghost" id="ontdoe">Toch niet</button></div></div>`);
     sh.querySelector(".head [data-close]").onclick = () => { S.scanOp = false; closeSheet(); };
     $("#nog", sh).onclick = () => { closeSheet(); if (vanLijst) opKiesSheet(); else barcodeFlow(); };
+    if (vraagKopen){ const kies = async k => { await kopenKeuze(it.id, k); $("#kopenrij", sh).outerHTML = `<p class="small">${k === "ja" ? "Staat op de boodschappenlijst." : k === "nee" ? "Komt niet meer op de lijst. Je vindt het terug bij Niet meer kopen." : "Blijft op 0 staan."}</p>`; };
+      $("#kj", sh).onclick = () => kies("ja"); $("#kn", sh).onclick = () => kies("nee"); $("#kl", sh).onclick = () => kies("later"); }
     $("#ontdoe", sh).onclick = async () => { const b = clone(S.items.get(it.id) || it); b.aantal = (b.aantal||0) + 1; if (naarLijst) b.opLijst = false; await store.saveItem(b); S.scanOp = false; closeSheet(); toast("Teruggezet"); };
     return;
   }
@@ -3023,9 +3064,11 @@ document.addEventListener("click", async ev => {
     if (d.min && perZakje(it)) gebruik(it, perZakje(it));
     else { it.aantal = Math.max(0, (it.aantal||0) + (d.plus ? 1 : -1)); if (d.min) it.open = null; }
     if (d.plus){ it.opLijst = false; it.inMandje = false; }
-    const werdOp = d.min && it.aantal <= (it.min || 0) && !it.opLijst;
+    const vraag = d.min && it.aantal === 0 && !it.opLijst && !it.besteld;
+    const werdOp = !vraag && d.min && it.aantal <= (it.min || 0) && !it.opLijst;
     if (werdOp){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; }
     await store.saveItem(it);
+    if (vraag) return weerKopenVraag(it);
     if (werdOp) toast(it.aantal ? `Nog ${it.aantal} ${it.naam}: staat op de lijst` : `${it.naam} is op en staat op de lijst`, "Toch niet", async () => { const x = clone(S.items.get(id)); x.opLijst = false; await store.saveItem(x); });
     return;
   }
@@ -3066,6 +3109,7 @@ document.addEventListener("click", async ev => {
   if (d.restje){ const g = (((S.menu[d.wk]||{}).dagen)||{})[d.restje]; if (!g) return; const info = gerechtInfo(g, dagFactor(g));
     return editSheet(newItem({naam: g.gerecht, cat: MAALTIJD_CAT, plek: PLEKKEN.find(isVriezer) || "Koelkast", aantal: 1, bron: "menu", allergenen: Object.assign({}, info.al)}), {titel: "Restje bewaren"}); }
   if (d.act === "tellen") return telSheet();
+  if (d.act === "archief") return archiefSheet();
   if (d.act === "restaurant") return restaurantFlow();
   if (d.vedit){ const v = vervangers()[+d.vedit]; if (!v) return; S.vvEditVan = v.van; $("#vv-van").value = v.van; $("#vv-naar").value = v.naar; $("#vv-hoeveel").value = v.hoeveel ? fmtGetal(v.hoeveel, v.eenheid) + " " + (v.eenheid || "") : ""; $("#vvSave").innerHTML = I.check + "Opslaan"; $("#vv-naar").focus(); $("#vvForm").scrollIntoView({block:"center"}); return; }
   if (d.vdel){ S.settings.vervangers = vervangers().filter((_, i) => i !== +d.vdel); store.saveSettings(); return; }
