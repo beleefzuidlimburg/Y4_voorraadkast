@@ -684,7 +684,9 @@ function persoonStatus(item, p){
   return {niveau, redenen};
 }
 function itemOordeel(item){
-  const ps = S.settings.personen || [];
+  let ps = S.settings.personen || [];
+  if (item && Array.isArray(item.wie) && item.wie.length) ps = ps.filter(p => item.wie.includes(p.id));
+  if (item && item.gastAl && Object.values(item.gastAl).some(Boolean)) ps = [...ps, {id: "gast", naam: "de gast", allergie: item.gastAl}];
   const per = ps.map(p => ({p, ...persoonStatus(item, p)}));
   return per;
 }
@@ -1533,9 +1535,9 @@ function viewWeek(){
       <div class="gerecht">${g.receptId && S.recepten[g.receptId] ? `<button class="linkbtn" data-recept="${esc(g.receptId)}">${esc(g.gerecht)} ›</button>` : esc(g.gerecht)}${g.gekookt?` <span class="tag ok">${I.ok}Gegeten</span>`:""}</div>
       ${g.kantKlaar ? (() => { const m = S.items.get(g.kantKlaar); const vr = m && isVriezer(m.plek);
         return `<div class="small">${m ? `${m.cat === MAALTIJD_CAT ? "Al gemaakt" : "Uit de voorraad"} · ${esc((m.plek || "").toLowerCase())}` : "Uit de voorraad"}${g.gekookt || !m || m.cat !== MAALTIJD_CAT ? "" : ` · ${esc(g.kkAantal || 1)} ${(g.kkAantal||1) > 1 ? "bakjes" : "bakje"}`}</div>${!g.gekookt && vr ? `<div class="ingr"><span class="tag ${g.ontdooid ? "thuis" : "halen"}">${g.ontdooid ? "Ligt te ontdooien" : `${dagNaamVan(DAG_KEYS[(DAG_KEYS.indexOf(dagVan(k)) + 6) % 7])} ontdooien`}</span></div>` : ""}`; })() :
-      g.meenemen ? meeTags(g) : g.extern ? `<div class="small">Niet koken vandaag</div>` : `<div class="small">Voor ${esc(g.personen || stdPersonen())} personen${g.gekookt ? "" : halen ? ` · <b>${halen} nog halen</b>` : info.rows.length ? " · alles in huis" : ""}</div>`}
+      g.meenemen ? meeTags(g) : g.extern ? `<div class="small">Niet koken vandaag</div>` : `<div class="small">${wieTekst(g)}${g.gekookt ? "" : halen ? ` · <b>${halen} nog halen</b>` : info.rows.length ? " · alles in huis" : ""}</div>`}
       ${info.rows.length ? `<div class="ingr">${info.rows.map(r => `<span class="tag ${g.gekookt?"smaak":r.thuis?"thuis":"halen"}">${r.pakket ? "📦 " : ""}${esc(r.tekst)}</span>`).join("")}</div>` : ""}
-      <div class="al" style="display:flex;flex-wrap:wrap;gap:5px">${info.rows.length ? allergieTags({allergenen: info.al}, true) : ""}${info.onbekendeIngr ? `<span class="tag onb">${I.q}${info.onbekendeIngr} ingrediënt${info.onbekendeIngr>1?"en":""} nog niet in de app</span>` : ""}</div>
+      <div class="al" style="display:flex;flex-wrap:wrap;gap:5px">${info.rows.length ? allergieTags({allergenen: info.al, wie: g.wie, gastAl: g.gastAl}, true) : ""}${info.onbekendeIngr ? `<span class="tag onb">${I.q}${info.onbekendeIngr} ingrediënt${info.onbekendeIngr>1?"en":""} nog niet in de app</span>` : ""}</div>
       <div class="row">
         <button class="btn small ghost" data-dag="${k}" data-wk="${esc(id)}">Wijzigen</button>
         <button class="btn small ghost" data-ruil="${k}" data-wk="${esc(id)}">Ruilen</button>
@@ -1958,6 +1960,8 @@ function dagSheet(wk, k){
   const w = S.menu[wk] || {dagen:{}};
   const g = clone((w.dagen||{})[k] || {gerecht:"", ingredienten:[], personen: stdPersonen()});
   let pers = +g.personen || stdPersonen();
+  let wie = (g.wie || []).slice(), gastAl = Object.assign({}, g.gastAl || {});
+  const gastTekst = () => { const n = pers - (wie.length || (S.settings.personen || []).length); return n > 0 ? `Waarvan ${n} ${n > 1 ? "gasten" : "gast"}.` : "Eet er iemand mee? Tik dan op +."; };
   let gekozen = g.receptId ? {id: g.receptId, basis: +g.basisPersonen || pers} : null;
   const dagNaam = dagNaamVan(k);
   let moment = g.moment || "Avondeten";
@@ -1966,6 +1970,9 @@ function dagSheet(wk, k){
   const sh = openSheet(sheetHead(dagNaam) + `<div class="body">
     <div><div class="small" style="font-weight:600;margin-bottom:6px">Wanneer?</div><div class="quick" id="g-momenten">${MOMENTEN.map(m => `<button class="chip" data-moment="${m}" aria-pressed="${m === moment}">${m}</button>`).join("")}</div></div>
     <div class="pers"><span><b>Met hoeveel eten we?</b></span><div class="stepper"><button data-dp="-1" aria-label="Minder">−</button><output id="d-pers">${pers}</output><button data-dp="1" aria-label="Meer">+</button></div></div>
+    ${(S.settings.personen || []).length > 1 ? `<div><div class="small" style="font-weight:600;margin-bottom:6px">Wie eet er mee? <span style="font-weight:400">(niemand aangetikt is iedereen)</span></div><div class="quick" id="g-wie">${(S.settings.personen || []).map(p => `<button class="chip" type="button" data-dwie="${esc(p.id)}" aria-pressed="${wie.includes(p.id)}">${esc(p.naam)}</button>`).join("")}</div></div>` : ""}
+    <div><p class="small" id="g-gasttxt" style="margin:0 0 6px">${gastTekst()}</p>
+      <details${Object.values(gastAl).some(Boolean) ? " open" : ""}><summary class="small" style="cursor:pointer">Heeft de gast een allergie? (mag leeg)</summary><div class="quick" style="margin-top:6px">${AL().map(a => `<button class="chip" type="button" data-gastal="${esc(a.k)}" aria-pressed="${!!gastAl[a.k]}">${esc(a.label)}</button>`).join("")}</div></details></div>
     ${(() => { const ms = maaltijden();
       return `<div><div class="small" style="font-weight:600;margin-bottom:6px">Uit de voorraad (al gemaakt, pakket of kant-en-klaar)</div>${ms.length ? `<div class="quick">${ms.map(m => `<button class="chip" data-kk="${esc(m.id)}" aria-pressed="${g.kantKlaar === m.id}">${esc(m.naam)} <span class="small">· ${esc(m.plek)} · ${m.aantal}</span></button>`).join("")}</div>` : `<p class="small" style="margin:0">Nog niets. Zet bij een product in de voorraad (bijv. pizza of verspakket) het vinkje "Kan als maaltijd in het menu" aan.</p>`}</div>`; })()}
     <div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Meenemen of zo opeten</div>
@@ -2015,13 +2022,13 @@ function dagSheet(wk, k){
     if (b.dataset.snel){
       const ww = S.menu[wk] = S.menu[wk] || {dagen:{}}; ww.dagen = ww.dagen || {};
       ww.dagen[k] = {moment, gerecht: SNEL[+b.dataset.snel], ingredienten: [], personen: pers, basisPersonen: pers, receptId: "", extern: true, gekookt: false};
-      await store.saveWeek(wk); closeSheet(); toast(`${dagNaam}: ${SNEL[+b.dataset.snel].toLowerCase()}`); return;
+      if (ww.dagen[k]){ ww.dagen[k].wie = wie.slice(); ww.dagen[k].gastAl = Object.values(gastAl).some(Boolean) && pers > (wie.length || (S.settings.personen || []).length) ? gastAl : null; } await store.saveWeek(wk); closeSheet(); toast(`${dagNaam}: ${SNEL[+b.dataset.snel].toLowerCase()}`); return;
     }
     if (b.dataset.kk){
       const m = S.items.get(b.dataset.kk); if (!m) return;
       const ww = S.menu[wk] = S.menu[wk] || {dagen:{}}; ww.dagen = ww.dagen || {};
       ww.dagen[k] = {moment, gerecht: m.naam, ingredienten: [], personen: pers, basisPersonen: pers, receptId: "", kantKlaar: m.id, kkAantal: 1, gekookt: false};
-      await store.saveWeek(wk); closeSheet();
+      if (ww.dagen[k]){ ww.dagen[k].wie = wie.slice(); ww.dagen[k].gastAl = Object.values(gastAl).some(Boolean) && pers > (wie.length || (S.settings.personen || []).length) ? gastAl : null; } await store.saveWeek(wk); closeSheet();
       toast(isVriezer(m.plek) ? `${dagNaam}: ${m.naam}. Je krijgt de dag ervoor een seintje om te ontdooien.` : `${dagNaam}: ${m.naam}`); return;
     }
     if (b.dataset.mnn){ const m = mn[+b.dataset.mnn]; if (m){ m.n = Math.max(1, Math.min(20, (m.n || 1) + +b.dataset.d)); tekenMn(); } return; }
@@ -2033,10 +2040,13 @@ function dagSheet(wk, k){
       const mom = moment === "Avondeten" && !g.meenemen ? "Meenemen" : moment;
       const naam = mn.map(m => { const it = S.items.get(m.id); return it ? it.naam : m.naam; }).filter(Boolean).join(", ").slice(0, 120);
       ww.dagen[k] = {moment: mom, gerecht: naam, ingredienten: [], personen: pers, basisPersonen: pers, receptId: "", meenemen: mn.map(m => ({id: m.id, naam: m.naam, n: m.n || 1, wie: m.wie || []})), gekookt: false};
-      await store.saveWeek(wk); closeSheet(); toast(`${dagNaam}: ${naam}`); return;
+      if (ww.dagen[k]){ ww.dagen[k].wie = wie.slice(); ww.dagen[k].gastAl = Object.values(gastAl).some(Boolean) && pers > (wie.length || (S.settings.personen || []).length) ? gastAl : null; } await store.saveWeek(wk); closeSheet(); toast(`${dagNaam}: ${naam}`); return;
     }
     if (b.dataset.moment){ moment = b.dataset.moment; sh.querySelectorAll("[data-moment]").forEach(x => x.setAttribute("aria-pressed", x === b)); return; }
-    if (b.dataset.dp){ pers = Math.max(1, Math.min(40, pers + +b.dataset.dp)); $("#d-pers", sh).textContent = pers; return; }
+    if (b.dataset.dwie){ const id = b.dataset.dwie; wie = wie.includes(id) ? wie.filter(x => x !== id) : [...wie, id]; b.setAttribute("aria-pressed", wie.includes(id));
+      pers = wie.length || stdPersonen(); $("#d-pers", sh).textContent = pers; $("#g-gasttxt", sh).textContent = gastTekst(); return; }
+    if (b.dataset.gastal){ const k2 = b.dataset.gastal; gastAl[k2] = !gastAl[k2]; if (!gastAl[k2]) delete gastAl[k2]; b.setAttribute("aria-pressed", !!gastAl[k2]); return; }
+    if (b.dataset.dp){ pers = Math.max(1, Math.min(40, pers + +b.dataset.dp)); $("#d-pers", sh).textContent = pers; const gt = $("#g-gasttxt", sh); if (gt) gt.textContent = gastTekst(); return; }
     if (b.dataset.kies){ const r = S.recepten[b.dataset.kies]; if (!r) return; gekozen = {id: r.id, basis: +r.personen || stdPersonen()};
       $("#g-naam", sh).value = r.naam; $("#g-ingr", sh).value = (r.ingredienten||[]).join("\n");
       sh.querySelectorAll("[data-kies]").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -2060,7 +2070,7 @@ function dagSheet(wk, k){
         const r = {id: "r-" + Date.now().toString(36), naam: dg.gerecht, soort: dg.moment === "Bakken" ? "Bakken" : dg.moment === "Tussendoor" ? "Snacks & snoep" : "Avondeten", personen: dg.personen || stdPersonen(), ingredienten: dg.ingredienten || [], stappen: ""};
         await store.saveRecept(r); dg.receptId = r.id; dg.basisPersonen = r.personen; bewaard = true;
       }
-      await store.saveWeek(wk); closeSheet(); toast(b.id === "g-del" ? "Gerecht weggehaald" : bewaard ? "Op het menu gezet en bewaard in het receptenboek" : "Op het menu gezet");
+      if (ww.dagen[k]){ ww.dagen[k].wie = wie.slice(); ww.dagen[k].gastAl = Object.values(gastAl).some(Boolean) && pers > (wie.length || (S.settings.personen || []).length) ? gastAl : null; } await store.saveWeek(wk); closeSheet(); toast(b.id === "g-del" ? "Gerecht weggehaald" : bewaard ? "Op het menu gezet en bewaard in het receptenboek" : "Op het menu gezet");
     }
   });
 }
@@ -2165,6 +2175,13 @@ async function menuGekookt(wk, k){
 }
 
 // ---------- meenemen of zo opeten (broodje, pakje drinken) ----------
+function wieTekst(g){
+  const n = wieNamen(g.wie), pers = +g.personen || stdPersonen();
+  const gezin = (S.settings.personen || []).length;
+  if (!n.length) return pers > gezin && gezin ? `Voor ${esc(pers)} personen (${pers - gezin} ${pers - gezin > 1 ? "gasten" : "gast"})` : `Voor ${esc(pers)} personen`;
+  const nm = n.length > 1 ? n.slice(0, -1).join(", ") + " en " + n[n.length - 1] : n[0];
+  return `Voor ${esc(nm)}${pers > n.length ? ` + ${pers - n.length} ${pers - n.length > 1 ? "gasten" : "gast"}` : ""}`;
+}
 function wieNamen(wie){ const ps = S.settings.personen || []; return (wie || []).map(id => (ps.find(p => p.id === id) || {}).naam).filter(Boolean); }
 function meeTekort(g){ return (g.meenemen || []).filter(m => { const it = S.items.get(m.id); return !it || (it.aantal || 0) < (m.n || 1); }); }
 function meeTags(g){
