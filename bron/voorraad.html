@@ -105,6 +105,10 @@ input[type=text],input[type=search],input[type=number],input[type=date],select,t
 textarea{min-height:80px}
 label.f, div.f{display:grid;gap:4px;font-size:.85rem;font-weight:600;color:var(--muted)}
 div.f .chip, div.f .btn{color:var(--fg)}
+div.f .chip[aria-pressed="true"]{background:#FFE27A;color:#3A2C00;border-color:#E3B800}
+div.f .chip[aria-pressed="true"]::before{content:"✓";font-weight:800;margin-right:2px}
+@media (prefers-color-scheme: dark){div.f .chip[aria-pressed="true"]{background:#4A3D0A;color:#FFE27A;border-color:#8A7414}}
+input[type="date"]{width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;min-height:44px}
 label.f > span{letter-spacing:.02em}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
