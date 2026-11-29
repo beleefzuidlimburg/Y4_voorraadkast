@@ -1,5 +1,13 @@
 [
  {
+  "versie": "7.1",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Voorraad opent nu met een tegel per plek in huis (koelkast, vriezer, kelder…). Tik op een plek om te zien wat erin ligt. Zoeken zoekt overal",
+   "Boodschappenlijst compacter: één regel per product, details als je op de naam tikt"
+  ]
+ },
+ {
   "versie": "7.0",
   "datum": "29 nov 2026",
   "nieuw": [
