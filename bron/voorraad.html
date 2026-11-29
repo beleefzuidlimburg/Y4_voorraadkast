@@ -1353,7 +1353,10 @@ function prijsTekst(it){
   if (l && l.k) return euro(l.p) + " actie";
   return it.prijs ? euro(it.prijs) : "";
 }
-function inhoudTekst(it){ return it.inhoud && it.inhoud.n ? fmtHoeveel(it.inhoud.n, it.inhoud.e) : ""; }
+function inhoudTekst(it){ return it.inhoud && it.inhoud.n ? (it.zakjes > 1 ? it.zakjes + " × " + fmtHoeveel(it.inhoud.n / it.zakjes, it.inhoud.e) : fmtHoeveel(it.inhoud.n, it.inhoud.e)) : ""; }
+// Losse zakjes in een verpakking (bijv. bakpoeder: 5 zakjes van 16 g)
+function perZakje(it){ return it && it.zakjes > 1 && it.inhoud && it.inhoud.n ? it.inhoud.n / it.zakjes : null; }
+function zakjesTekst(n){ return n + (n === 1 ? " zakje" : " zakjes"); }
 // Hoeveel is er in totaal in huis (in g/ml/st), of null als de inhoud onbekend is
 function inHuis(it){
   if (!it.inhoud || !it.inhoud.n) return null;
@@ -1361,7 +1364,11 @@ function inHuis(it){
   const open = it.open != null && it.open >= 0 && it.open < it.inhoud.n ? it.open : it.inhoud.n;
   return (n - 1) * it.inhoud.n + open;
 }
-function openTekst(it){ return it.inhoud && it.open != null && (it.aantal||0) > 0 && it.open < it.inhoud.n ? "open, nog ±" + fmtHoeveel(it.open, it.inhoud.e) : ""; }
+function openTekst(it){
+  if (!(it.inhoud && it.open != null && (it.aantal||0) > 0 && it.open < it.inhoud.n)) return "";
+  const pz = perZakje(it); if (pz) return "open, nog " + zakjesTekst(Math.max(0, Math.round(it.open / pz)));
+  return "open, nog ±" + fmtHoeveel(it.open, it.inhoud.e);
+}
 // Gebruik een hoeveelheid uit de voorraad; volle verpakkingen gaan eraf als ze leeg zijn
 function gebruik(it, hoeveel){
   let rest = inHuis(it); if (rest == null) { it.aantal = Math.max(0, (it.aantal||0) - 1); it.open = null; return; }
@@ -1432,7 +1439,7 @@ function gerechtInfo(g, factor){
     if (rr.pakket.has(line)) return {n: schoneNaam(pr.naam), tekst: regelTekst(pr, factor), it: null, thuis: true, pakket: true, line};
     const it = ingrMatch(pr.naam);
     const row = {n: schoneNaam(pr.naam), tekst: regelTekst(pr, factor), it, thuis: !!(it && (it.aantal||0) > 0), line};
-    const nodig = pr.aantal != null ? naarBasis(pr.aantal * (factor||1), pr.eenheid || (it && it.inhoud && it.inhoud.e === "st" ? "st" : "")) : null;
+    const nodig = pr.aantal != null ? (/^(zak|zakje|zakjes)$/i.test(pr.eenheid || "") && perZakje(it) ? {n: pr.aantal * (factor||1) * perZakje(it), e: it.inhoud.e} : naarBasis(pr.aantal * (factor||1), pr.eenheid || (it && it.inhoud && it.inhoud.e === "st" ? "st" : ""))) : null;
     const heb = it ? inHuis(it) : null;
     if (nodig && heb != null && (nodig.e === it.inhoud.e || (nodig.e !== "st" && it.inhoud.e !== "st"))){
       row.nodig = nodig.n; row.heb = heb;
@@ -2137,7 +2144,8 @@ function editSheet(item, opts={}){
       <label class="f"><span>Merk</span><input type="text" id="e-merk" value="${esc(it.merk)}"></label>
       <label class="f"><span>Aantal in huis</span><input type="number" id="e-aantal" min="0" step="1" inputmode="numeric" value="${esc(it.aantal||0)}"></label>
       <label class="f"><span>Inhoud per verpakking (bijv. 1 kg, 500 ml, 6 stuks)</span><input type="text" id="e-inhoud" autocomplete="off" value="${esc(inhoudTekst(it))}" placeholder="bijv. 700 g"></label>
-      <label class="f"><span>Over in de open verpakking (mag leeg)</span><input type="text" id="e-open" autocomplete="off" value="${esc(it.open != null && it.inhoud ? fmtHoeveel(it.open, it.inhoud.e) : "")}" placeholder="bijv. 300 g"></label>
+      <label class="f"><span>Over in de open verpakking (mag leeg)</span><input type="text" id="e-open" autocomplete="off" value="${esc(it.open != null && it.inhoud ? (perZakje(it) ? zakjesTekst(Math.round(it.open / perZakje(it))) : fmtHoeveel(it.open, it.inhoud.e)) : "")}" placeholder="bijv. 300 g of 3 zakjes"></label>
+      <label class="f"><span>Losse zakjes per verpakking (mag leeg, bijv. bakpoeder: 5)</span><input type="number" id="e-zakjes" min="0" max="100" inputmode="numeric" value="${esc(it.zakjes > 1 ? it.zakjes : "")}" placeholder="bijv. 5"></label>
       <label class="f"><span>Gewone prijs per stuk (mag leeg)</span><input type="text" id="e-prijs" inputmode="decimal" autocomplete="off" value="${it.prijs ? String(it.prijs).replace(".", ",") : ""}" placeholder="€ 1,29"></label>
       <label class="f"><span>Op de lijst zetten als er nog … over zijn</span><input type="number" id="e-min" min="0" step="1" inputmode="numeric" value="${esc(it.min||0)}"></label>
       <label class="f"><span>Ook altijd … in</span><span class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" id="e-ookn" min="1" max="9" inputmode="numeric" value="${esc((it.ook && it.ook.n) || 1)}" style="width:56px;flex:0 0 56px"><select id="e-ookplek" style="flex:1;min-width:0"><option value="">Nee, alles op één plek</option>${(it.ook && it.ook.plek && !PLEKKEN.includes(it.ook.plek) ? [it.ook.plek, ...PLEKKEN] : PLEKKEN).map(p => `<option ${it.ook && it.ook.plek === p ? "selected" : ""}>${esc(p)}</option>`).join("")}<option value="__anders">Anders… (zelf typen)</option></select></span><input type="text" id="e-ookplekNieuw" maxlength="30" placeholder="bijv. Vriezer in de garage" hidden style="margin-top:6px"></label>
@@ -2261,7 +2269,10 @@ function readForm(it, sh){
   const inh = leesInhoud(($("#e-inhoud", sh) || {}).value); it.inhoud = inh;
   const pIn = (($("#e-prijs", sh) || {}).value || "").trim();
   if (pIn){ const pn = Math.round(Number(pIn.replace(/[€\s]/g, "").replace(",", ".")) * 100) / 100; if (pn > 0 && pn !== it.prijs){ it.prijzen = (Array.isArray(it.prijzen) ? it.prijzen : []).concat({d: vandaagISO(), p: pn, n: 0, w: it.winkel || ""}).slice(-120); it.prijs = pn; } }
-  const op = inh ? leesInhoud(($("#e-open", sh) || {}).value) || (/^\s*\d+([.,]\d+)?\s*$/.test(($("#e-open", sh) || {}).value || "") ? {n: parseFloat($("#e-open", sh).value.replace(",", ".")), e: inh.e} : null) : null;
+  const zIn = (($("#e-zakjes", sh) || {}).value || "").trim(); const xm = (($("#e-inhoud", sh) || {}).value || "").match(/(\d+)\s*[x×]/i);
+  it.zakjes = inh ? (parseInt(zIn, 10) > 1 ? Math.min(100, parseInt(zIn, 10)) : (!zIn && xm && +xm[1] > 1 ? +xm[1] : 0)) : 0;
+  const openIn = (($("#e-open", sh) || {}).value || ""); const oz = openIn.match(/(\d+)\s*(zak|portie|stuk)/i);
+  const op = inh && oz && perZakje(it) ? {n: +oz[1] * perZakje(it), e: inh.e} : inh ? leesInhoud(openIn) || (/^\s*\d+([.,]\d+)?\s*$/.test(($("#e-open", sh) || {}).value || "") ? {n: parseFloat($("#e-open", sh).value.replace(",", ".")), e: inh.e} : null) : null;
   it.open = op && op.n < inh.n ? Math.round(op.n) : null;
   it.min = Math.max(0, Math.min(99, parseInt((($("#e-min", sh) || {}).value), 10) || 0));
   it.plek = $("#e-plek", sh).value; it.cat = $("#e-cat", sh).value;
@@ -2642,7 +2653,8 @@ document.addEventListener("click", async ev => {
   if (d.plus || d.min){
     const id = d.plus || d.min; const it = clone(S.items.get(id)); if (!it) return;
     if (d.min && (it.aantal||0) > 0) verbruikErbij(it, 1);
-    it.aantal = Math.max(0, (it.aantal||0) + (d.plus ? 1 : -1)); if (d.min) it.open = null;
+    if (d.min && perZakje(it)) gebruik(it, perZakje(it));
+    else { it.aantal = Math.max(0, (it.aantal||0) + (d.plus ? 1 : -1)); if (d.min) it.open = null; }
     if (d.plus){ it.opLijst = false; it.inMandje = false; }
     const werdOp = d.min && it.aantal <= (it.min || 0) && !it.opLijst;
     if (werdOp){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; }
