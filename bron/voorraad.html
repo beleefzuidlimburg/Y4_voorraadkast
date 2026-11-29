@@ -271,6 +271,8 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .hrow.uit{opacity:.6}
 .hrow .hwat{display:flex;flex-direction:column;gap:4px;min-width:0}
 .hrow select,.kopsel{font-size:.85rem;padding:4px 6px;max-width:100%}
+.samen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.samen select{font-size:.85rem;padding:4px 6px;max-width:100%;flex:1 1 160px}
 .irow .kopsel{display:block;margin-top:4px;width:100%}
 .irow:has(.kopsel){grid-template-columns:auto 1fr auto;align-items:start}
 .irow:has(.kopsel) .st{margin-top:2px}
@@ -921,9 +923,31 @@ function shopRow(it){
   return `<div class="shop ${it.inMandje?"done":""}">
     <button class="check" data-mand="${esc(it.id)}" aria-label="${it.inMandje?"Niet in mandje":"In mandje"}">${it.inMandje?I.check:""}</button>
     <div class="body"><div class="naamrij"><div class="naam">${fotoHtml(it, true)}${esc(it.naam)}${it.lijstAantal>1?` <span class="small">× ${it.lijstAantal}</span>`:""}</div>${it.nieuw ? "" : allergieStippen(it)}</div>${it.lijstNotitie || it.merk ? `<div class="small">${esc([it.lijstNotitie, it.merk].filter(Boolean).join(" · "))}</div>` : ""}
-    <div class="row" style="margin-top:4px;gap:8px"><button class="winkel" data-winkel="${esc(it.id)}" aria-label="Winkel kiezen">${esc(winkelsVan(it).join(" / ") || "Winkel?")}</button><label class="plekkies"><span class="small">Komt in:</span><select data-lplek="${esc(it.id)}" aria-label="Plek in huis">${(PLEKKEN.includes(it.plek) ? PLEKKEN : [it.plek || "Overig", ...PLEKKEN]).map(p => `<option ${it.plek === p ? "selected" : ""}>${esc(p)}</option>`).join("")}<option value="__anders">Anders…</option></select></label>${(() => { const l = winkelLink(it); return l ? `<a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.tekst)}</a>` : ""; })()}</div></div>
+    <div class="row" style="margin-top:4px;gap:8px"><button class="winkel" data-winkel="${esc(it.id)}" aria-label="Winkel kiezen">${esc(winkelsVan(it).join(" / ") || "Winkel?")}</button><label class="plekkies"><span class="small">Komt in:</span><select data-lplek="${esc(it.id)}" aria-label="Plek in huis">${(PLEKKEN.includes(it.plek) ? PLEKKEN : [it.plek || "Overig", ...PLEKKEN]).map(p => `<option ${it.plek === p ? "selected" : ""}>${esc(p)}</option>`).join("")}<option value="__anders">Anders…</option></select></label>${(() => { const l = winkelLink(it); return l ? `<a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.tekst)}</a>` : ""; })()}</div>${samenHtml(it)}</div>
     <button class="iconbtn" data-open="${esc(it.id)}" aria-label="Details">›</button>
   </div>`;
+}
+// Nieuw product van een recept dat eigenlijk al in de voorraad staat? Dan samenvoegen
+function samenKandidaten(it){
+  return [...S.items.values()].filter(x => x.id !== it.id && x.naam && !x.nieuw).map(x => ({x, sc: naamScore(it.naam, x.naam)}));
+}
+function samenHtml(it){
+  if (!it.nieuw || it.ean || (it.aantal || 0) > 0) return "";
+  const k = samenKandidaten(it), lijkt = k.filter(o => o.sc >= 0.4).sort((a, b) => b.sc - a.sc), best = lijkt[0];
+  const rest = k.filter(o => !lijkt.includes(o)).map(o => o.x).sort((a, b) => a.naam.localeCompare(b.naam, "nl"));
+  const opt = x => `<option value="${esc(x.id)}">${esc(x.naam)}${x.merk ? " (" + esc(x.merk) + ")" : ""}</option>`;
+  return `<div class="samen">${best ? `<button class="btn small primary" data-samen="${esc(it.id)}" data-met="${esc(best.x.id)}">Is dit ${esc(best.x.naam)}? Samenvoegen</button>` : ""}
+    <select data-lkop="${esc(it.id)}" aria-label="Hoort bij product uit de voorraad"><option value="">${best ? "Ander product…" : "Hebben we dit al? Kies product…"}</option>${lijkt.length > 1 ? `<optgroup label="Lijkt erop">${lijkt.slice(1, 6).map(o => opt(o.x)).join("")}</optgroup>` : ""}<optgroup label="Alle producten">${rest.map(opt).join("")}</optgroup></select></div>`;
+}
+async function samenvoegen(nieuwId, bestaandId){
+  const nw = S.items.get(nieuwId), ex0 = S.items.get(bestaandId); if (!nw || !ex0) return;
+  const ex = clone(ex0);
+  ex.opLijst = true; ex.inMandje = !!nw.inMandje && (!ex0.opLijst || !!ex0.inMandje);
+  ex.lijstAantal = Math.max(ex0.opLijst ? (ex0.lijstAantal || 1) : 0, nw.lijstAantal || 1);
+  const notities = [...new Set([ex0.opLijst ? ex0.lijstNotitie : "", nw.lijstNotitie].filter(Boolean))];
+  ex.lijstNotitie = notities.join(" + ");
+  await store.saveItem(ex); await store.deleteItem(nw.id); await koppelZet(nw.naam, ex.id);
+  toast(`Samengevoegd met ${ex.naam}. De app onthoudt dit voor volgende recepten.`);
 }
 
 // ---------- geld en verbruik ----------
@@ -2405,6 +2429,7 @@ document.addEventListener("click", async ev => {
   if (d.halen){ return menuHalen(d.wk, d.halen); }
   if (d.gekookt){ return menuGekookt(d.wk, d.gekookt); }
   if (d.act === "controle") return controleSheet();
+  if (d.samen){ return samenvoegen(d.samen, d.met); }
   if (d.ontdooid){ const g = (((S.menu[d.wk]||{}).dagen)||{})[d.ontdooid]; if (g){ g.ontdooid = true; await store.saveWeek(d.wk); toast("Fijn, staat genoteerd"); } return; }
   if (d.kkop){ return maaltijdGegeten(d.wk, d.kkop); }
   if (d.restje){ const g = (((S.menu[d.wk]||{}).dagen)||{})[d.restje]; if (!g) return; const info = gerechtInfo(g, dagFactor(g));
@@ -2532,6 +2557,7 @@ document.addEventListener("change", ev => {
   if (ev.target.id === "fPersoon"){ S.filterPersoon = ev.target.value; render(); }
   if (ev.target.id === "e-ookplek"){ const n = $("#e-ookplekNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
   if (ev.target.id === "e-plek"){ const n = $("#e-plekNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
+  if (ev.target.dataset && ev.target.dataset.lkop && ev.target.value){ return samenvoegen(ev.target.dataset.lkop, ev.target.value); }
   if (ev.target.dataset && ev.target.dataset.lplek && ev.target.value === "__anders"){
     const id = ev.target.dataset.lplek; render();
     return andersSheet("Waar komt het?", PLEKKEN, async naam => { const it = clone(S.items.get(id)); if (!it) return; plekErbij(naam); it.plek = naam; await store.saveItem(it); toast(`${it.naam} komt in ${naam}`); });
