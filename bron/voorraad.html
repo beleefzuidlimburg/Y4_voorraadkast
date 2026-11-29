@@ -1439,6 +1439,7 @@ function inHuis(it){
 function openTekst(it){
   if (!(it.inhoud && it.open != null && (it.aantal||0) > 0 && it.open < it.inhoud.n)) return "";
   const pz = perZakje(it); if (pz) return "open, nog " + zakjesTekst(Math.max(0, Math.round(it.open / pz)));
+  if (it.inhoud.e === "%"){ const p = it.open / it.inhoud.n; return "open, nog " + (p > 0.7 ? "¾" : p > 0.4 ? "de helft" : p > 0.15 ? "¼" : "een restje"); }
   return "open, nog ±" + fmtHoeveel(it.open, it.inhoud.e);
 }
 // Gebruik een hoeveelheid uit de voorraad; volle verpakkingen gaan eraf als ze leeg zijn
@@ -2218,8 +2219,15 @@ async function strepenAf(rows, fr){
   for (const r of rows){
     if (!r.thuis || r.pakket || !r.it) continue;
     const it = clone(S.items.get(r.it.id)); if (!it) continue;
-    const f = fr && fr[r.it.id] != null ? fr[r.it.id] : 1;
+    let f = fr && fr[r.it.id] != null ? fr[r.it.id] : 1;
+    if (f && typeof f === "object"){
+      if (f.pakken != null){ const p = f.pakken; if (!(p > 0)) continue; if (it.inhoud && it.inhoud.n){ verbruikErbij(it, p); gebruik(it, it.inhoud.n * p); } else { verbruikErbij(it, p); it.aantal = Math.max(0, (it.aantal || 0) - Math.ceil(p)); it.open = null; } }
+      else { if (!(f.h > 0)) continue; verbruikErbij(it, it.inhoud && it.inhoud.n ? f.h / it.inhoud.n : 1); gebruik(it, f.h); }
+      if (it.aantal === 0){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; op++; }
+      await store.saveItem(it); continue;
+    }
     if (f <= 0) continue;
+    if (f < 1 && r.nodig == null && !(it.inhoud && it.inhoud.n)) it.inhoud = {n: 100, e: "%"};
     if (f < 1 && r.nodig == null && it.inhoud && it.inhoud.n){ const h = it.inhoud.n * f; verbruikErbij(it, f); gebruik(it, h); }
     else if (r.nodig != null){ const h = r.nodig * f; verbruikErbij(it, it.inhoud && it.inhoud.n ? h / it.inhoud.n : f); gebruik(it, h); }
     else { verbruikErbij(it, 1); it.aantal = Math.max(0, (it.aantal||0) - 1); it.open = null; }
@@ -2279,7 +2287,7 @@ async function maaltijdGegeten(wk, k){
   toast(it ? (it.aantal - (+g.kkAantal||1) > 0 ? `Eet smakelijk. Nog ${it.aantal - (+g.kkAantal||1)} ${it.naam} over.` : `Eet smakelijk. ${it.naam} is nu op.`) : "Eet smakelijk");
 }
 // Eerst vragen, en daarna terug te draaien (per ongeluk op Gekookt getikt)
-const UNDO_VELDEN = ["aantal", "open", "opLijst", "inMandje", "lijstAantal", "verbruik"];
+const UNDO_VELDEN = ["aantal", "open", "opLijst", "inMandje", "lijstAantal", "verbruik", "inhoud"];
 function geraakteItems(g, soort){
   if (soort === "kk") return g.kantKlaar && S.items.get(g.kantKlaar) ? [S.items.get(g.kantKlaar)] : [];
   if (soort === "mn") return (g.meenemen || []).map(m => S.items.get(m.id)).filter(Boolean);
@@ -2292,19 +2300,36 @@ function bevestigKoken(wk, k, soort){
   const woord = soort === "gekookt" ? "Gekookt" : "Gegeten";
   const sh = openSheet(sheetHead(`${g.gerecht}: ${woord.toLowerCase()}?`) + `<div class="body">
     ${!its.length ? `<p class="small" style="margin:0">Er gaat niets van de voorraad af.</p>` : soort === "gekookt" ? `<p class="small" style="margin:0">Dit gaat van de voorraad af. Minder gebruikt, bijv. een halve zak friet? Kies dan hoeveel.</p>
-      <div class="list">${its.map(i => { const r = kRows.find(x => x.it && x.it.id === i.id) || {}; const heel = r.nodig != null && i.inhoud && i.inhoud.n ? fmtHoeveel(r.nodig, i.inhoud.e) : i.inhoud && i.inhoud.n ? "hele " + (/zak/i.test(i.naam) ? "zak" : "verpakking") : "1";
-        const kan = r.nodig != null || (i.inhoud && i.inhoud.n);
-        return `<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><span style="flex:1;min-width:0"><b>${esc(i.naam)}</b></span><select data-kfrac="${esc(i.id)}" style="width:auto;min-width:0;flex:0 0 auto">${(kan ? [[1, "Alles (" + heel + ")"], [0.75, "¾"], [0.5, "de helft"], [0.25, "¼"], [0, "niets"]] : [[1, heel], [0, "niets"]]).map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("")}</select></div>`; }).join("")}</div>`
+      <div class="list">${its.map(i => { const r = kRows.find(x => x.it && x.it.id === i.id) || {}; const heeftInh = i.inhoud && i.inhoud.n && i.inhoud.e !== "%";
+        const heel = r.nodig != null && heeftInh ? fmtHoeveel(r.nodig, i.inhoud.e) : "hele " + (/zak/i.test(i.naam) ? "zak" : "verpakking");
+        return `<div style="display:flex;flex-direction:column;gap:6px;padding:6px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><span style="flex:1;min-width:0"><b>${esc(i.naam)}</b>${heeftInh ? `<span class="small" style="display:block">${esc(inhoudTekst(i))} per verpakking</span>` : ""}</span><select data-kfrac="${esc(i.id)}" style="width:auto;min-width:0;flex:0 0 auto">${[[1, "Alles (" + heel + ")"], [0.75, "¾"], [0.5, "de helft"], [0.25, "¼"], [0, "niets"], ["zelf", "Zelf invullen…"]].map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("")}</select></div>
+          <input type="text" data-kzelf="${esc(i.id)}" hidden placeholder="${heeftInh ? (i.inhoud.e === "st" ? "Hoeveel gebruikt? bijv. 6 stuks" : "Hoeveel gebruikt? bijv. 200 " + esc(i.inhoud.e)) : "Hoeveel gebruikt? bijv. 6 stuks of 2 zakken"}">
+          ${heeftInh ? "" : `<input type="text" data-kinh="${esc(i.id)}" placeholder="Wat zit erin? bijv. 12 stuks of 400 g (mag leeg)">`}</div>`; }).join("")}</div>`
       : `<p class="small" style="margin:0">Dit gaat van de voorraad af:</p><div class="ingr">${its.map(i => `<span class="tag thuis">${esc(i.naam)}</span>`).join("")}</div>`}
     <p class="small" style="margin:0">Het gerecht blijft in het weekmenu staan met een vinkje. Vergist? Dan kun je het terugdraaien.</p>
     <div class="row"><button class="btn primary" id="k-ja" style="flex:1 1 140px">${I.check}Ja, ${woord.toLowerCase()}</button><button class="btn ghost" data-close>Nee, nog niet</button></div></div>`);
+  sh.addEventListener("change", ev => { const f = ev.target.dataset && ev.target.dataset.kfrac; if (!f) return; const z = sh.querySelector(`[data-kzelf="${f}"]`); if (z){ z.hidden = ev.target.value !== "zelf"; if (!z.hidden) z.focus(); } });
   sh.addEventListener("click", async ev => {
     const b = ev.target.closest("button"); if (!b) return;
     if (b.hasAttribute("data-close")) return closeSheet();
     if (b.id !== "k-ja") return;
+    // Inhoud die nu pas is ingevuld eerst bewaren
+    for (const x of sh.querySelectorAll("[data-kinh]")){ const v = leesInhoud(x.value); const bron = S.items.get(x.dataset.kinh); if (v && bron){ const it = clone(bron); it.inhoud = v; it.open = null; await store.saveItem(it); } }
     const undo = its.map(i => { const o = {id: i.id}; UNDO_VELDEN.forEach(v => { o[v] = i[v] === undefined ? null : clone(i[v]); }); return o; });
     closeSheet();
-    const fr = {}; sh.querySelectorAll("[data-kfrac]").forEach(x => { fr[x.dataset.kfrac] = +x.value; });
+    const fr = {};
+    sh.querySelectorAll("[data-kfrac]").forEach(x => {
+      const id = x.dataset.kfrac; if (x.value !== "zelf"){ fr[id] = +x.value; return; }
+      const t = ((sh.querySelector(`[data-kzelf="${id}"]`) || {}).value || "").toLowerCase().replace(",", ".").trim(); const it = S.items.get(id); if (!t || !it) return;
+      const num = parseFloat(t); if (!(num >= 0)) return;
+      if (/half|helft/.test(t)){ fr[id] = 0.5; return; }
+      const v = leesInhoud(t);
+      if (it.inhoud && it.inhoud.n && it.inhoud.e !== "%" && v && v.e === it.inhoud.e){ fr[id] = {h: v.n}; return; }
+      if (it.inhoud && it.inhoud.n && it.inhoud.e !== "%" && !v && it.inhoud.e === "st"){ fr[id] = {h: num}; return; }
+      if (/zak|pak|blik|pot|fles|verpak|doos|bak/.test(t) || !(it.inhoud && it.inhoud.n)){ fr[id] = {pakken: num}; return; }
+      fr[id] = {h: num};
+    });
+    undo.length = 0; its.forEach(i => { const cur = S.items.get(i.id) || i; const o = {id: i.id}; UNDO_VELDEN.forEach(v => { o[v] = cur[v] === undefined ? null : clone(cur[v]); }); undo.push(o); });
     if (soort === "kk") await maaltijdGegeten(wk, k); else if (soort === "mn") await meeGegeten(wk, k); else await menuGekookt(wk, k, fr);
     const g2 = ((S.menu[wk] || {}).dagen || {})[k]; if (g2){ g2.undo = undo; await store.saveWeek(wk); }
     toast(`${g.gerecht}: ${woord.toLowerCase()}`, "Ongedaan maken", () => kokenTerug(wk, k));
