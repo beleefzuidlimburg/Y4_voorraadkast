@@ -272,6 +272,8 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .dgerecht{display:grid;gap:6px}
 .moment{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .day > .btn.ghost.small{margin-top:8px}
+.bprijs{width:64px;flex:0 0 64px}
+.bkort{display:inline-flex;align-items:center;gap:3px;flex:none}
 .seg button[aria-pressed="true"].c-op{background:var(--nee);color:#fff}
 /* geen kopregel meer: alleen een klein tandwiel rechtsboven met een gekleurd bolletje */
 body:not([data-tab="gezin"]) header.top{display:none}
@@ -287,6 +289,16 @@ body:not([data-tab="gezin"]) #view > :first-child:not(.toolbar){margin-right:48p
 body:not([data-tab="gezin"]) .toolbar > .zoekrij{margin-right:48px}
 body:not([data-tab="gezin"]) #banner .banner{margin-right:48px}
 .wrap{padding-top:calc(10px + env(safe-area-inset-top,0px))!important}
+/* Financieel */
+.frij{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:8px 0;text-align:left;color:var(--fg);font:inherit}
+.frij:first-of-type{border-top:0}
+.fnaam{display:flex;flex-direction:column;font-weight:600;min-width:0}
+.fwaarde{flex:none;font-size:.92rem}
+.fop{color:var(--nee)} .fneer{color:var(--ok)}
+.fbalken{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;align-items:end;height:150px;margin:6px 0}
+.fbalk{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0}
+.fstaaf{width:70%;min-height:3px;background:#F2C230;border-radius:6px 6px 2px 2px}
+.fbedrag{font-size:.66rem;font-weight:700;white-space:nowrap}
 /* Toevoegen: grote heldere keuzes */
 .tkop{font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
 .keuzes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
@@ -688,7 +700,7 @@ function render(){
   else if (S.tab === "toevoegen") v.innerHTML = viewToevoegen();
   else if (S.tab === "lijst") v.innerHTML = viewLijst();
   else if (S.tab === "menu") v.innerHTML = viewMenu();
-  else v.innerHTML = viewGezin();
+  else v.innerHTML = `<div class="subtabs" role="group" style="margin-bottom:12px"><button data-insttab="algemeen" aria-pressed="${S.instTab !== "geld"}">Gezin en lijsten</button><button data-insttab="geld" aria-pressed="${S.instTab === "geld"}">Financieel</button></div>` + (S.instTab === "geld" ? viewFinancieel() : viewGezin());
   if (keep){ const z = $("#zoek"); if (z){ z.focus(); try{ z.setSelectionRange(keep.pos, keep.pos); }catch{} } }
 }
 function renderBanner(){
@@ -765,7 +777,7 @@ function tegelRow(it){
 }
 function itemRow(it){
   const n = it.aantal || 0;
-  const meta = [it.merk, inhoudTekst(it), openTekst(it), it.tht ? "THT " + fmtDate(it.tht) : ""].filter(Boolean).join(" · ");
+  const meta = [it.merk, inhoudTekst(it), openTekst(it), it.tht ? "THT " + fmtDate(it.tht) : "", prijsTekst(it)].filter(Boolean).join(" · ");
   return `<div class="item ${n<=0?"leeg":""}">
     <button class="main" data-open="${esc(it.id)}">${fotoHtml(it)}<span class="mtekst"><span class="naam">${esc(it.naam||"Naamloos")}</span>${meta?`<span class="meta">${esc(meta)}</span>`:""}</span>${allergieStippen(it)}</button>
     <div class="stepper"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
@@ -868,6 +880,88 @@ function shopRow(it){
   </div>`;
 }
 
+// ---------- geld en verbruik ----------
+function vandaagISO(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function maandVan(iso){ return String(iso || vandaagISO()).slice(0, 7); }
+// Een aankoop: prijs is het bedrag voor 'aantal' stuks samen
+function prijsErbij(it, prijs, aantal, winkel, datum, korting){
+  const n = Math.max(1, +aantal || 1);
+  const totaal = Math.round(Number(String(prijs).replace(",", ".")) * 100) / 100;
+  if (!(totaal > 0) || totaal > 2000) return false;
+  const stuk = Math.round(totaal / n * 100) / 100;
+  const rec = {d: (datum && /^\d{4}-\d{2}-\d{2}$/.test(datum)) ? datum : vandaagISO(), p: stuk, n, w: winkel || ""}; if (korting) rec.k = 1;
+  it.prijzen = (Array.isArray(it.prijzen) ? it.prijzen : []).concat(rec).slice(-120);
+  if (!korting) it.prijs = stuk;
+  return true;
+}
+function gekochtErbij(it, n, datum){ const m = maandVan(datum); it.gekocht = Object.assign({}, it.gekocht || {}); it.gekocht[m] = Math.round(((it.gekocht[m] || 0) + n) * 100) / 100; }
+function verbruikErbij(it, n){ if (!(n > 0)) return; const m = maandVan(); it.verbruik = Object.assign({}, it.verbruik || {}); it.verbruik[m] = Math.round(((it.verbruik[m] || 0) + n) * 100) / 100; }
+function euro(n){ return "€ " + (Math.round(n * 100) / 100).toFixed(2).replace(".", ","); }
+function maandLabel(m){ const [y, mm] = m.split("-"); return ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"][+mm - 1] + (y !== String(new Date().getFullYear()) ? " '" + y.slice(2) : ""); }
+function laatsteMaanden(n){ const out = []; const d = new Date(); d.setDate(1); for (let i = 0; i < n; i++){ out.unshift(d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0")); d.setMonth(d.getMonth() - 1); } return out; }
+function somMaanden(obj, maanden){ return maanden.reduce((t, m) => t + ((obj || {})[m] || 0), 0); }
+function viewFinancieel(){
+  const items = [...S.items.values()];
+  const aan = !!S.settings.prijzenAan;
+  const alleAankopen = items.flatMap(it => (it.prijzen || []).map(x => Object.assign({it}, x)));
+  const eerste = alleAankopen.map(x => x.d).sort()[0];
+  const dagen = eerste ? Math.floor((Date.now() - new Date(eerste).getTime()) / 864e5) : 0;
+  const m6 = laatsteMaanden(6);
+  const perMaand = m6.map(m => alleAankopen.filter(x => x.d.startsWith(m)).reduce((t, x) => t + x.p * (x.n || 0), 0));
+  const max = Math.max(1, ...perMaand);
+  const jaarGeleden = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  // prijsverandering per product (eerste vs laatste prijs in het afgelopen jaar)
+  const verandering = items.map(it => {
+    const pr = (it.prijzen || []).filter(x => x.d >= jaarGeleden && !x.k).sort((a, b) => a.d.localeCompare(b.d));
+    if (pr.length < 2 || pr[0].p <= 0) return null;
+    const a = pr[0].p, z = pr[pr.length - 1].p; return {it, a, z, pct: (z - a) / a * 100, van: pr[0].d};
+  }).filter(x => x && Math.abs(x.pct) >= 1);
+  const duurder = [...verandering].filter(x => x.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 3);
+  const goedkoper = [...verandering].filter(x => x.pct < 0).sort((a, b) => a.pct - b.pct).slice(0, 3);
+  const m12 = laatsteMaanden(12);
+  const vast = items.map(it => ({it, n: somMaanden(it.gekocht, m12), geld: (it.prijzen || []).filter(x => x.d >= jaarGeleden).reduce((t, x) => t + x.p * (x.n || 0), 0)})).filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 3);
+  // verbruik: laatste 3 maanden tegen dezelfde 3 maanden een jaar eerder (of anders de 3 maanden daarvoor)
+  const nu3 = laatsteMaanden(3), voor3 = laatsteMaanden(6).slice(0, 3);
+  const jaar3 = nu3.map(m => (+m.slice(0, 4) - 1) + m.slice(4));
+  const heeftJaar = items.some(it => somMaanden(it.verbruik, jaar3) > 0);
+  const vergelijk = heeftJaar ? jaar3 : voor3;
+  const verbruik = items.map(it => ({it, nu: somMaanden(it.verbruik, nu3), toen: somMaanden(it.verbruik, vergelijk)})).filter(x => x.nu + x.toen >= 2);
+  const meer = verbruik.filter(x => x.nu > x.toen).sort((a, b) => (b.nu - b.toen) - (a.nu - a.toen)).slice(0, 3);
+  const minder = verbruik.filter(x => x.nu < x.toen).sort((a, b) => (a.nu - a.toen) - (b.nu - b.toen)).slice(0, 3);
+  const meestGegeten = items.map(it => ({it, n: somMaanden(it.verbruik, m12)})).filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 3);
+  const rij = (it, rechts, sub) => `<button class="frij" data-open="${esc(it.id)}"><span class="fnaam">${esc(it.naam)}${sub ? `<span class="small">${sub}</span>` : ""}</span><span class="fwaarde">${rechts}</span></button>`;
+  const leeg = t => `<p class="small" style="margin:0">${t}</p>`;
+  const pct = x => (x.pct > 0 ? "+" : "") + Math.round(x.pct) + "%";
+  return `<div class="panel">
+    <h2>Prijzen bijhouden</h2>
+    <button class="tg wide" data-prijzenaan="1" aria-pressed="${aan}"><span class="box">${I.check}</span>Vraag naar de prijs als ik boodschappen in de voorraad zet</button>
+    <p class="small" style="margin:0">Prijzen komen ook vanzelf mee met kassabonnen uit de Bonnenlezer. Bij een product kun je de prijs altijd zelf aanpassen.</p>
+  </div>
+  ${dagen < 90 ? `<div class="banner info" style="margin-top:12px"><div><b>Even geduld</b>${eerste ? `Je houdt nu ${dagen} ${dagen === 1 ? "dag" : "dagen"} bij. Na ongeveer 3 maanden zie je de eerste trends, na een jaar weet je precies wat jullie vaste producten zijn.` : "Nog geen prijzen. Zet het vinkje hierboven aan of importeer een kassabon. Na ongeveer 3 maanden zie je de eerste trends."}</div></div>` : ""}
+  <div class="panel" style="margin-top:12px">
+    <h2>Uitgaven per maand</h2>
+    <div class="fbalken">${m6.map((m, i) => `<div class="fbalk"><span class="fbedrag">${perMaand[i] ? euro(perMaand[i]).replace("€ ", "€") : ""}</span><span class="fstaaf" style="height:${Math.round(perMaand[i] / max * 100)}%"></span><span class="small">${maandLabel(m)}</span></div>`).join("")}</div>
+    <p class="small" style="margin:0">Alleen wat met een prijs is ingevoerd.</p>
+  </div>
+  <div class="cols two" style="margin-top:12px">
+    <div class="panel"><h2>Top 3 duurder geworden</h2>${duurder.length ? duurder.map(x => rij(x.it, `<b class="fop">${pct(x)}</b>`, `${euro(x.a)} → ${euro(x.z)}`)).join("") : leeg("Nog niets. Hiervoor heb je van een product minstens twee prijzen nodig.")}</div>
+    <div class="panel"><h2>Top 3 goedkoper geworden</h2>${goedkoper.length ? goedkoper.map(x => rij(x.it, `<b class="fneer">${pct(x)}</b>`, `${euro(x.a)} → ${euro(x.z)}`)).join("") : leeg("Nog niets.")}</div>
+    <div class="panel"><h2>Top 3 vaste producten</h2>${vast.length ? vast.map(x => rij(x.it, `${Math.round(x.n)}×`, x.geld ? euro(x.geld) + " dit jaar" : "")).join("") : leeg("Wat jullie het vaakst kopen. Komt vanzelf na een paar keer boodschappen.")}</div>
+    <div class="panel"><h2>Top 3 meest gegeten</h2>${meestGegeten.length ? meestGegeten.map(x => rij(x.it, `${Math.round(x.n)}×`, "afgelopen jaar")).join("") : leeg("Telt mee als je op − tikt, 'Iets is op' scant of een recept als gemaakt afvinkt.")}</div>
+  </div>
+  <div class="panel" style="margin-top:12px">
+    <h2>Eten jullie meer of minder?</h2>
+    <p class="small" style="margin:0">De laatste 3 maanden vergeleken met ${heeftJaar ? "dezelfde maanden vorig jaar" : "de 3 maanden daarvoor"}. Zo zie je wat er verandert nu de kinderen ouder worden.</p>
+    ${(() => { const tNu = verbruik.reduce((t, x) => t + x.nu, 0), tToen = verbruik.reduce((t, x) => t + x.toen, 0);
+      if (!tToen) return "";
+      const pc = Math.round((tNu - tToen) / tToen * 100);
+      return `<p style="margin:8px 0 0;font-weight:700">Als gezin in totaal: <span class="${pc > 0 ? "fop" : "fneer"}">${pc > 0 ? "+" : ""}${pc}%</span> <span class="small" style="font-weight:400">(${Math.round(tToen)} → ${Math.round(tNu)} keer iets op)</span></p>`; })()}
+    <div class="cols two">
+      <div><div class="small" style="font-weight:700;margin:6px 0">Meer</div>${meer.length ? meer.map(x => rij(x.it, `<b class="fop">${Math.round(x.toen)} → ${Math.round(x.nu)}</b>`, "")).join("") : leeg("Nog niets te zien.")}</div>
+      <div><div class="small" style="font-weight:700;margin:6px 0">Minder</div>${minder.length ? minder.map(x => rij(x.it, `<b class="fneer">${Math.round(x.toen)} → ${Math.round(x.nu)}</b>`, "")).join("") : leeg("Nog niets te zien.")}</div>
+    </div>
+  </div>`;
+}
 function viewGezin(){
   const ps = S.settings.personen || [];
   const html = ps.map((p, idx) => `<div class="person">
@@ -1052,6 +1146,11 @@ function fmtHoeveel(n, e){
   if (e === "st") return Math.round(n*10)/10 + " st";
   if (n >= 1000) return (Math.round(n/100)/10).toString().replace(".", ",") + (e === "g" ? " kg" : " l");
   return Math.round(n) + " " + e;
+}
+function prijsTekst(it){
+  const l = (it.prijzen || []).slice(-1)[0];
+  if (l && l.k) return euro(l.p) + " actie";
+  return it.prijs ? euro(it.prijs) : "";
 }
 function inhoudTekst(it){ return it.inhoud && it.inhoud.n ? fmtHoeveel(it.inhoud.n, it.inhoud.e) : ""; }
 // Hoeveel is er in totaal in huis (in g/ml/st), of null als de inhoud onbekend is
@@ -1580,7 +1679,7 @@ async function strepenAf(rows){
   for (const r of rows){
     if (!r.thuis) continue;
     const it = clone(S.items.get(r.it.id)); if (!it) continue;
-    if (r.nodig != null) gebruik(it, r.nodig); else { it.aantal = Math.max(0, (it.aantal||0) - 1); it.open = null; }
+    if (r.nodig != null){ verbruikErbij(it, it.inhoud && it.inhoud.n ? r.nodig / it.inhoud.n : 1); gebruik(it, r.nodig); } else { verbruikErbij(it, 1); it.aantal = Math.max(0, (it.aantal||0) - 1); it.open = null; }
     if (it.aantal === 0){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; op++; }
     await store.saveItem(it);
   }
@@ -1639,6 +1738,7 @@ function editSheet(item, opts={}){
       <label class="f"><span>Aantal in huis</span><input type="number" id="e-aantal" min="0" step="1" inputmode="numeric" value="${esc(it.aantal||0)}"></label>
       <label class="f"><span>Inhoud per verpakking (bijv. 1 kg, 500 ml, 6 stuks)</span><input type="text" id="e-inhoud" autocomplete="off" value="${esc(inhoudTekst(it))}" placeholder="bijv. 700 g"></label>
       <label class="f"><span>Over in de open verpakking (mag leeg)</span><input type="text" id="e-open" autocomplete="off" value="${esc(it.open != null && it.inhoud ? fmtHoeveel(it.open, it.inhoud.e) : "")}" placeholder="bijv. 300 g"></label>
+      <label class="f"><span>Gewone prijs per stuk (mag leeg)</span><input type="text" id="e-prijs" inputmode="decimal" autocomplete="off" value="${it.prijs ? String(it.prijs).replace(".", ",") : ""}" placeholder="€ 1,29"></label>
       <label class="f"><span>Op de lijst zetten als er nog … over zijn</span><input type="number" id="e-min" min="0" step="1" inputmode="numeric" value="${esc(it.min||0)}"></label>
       <label class="f"><span>Plek</span><select id="e-plek">${(PLEKKEN.includes(it.plek)?PLEKKEN:[it.plek,...PLEKKEN]).map(p=>`<option ${it.plek===p?"selected":""}>${esc(p)}</option>`).join("")}<option value="__anders">Anders… (zelf typen)</option></select><input type="text" id="e-plekNieuw" maxlength="30" placeholder="bijv. Schuur" hidden style="margin-top:6px"></label>
       <label class="f"><span>Soort</span><select id="e-cat">${CATS.map(p=>`<option ${it.cat===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
@@ -1738,6 +1838,8 @@ function readForm(it, sh){
   it.merk = $("#e-merk", sh).value.trim();
   it.aantal = Math.max(0, parseInt($("#e-aantal", sh).value, 10) || 0);
   const inh = leesInhoud(($("#e-inhoud", sh) || {}).value); it.inhoud = inh;
+  const pIn = (($("#e-prijs", sh) || {}).value || "").trim();
+  if (pIn){ const pn = Math.round(Number(pIn.replace(/[€\s]/g, "").replace(",", ".")) * 100) / 100; if (pn > 0 && pn !== it.prijs){ it.prijzen = (Array.isArray(it.prijzen) ? it.prijzen : []).concat({d: vandaagISO(), p: pn, n: 0, w: it.winkel || ""}).slice(-120); it.prijs = pn; } }
   const op = inh ? leesInhoud(($("#e-open", sh) || {}).value) || (/^\s*\d+([.,]\d+)?\s*$/.test(($("#e-open", sh) || {}).value || "") ? {n: parseFloat($("#e-open", sh).value.replace(",", ".")), e: inh.e} : null) : null;
   it.open = op && op.n < inh.n ? Math.round(op.n) : null;
   it.min = Math.max(0, Math.min(99, parseInt((($("#e-min", sh) || {}).value), 10) || 0));
@@ -1910,7 +2012,7 @@ async function handleEan(code){
   const ex = findByEan(code);
   if (S.scanOp){
     if (!ex){ toast("Dit product kent de app nog niet. Scan het eerst bij Barcode scannen."); S.scanOp = false; return; }
-    const it = clone(ex); it.aantal = Math.max(0, (it.aantal||0) - 1);
+    const it = clone(ex); if ((it.aantal||0) > 0) verbruikErbij(it, 1); it.aantal = Math.max(0, (it.aantal||0) - 1);
     const naarLijst = it.aantal <= (it.min || 0) && !it.opLijst;
     if (naarLijst){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; }
     await store.saveItem(it);
@@ -1922,7 +2024,7 @@ async function handleEan(code){
     return;
   }
   if (ex){
-    const it = clone(ex); it.aantal = (it.aantal||0) + 1; it.opLijst = false; it.inMandje = false;
+    const it = clone(ex); it.aantal = (it.aantal||0) + 1; it.opLijst = false; it.inMandje = false; gekochtErbij(it, 1);
     await store.saveItem(it);
     const sh = openSheet(sheetHead(it.naam) + `<div class="body"><div id="verdict">${verdictHtml(it)}</div><p>Er staat er nu <b>${it.aantal}</b> in de ${esc((it.plek||"voorraad").toLowerCase())}.</p>
       <div class="row"><button class="btn primary" id="nog">${I.barcode}Volgende scannen</button><button class="btn ghost" id="ontdoe">Toch niet</button><button class="btn ghost" id="det">Details</button></div></div>`);
@@ -2046,6 +2148,8 @@ function bonReview(lijst, winkel, opKlaar){
         <input type="text" class="wide" data-bnaam="${r.i}" value="${esc(r.naam)}" aria-label="Naam">
         <select data-bplek="${r.i}" aria-label="Plek">${PLEKKEN.map(p=>`<option ${r.plek===p?"selected":""}>${esc(p)}</option>`).join("")}</select>
         <input type="number" min="1" data-baantal="${r.i}" value="${r.aantal}" aria-label="Aantal" inputmode="numeric">
+        <label class="bkort small" title="Met korting of in de aanbieding"><input type="checkbox" data-bkort="${r.i}" ${r.p.korting ? "checked" : ""}>actie</label>
+        <input type="text" class="bprijs" data-bprijs="${r.i}" value="${r.p.prijs > 0 ? String(r.p.prijs).replace(".", ",") : ""}" placeholder="€" aria-label="Prijs" inputmode="decimal">
         <div class="hint">${esc(r.p.bonregel || "")}${r.match ? " · al bekend, komt erbij" : " · nieuw" + (gokTekst(r.gok) ? ", " + esc(gokTekst(r.gok).toLowerCase()) : "") + ", allergie nog controleren"}</div>
       </div></div>`).join("")}</div>
     <button class="btn primary" id="bonSave">${I.check}In de voorraad zetten</button>
@@ -2064,12 +2168,20 @@ function bonReview(lijst, winkel, opKlaar){
       const plek = sh.querySelector(`[data-bplek="${r.i}"]`).value;
       const aantal = Math.max(1, parseInt(sh.querySelector(`[data-baantal="${r.i}"]`).value,10)||1);
       const ex = (r.match && naam === r.match.naam) ? r.match : findByName(naam);
-      if (ex){ const it = clone(S.items.get(ex.id) || ex); it.aantal = (it.aantal||0) + aantal; it.opLijst = false; it.inMandje = false; it.plek = plek; if (bonWinkel) it.winkel = bonWinkel; await store.saveItem(it); }
+      const prijsIn = ((sh.querySelector(`[data-bprijs="${r.i}"]`) || {}).value || "").trim();
+      const datum = r.p.datum || "";
+      const kort = !!(sh.querySelector(`[data-bkort="${r.i}"]`) || {}).checked;
+      if (ex){ const it = clone(S.items.get(ex.id) || ex); it.aantal = (it.aantal||0) + aantal; it.opLijst = false; it.inMandje = false; it.plek = plek;
+        if (bonWinkel && !winkelsVan(it).includes(bonWinkel)){ if (it.winkel) it.winkels = [...(it.winkels||[]), bonWinkel]; else it.winkel = bonWinkel; }
+        gekochtErbij(it, aantal, datum); if (prijsIn) prijsErbij(it, prijsIn, aantal, bonWinkel, datum, kort);
+        await store.saveItem(it); }
       else {
         const los = r.cat === "Groente & fruit" && BASIS_AL.every(a => r.gok[a.k] === "vrij");
-        await store.saveItem(newItem({naam, merk: r.merk, aantal, plek, cat: r.cat, winkel: bonWinkel || herkenWinkel(r.merk),
+        const nieuw = newItem({naam, merk: r.merk, aantal, plek, cat: r.cat, winkel: bonWinkel || herkenWinkel(r.merk),
           allergenen: los ? {} : {gluten: r.gok.gluten === "bevat" ? "bevat" : "onbekend", ei: r.gok.ei === "bevat" ? "bevat" : "onbekend", melk: r.gok.melk === "bevat" ? "bevat" : "onbekend"},
-          bron: los ? "los" : "gok"}));
+          bron: los ? "los" : "gok"});
+        gekochtErbij(nieuw, aantal, datum); if (prijsIn) prijsErbij(nieuw, prijsIn, aantal, bonWinkel, datum, kort);
+        await store.saveItem(nieuw);
       }
       n++;
     }
@@ -2091,6 +2203,8 @@ document.addEventListener("click", async ev => {
   if (d.go){ S.tab = d.go; lsSet("vk.tab", S.tab); window.scrollTo(0,0); render(); return; }
   if (d.plek){ S.filterPlek = S.filterPlek === d.plek ? "Alles" : d.plek; render(); return; }
   if (d.alles){ S.filterPlek = "Alles"; S.snelFilter = ""; render(); return; }
+  if (d.insttab){ S.instTab = d.insttab; render(); return; }
+  if (d.prijzenaan){ S.settings.prijzenAan = !S.settings.prijzenAan; await store.saveSettings(); return; }
   if (d.meer){ S.meerOpen = !S.meerOpen; render(); return; }
   if (d.snel !== undefined && b.closest('[aria-label="Snel filteren"]')){ S.snelFilter = S.snelFilter === d.snel ? "" : d.snel; render(); return; }
   if (d.weergave){ S.weergave = d.weergave; lsSet("vk.weergave", d.weergave); render(); return; }
@@ -2098,6 +2212,7 @@ document.addEventListener("click", async ev => {
   if (d.open){ const it = S.items.get(d.open); if (it) editSheet(it); return; }
   if (d.plus || d.min){
     const id = d.plus || d.min; const it = clone(S.items.get(id)); if (!it) return;
+    if (d.min && (it.aantal||0) > 0) verbruikErbij(it, 1);
     it.aantal = Math.max(0, (it.aantal||0) + (d.plus ? 1 : -1)); if (d.min) it.open = null;
     if (d.plus){ it.opLijst = false; it.inMandje = false; }
     const werdOp = d.min && it.aantal <= (it.min || 0) && !it.opLijst;
@@ -2136,8 +2251,25 @@ document.addEventListener("click", async ev => {
   if (d.act === "los") return losSheet();
   if (d.act === "mandje"){
     const done = [...S.items.values()].filter(i => i.opLijst && i.inMandje);
-    for (const x of done){ const it = clone(x); it.aantal = (it.aantal||0) + (it.lijstAantal||1); it.opLijst = false; it.inMandje = false; it.lijstAantal = 1; it.lijstNotitie = ""; delete it.nieuw; await store.saveItem(it); }
-    toast(`${done.length} producten in de voorraad gezet`); return;
+    const opslaan = async prijzen => {
+      for (const x of done){ const it = clone(S.items.get(x.id) || x); const n = it.lijstAantal || 1;
+        it.aantal = (it.aantal||0) + n; gekochtErbij(it, n);
+        if (prijzen && prijzen[it.id]) prijsErbij(it, prijzen[it.id].p, n, S.winkelFilter !== "Alles" && S.winkelFilter !== "Maakt niet uit" ? S.winkelFilter : it.winkel || "", "", prijzen[it.id].k);
+        it.opLijst = false; it.inMandje = false; it.lijstAantal = 1; it.lijstNotitie = ""; delete it.nieuw; await store.saveItem(it); }
+      toast(`${done.length} producten in de voorraad gezet`);
+    };
+    if (!S.settings.prijzenAan) return opslaan(null);
+    const sh = openSheet(sheetHead("Wat kostte het?") + `<div class="body">
+      <p class="small" style="margin:0">Vul het bedrag in dat je betaald hebt (voor alles samen). Mag leeg. De vorige prijs staat er al. Was het met korting? Vink 'actie' aan, dan telt het niet mee voor duurder of goedkoper.</p>
+      <div class="list">${done.map(i => `<label class="row" style="justify-content:space-between;gap:10px"><span style="flex:1;min-width:0;font-weight:600">${esc(i.naam)}${(i.lijstAantal||1) > 1 ? ` <span class="small">× ${i.lijstAantal}</span>` : ""}</span><label class="bkort small"><input type="checkbox" data-mkort="${esc(i.id)}">actie</label><input type="text" inputmode="decimal" data-mprijs="${esc(i.id)}" value="${i.prijs ? String(Math.round(i.prijs * (i.lijstAantal||1) * 100) / 100).replace(".", ",") : ""}" placeholder="€" style="width:90px;flex:0 0 90px"></label>`).join("")}</div>
+      <button class="btn primary" id="ctrlSave">${I.check}In de voorraad zetten</button>
+      <button class="btn ghost" id="mZonder">Zonder prijzen</button></div>`);
+    sh.addEventListener("click", async ev => { const b = ev.target.closest("button"); if (!b) return;
+      if (b.hasAttribute("data-close")) return closeSheet();
+      if (b.id === "mZonder"){ closeSheet(); return opslaan(null); }
+      if (b.id === "ctrlSave"){ const pr = {}; sh.querySelectorAll("[data-mprijs]").forEach(x => { if (x.value.trim()) pr[x.dataset.mprijs] = {p: x.value.trim(), k: !!(sh.querySelector(`[data-mkort="${x.dataset.mprijs}"]`) || {}).checked}; }); closeSheet(); return opslaan(pr); }
+    });
+    return;
   }
   if (d.act === "delen"){
     const items = [...S.items.values()].filter(i => i.opLijst && !i.inMandje && winkelOk(i)).map(i => "- " + i.naam + (i.lijstAantal>1 ? " ×" + i.lijstAantal : ""));

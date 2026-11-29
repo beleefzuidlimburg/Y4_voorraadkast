@@ -44,7 +44,7 @@ function bonFlow(){
       if (i >= bonnen.length) return;
       const bon = bonnen[i];
       const titel = (bon.winkel || "") + (bonnen.length > 1 ? ` (bon ${i + 1} van ${bonnen.length})` : "");
-      bonReview(bon.producten, titel.trim(), () => volgende(i + 1));
+      bonReview(bon.producten.map(p => Object.assign({}, p, {datum: bon.datum || ""})), titel.trim(), () => volgende(i + 1));
     };
     closeSheet(); setTimeout(() => volgende(0), 50);
   };

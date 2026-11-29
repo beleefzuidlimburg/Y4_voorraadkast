@@ -92,9 +92,10 @@ Maak er een lijst van gekochte eet- en drinkwaren van.
 - soort: een van: ${CATS.join(" | ")}
 - plek: een van: ${PLEKKEN.join(" | ")} (waar het thuis waarschijnlijk komt te liggen).
 - per allergeen (gluten, ei, melk) je beste inschatting "bevat", "vrij" of "onbekend" voor het gewone product. Wees voorzichtig: zeg "vrij" alleen als het product dat duidelijk is (melk zelf bevat melk; los fruit is vrij; "glutenvrij" in de naam is gluten vrij).
+- prijs: het bedrag dat voor die regel betaald is in euro, als getal (bijv. 2.58 voor 2 x 1,29). Staat er korting of bonus direct onder een product, trek die er dan van af en zet "korting": true. Weet je het niet, gebruik null.
 - datum: de datum op de bon als JJJJ-MM-DD, of null.
 Antwoord met alleen JSON:
-{"winkel":"Albert Heijn","datum":"2026-11-27","producten":[{"bonregel":"AH HALFV MELK","naam":"Halfvolle melk","merk":"AH","aantal":1,"soort":"Zuivel & eieren","plek":"Koelkast","gluten":"vrij","ei":"vrij","melk":"bevat"}]}`;
+{"winkel":"Albert Heijn","datum":"2026-11-27","producten":[{"bonregel":"AH HALFV MELK","naam":"Halfvolle melk","merk":"AH","aantal":1,"soort":"Zuivel & eieren","plek":"Koelkast","gluten":"vrij","ei":"vrij","melk":"bevat","prijs":1.29,"korting":false}]}`;
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

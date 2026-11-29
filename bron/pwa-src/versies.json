@@ -1,5 +1,17 @@
 [
   {
+    "versie": "3.2",
+    "datum": "29 nov 2026",
+    "nieuw": [
+      "Nieuw in Instellingen: Financieel. Uitgaven per maand, top 3 duurder en goedkoper geworden, en jullie vaste producten",
+      "Eten jullie meer of minder? De app telt wat er op gaat en vergelijkt de laatste 3 maanden met eerder, later met vorig jaar",
+      "Prijzen komen mee met kassabonnen. Zet in Financieel aan dat de app naar de prijs vraagt als je boodschappen in de voorraad zet",
+      "Bij elk product een prijs per stuk",
+      "Bij elk product staat klein de laatste prijs. 'Actie' betekent: gekocht met korting",
+      "Prijzen met korting tellen mee voor de uitgaven, maar niet voor duurder of goedkoper"
+    ]
+  },
+  {
     "versie": "3.1",
     "datum": "29 nov 2026",
     "nieuw": [
