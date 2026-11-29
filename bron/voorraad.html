@@ -460,8 +460,20 @@ function syncPlekken(){
   const l = (S && S.settings && Array.isArray(S.settings.plekken) && S.settings.plekken.length) ? S.settings.plekken : STD_PLEKKEN;
   PLEKKEN.splice(0, PLEKKEN.length, ...l.filter(x => x !== "Overig"), "Overig");
 }
-const CATS = ["Groente & fruit","Brood & ontbijt","Zuivel & eieren","Vlees & vis","Pasta, rijst & bakken","Conserven & sauzen","Snacks & snoep","Drinken","Diepvries","Allergie-vrij","Maaltijden & restjes","Huishouden (geen eten)","Overig"];
+const STD_CATS = ["Groente & fruit","Brood & ontbijt","Zuivel & eieren","Vlees & vis","Pasta, rijst & bakken","Kruiden & specerijen","Conserven & sauzen","Snacks & snoep","Drinken","Diepvries","Allergie-vrij","Maaltijden & restjes","Huishouden (geen eten)","Overig"];
 const GEEN_ETEN_CAT = "Huishouden (geen eten)";
+const VASTE_CATS = ["Maaltijden & restjes", "Huishouden (geen eten)", "Overig"];
+function cats(){
+  const eigen = S.settings && Array.isArray(S.settings.soorten) && S.settings.soorten.length ? S.settings.soorten : STD_CATS;
+  const l = [...new Set(eigen.filter(Boolean))];
+  VASTE_CATS.forEach(v => { if (!l.includes(v)) l.push(v); });
+  return l;
+}
+async function catHernoem(oud, nieuw){
+  const l = cats().map(c => c === oud ? nieuw : c); S.settings.soorten = [...new Set(l)];
+  for (const it of [...S.items.values()]) if (it.cat === oud){ it.cat = nieuw; await store.saveItem(it); }
+  await store.saveSettings();
+}
 const isGeenEten = it => !!it && it.cat === GEEN_ETEN_CAT;
 const MAALTIJD_CAT = "Maaltijden & restjes";
 const isVriezer = p => /vries|vriez/i.test(p || "");
@@ -968,7 +980,7 @@ function viewLijst(){
   const groups = {};
   items.sort((a,b) => (a.naam||"").localeCompare(b.naam||"", "nl"));
   for (const it of items){ const g = it.cat || "Overig"; (groups[g] = groups[g] || []).push(it); }
-  const order = [...CATS.filter(c => groups[c]), ...Object.keys(groups).filter(c => !CATS.includes(c))];
+  const order = [...cats().filter(c => groups[c]), ...Object.keys(groups).filter(c => !cats().includes(c))];
   const inMandje = items.filter(i => i.inMandje).length;
   html += `<div class="cols">` + order.map(g => `<section class="group"><h3><span>${esc(g)}</span><span>${groups[g].length}</span></h3><div class="list">${groups[g].map(shopRow).join("")}</div></section>`).join("") + `</div>`;
   html += `<div style="height:16px"></div><div class="row">
@@ -1190,6 +1202,13 @@ function viewGezin(){
       <label class="f"><span>Hoeveel per stuk (mag leeg)</span><input type="text" id="vv-hoeveel" placeholder="50 g"></label>
       <div style="display:flex;align-items:end"><button class="btn small ghost" type="submit" id="vvSave" style="width:100%">${I.plus}Toevoegen</button></div>
     </form>
+  </div>
+  <div style="height:14px"></div>
+  <div class="panel">
+    <h2>Soorten in de voorraad</h2>
+    <p class="small">Hier kun je soorten toevoegen, een andere naam geven of weghalen. Producten van een soort die je weghaalt komen bij Overig.</p>
+    <div class="list">${cats().map(c => `<div class="row" style="justify-content:space-between;gap:6px"><span>${esc(c)}</span>${VASTE_CATS.includes(c) ? `<span class="small">vast</span>` : `<span class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn small ghost" data-catedit="${esc(c)}">Andere naam</button><button class="iconbtn" data-catdel="${esc(c)}" aria-label="${esc(c)} weghalen">${I.x}</button></span>`}</div>`).join("")}</div>
+    <form class="row" id="catForm"><input type="text" id="catIn" maxlength="30" placeholder="bijv. Babyvoeding" aria-label="Soort toevoegen" style="flex:1 1 160px"><button class="btn small ghost" type="submit" id="catSave">${I.plus}Soort toevoegen</button></form>
   </div>
   <div style="height:14px"></div>
   <div class="panel">
@@ -2151,7 +2170,7 @@ function editSheet(item, opts={}){
       <label class="f"><span>Ook altijd … in</span><span class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" id="e-ookn" min="1" max="9" inputmode="numeric" value="${esc((it.ook && it.ook.n) || 1)}" style="width:56px;flex:0 0 56px"><select id="e-ookplek" style="flex:1;min-width:0"><option value="">Nee, alles op één plek</option>${(it.ook && it.ook.plek && !PLEKKEN.includes(it.ook.plek) ? [it.ook.plek, ...PLEKKEN] : PLEKKEN).map(p => `<option ${it.ook && it.ook.plek === p ? "selected" : ""}>${esc(p)}</option>`).join("")}<option value="__anders">Anders… (zelf typen)</option></select></span><input type="text" id="e-ookplekNieuw" maxlength="30" placeholder="bijv. Vriezer in de garage" hidden style="margin-top:6px"></label>
       <label class="f"><span>Plek (de rest)</span><select id="e-plek">${(PLEKKEN.includes(it.plek)?PLEKKEN:[it.plek,...PLEKKEN]).map(p=>`<option ${it.plek===p?"selected":""}>${esc(p)}</option>`).join("")}<option value="__anders">Anders… (zelf typen)</option></select><input type="text" id="e-plekNieuw" maxlength="30" placeholder="bijv. Schuur" hidden style="margin-top:6px"></label>
       <label class="checkrij" style="grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:10px;font-size:.95rem"><input type="checkbox" id="e-maaltijd" ${it.maaltijd ? "checked" : ""} style="width:22px;height:22px;flex:0 0 22px"><span><b>Kan als maaltijd in het menu</b> (bijv. pizza, verspakket, nasi)</span></label>
-      <label class="f"><span>Soort</span><select id="e-cat">${CATS.map(p=>`<option ${it.cat===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
+      <label class="f"><span>Soort</span><select id="e-cat">${(cats().includes(it.cat) || !it.cat ? cats() : [it.cat, ...cats()]).map(p=>`<option ${it.cat===p?"selected":""}>${esc(p)}</option>`).join("")}<option value="__anders">Anders… (zelf typen)</option></select><input type="text" id="e-catNieuw" maxlength="30" placeholder="bijv. Babyvoeding" hidden style="margin-top:6px"></label>
     </div>
     <label class="f"><span>Houdbaar tot (mag leeg)</span><input type="date" id="e-tht" value="${esc(it.tht||"")}"></label>
     ${!isNew && !it.ean && !(it.eans || []).length ? (it.geenBarcode ? `<p class="small" style="margin:0">Dit product heeft geen barcode. <button type="button" class="linkbtn" id="e-welcode">Toch wel een barcode?</button></p>` : `<div class="banner info" style="justify-content:space-between;flex-wrap:wrap"><div><b>Nog geen barcode</b>Scan de barcode van de verpakking. Dan vult de app merk, foto en allergenen aan, en herkent hij het product voortaan.</div><div class="row" style="gap:6px"><button class="btn small primary" type="button" id="e-scan">${I.barcode}Scannen</button><button class="btn small ghost" type="button" id="e-geencode">Heeft geen barcode</button></div></div>`) : ""}
@@ -2276,6 +2295,8 @@ function readForm(it, sh){
   it.open = op && op.n < inh.n ? Math.round(op.n) : null;
   it.min = Math.max(0, Math.min(99, parseInt((($("#e-min", sh) || {}).value), 10) || 0));
   it.plek = $("#e-plek", sh).value; it.cat = $("#e-cat", sh).value;
+  if (it.cat === "__anders"){ const nw = (($("#e-catNieuw", sh) || {}).value || "").trim().slice(0, 30); const bestaand = nw && cats().find(c => norm(c) === norm(nw));
+    it.cat = bestaand || nw || "Overig"; if (nw && !bestaand){ S.settings.soorten = [...cats().filter(c => c !== "Overig"), nw, "Overig"]; store.saveSettings(); } }
   if ($("#e-maaltijd", sh)) it.maaltijd = !!$("#e-maaltijd", sh).checked;
   it.tht = $("#e-tht", sh).value || "";
   let ookPlek = ($("#e-ookplek", sh) || {}).value || "";
@@ -2484,7 +2505,7 @@ Regels:
 - "bevat" als het in de ingrediënten of bij "bevat" staat; "sporen" als het alleen bij "kan sporen bevatten" of vergelijkbaar staat; "vrij" als de ingrediëntenlijst volledig leesbaar is en het er niet in staat; "onbekend" als je de ingrediënten niet goed kunt lezen.
 - Bij twijfel kies je de voorzichtigste waarde.
 Antwoord met alleen JSON in deze vorm:
-{"naam":"Glutenvrije crackers","merk":"Schär","soort":"een van: ${CATS.join(" | ")}","allergenen":{${al.map(a => '"' + a.k + '":"bevat|sporen|vrij|onbekend"').join(",")}},"leesbaar":true,"toelichting":"korte zin wat je zag, bijv. 'Bevat: melk. Kan sporen bevatten van ei.'"}`;
+{"naam":"Glutenvrije crackers","merk":"Schär","soort":"een van: ${cats().join(" | ")}","allergenen":{${al.map(a => '"' + a.k + '":"bevat|sporen|vrij|onbekend"').join(",")}},"leesbaar":true,"toelichting":"korte zin wat je zag, bijv. 'Bevat: melk. Kan sporen bevatten van ei.'"}`;
 }
 async function leesEtiket(file, it, sh, upd){
   const out = $("#labelOut", sh); if (!out) return;
@@ -2497,7 +2518,7 @@ async function leesEtiket(file, it, sh, upd){
     const okV = v => ["bevat","sporen","vrij","onbekend"].includes(v) ? v : "onbekend";
     if (r.naam && !$("#e-naam", sh).value) $("#e-naam", sh).value = String(r.naam).slice(0,80);
     if (r.merk && !$("#e-merk", sh).value) $("#e-merk", sh).value = String(r.merk).slice(0,60);
-    if (r.soort && CATS.includes(r.soort)) $("#e-cat", sh).value = r.soort;
+    if (r.soort && cats().includes(r.soort)) $("#e-cat", sh).value = r.soort;
     const ra = (r && typeof r.allergenen === "object" && r.allergenen) || r || {};
     it.allergenen = Object.assign({}, it.allergenen || {}); for (const a of AL()) it.allergenen[a.k] = okV(ra[a.k]); it.bron = "etiket";
     for (const a of AL()) sh.querySelectorAll(`[data-al="${a.k}"]`).forEach(x => x.setAttribute("aria-pressed", x.dataset.v === it.allergenen[a.k]));
@@ -2526,7 +2547,7 @@ Maak er een lijst van gekochte eet- en drinkwaren van.
 - Schrijf afgekorte namen voluit in gewoon Nederlands (bijv. "AH HALFV MELK" wordt "Halfvolle melk", "JUM GV BROOD" wordt "Glutenvrij brood"). Zet het merk apart als het duidelijk is (AH, Jumbo, Schär, Alpro...).
 - Laat weg: statiegeld, tasjes, kortingen, bonus- en zegelregels, totalen, betaalregels en niet-eetbare dingen (wasmiddel, toiletpapier).
 - aantal: het aantal stuks (bij "2 x" is het 2). Gewogen producten (kilo) tellen als 1.
-- soort: een van: ${CATS.join(" | ")}
+- soort: een van: ${cats().join(" | ")}
 - plek: een van: ${PLEKKEN.join(" | ")} (waar het thuis waarschijnlijk komt te liggen).
 - per allergeen (gluten, ei, melk) je beste inschatting "bevat", "vrij" of "onbekend" voor het gewone product. Wees voorzichtig: zeg "vrij" alleen als het product dat duidelijk is (melk zelf bevat melk; los fruit is vrij; "glutenvrij" in de naam is gluten vrij).
 Antwoord met alleen JSON:
@@ -2576,7 +2597,7 @@ function bonReview(lijst, winkel, opKlaar){
   const rows = lijst.map((p, i) => {
     const m = matchItem(p.naam);
     return {i, p, match: m, naam: m ? m.naam : String(p.naam).slice(0,80), aantal: Math.max(1, parseInt(p.aantal,10)||1),
-      plek: m ? m.plek : (PLEKKEN.includes(p.plek) ? p.plek : "Kelder plank 1"), cat: CATS.includes(p.soort) ? p.soort : "Overig",
+      plek: m ? m.plek : (PLEKKEN.includes(p.plek) ? p.plek : "Kelder plank 1"), cat: cats().includes(p.soort) ? p.soort : "Overig",
       merk: p.merk ? String(p.merk).slice(0,40) : "", gok: {gluten: okV(p.gluten), ei: okV(p.ei), melk: okV(p.melk)}, mee: true};
   });
   const gokTekst = g => { const b = AL().filter(a => g[a.k] === "bevat").map(a=>a.label.toLowerCase()); return b.length ? "Vermoedelijk met " + b.join(", ") : ""; };
@@ -2692,6 +2713,10 @@ document.addEventListener("click", async ev => {
     S.settings.plekken = PLEKKEN.filter(x => x !== d.pldel); store.saveSettings();
     toast(d.pldel + " weggehaald" + (n ? `. ${n} product${n > 1 ? "en blijven" : " blijft"} daar staan tot je ze verplaatst.` : "")); return;
   }
+  if (d.catedit){ S.catEditVan = d.catedit; $("#catIn").value = d.catedit; $("#catSave").innerHTML = I.check + "Naam opslaan"; $("#catIn").focus(); $("#catIn").select(); return; }
+  if (d.catdel){ const c = d.catdel; if (VASTE_CATS.includes(c)) return; (async () => { const n = [...S.items.values()].filter(x => x.cat === c);
+      for (const it of n){ it.cat = "Overig"; await store.saveItem(it); }
+      S.settings.soorten = cats().filter(x => x !== c); await store.saveSettings(); toast(c + " weggehaald" + (n.length ? ", " + n.length + " product" + (n.length === 1 ? "" : "en") + " nu bij Overig" : "")); })(); return; }
   if (d.wdel){ const lijst = winkels().filter(x => x !== d.wdel); if (!lijst.length){ toast("Er moet minstens één winkel blijven."); return; } S.settings.winkels = lijst; store.saveSettings(); return; }
   if (d.act === "barcode"){ S.scanOp = false; S.scanKoppel = null; return barcodeFlow(); }
   if (d.act === "opscan"){ S.scanOp = true; S.scanKoppel = null; return barcodeFlow(); }
@@ -2806,7 +2831,7 @@ document.addEventListener("toggle", ev => {
 }, true);
 document.addEventListener("change", ev => {
   if (ev.target.id === "fPersoon"){ S.filterPersoon = ev.target.value; render(); }
-  if (ev.target.id === "e-cat"){ const e = $("#e-eten"); if (e) e.hidden = ev.target.value === GEEN_ETEN_CAT; return; }
+  if (ev.target.id === "e-cat"){ const e = $("#e-eten"); if (e) e.hidden = ev.target.value === GEEN_ETEN_CAT; const n = $("#e-catNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
   if (ev.target.id === "r-pakket"){ const v = $("#r-extraVak"), l = $("#r-ingrLabel"); if (v) v.hidden = !ev.target.checked; if (l) l.textContent = ev.target.checked ? "Wat zit er in het pakket? Eén per regel. Wat niet mag, haal je hier weg" : "Ingrediënten, één per regel (met hoeveelheid)"; return; }
   if (ev.target.id === "r-soort"){ const n = $("#r-soortNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
   if (ev.target.id === "e-ookplek"){ const n = $("#e-ookplekNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
@@ -2847,6 +2872,13 @@ document.addEventListener("submit", ev => {
     const w = ($("#plekIn").value || "").trim().slice(0,30); if (!w) return;
     const lijst = PLEKKEN.filter(x => x !== "Overig"); if (!lijst.some(x => norm(x) === norm(w))) lijst.push(w);
     S.settings.plekken = [...lijst, "Overig"]; store.saveSettings(); toast(w + " toegevoegd"); return;
+  }
+  if (ev.target.id === "catForm"){
+    const w = ($("#catIn").value || "").trim().slice(0,30), oud = S.catEditVan; S.catEditVan = null; if (!w) return;
+    const bestaand = cats().find(c => norm(c) === norm(w) && c !== oud);
+    if (oud && cats().includes(oud)){ if (bestaand){ toast(bestaand + " bestaat al."); render(); return; } catHernoem(oud, w).then(() => toast("Nieuwe naam: " + w)); return; }
+    if (bestaand){ toast(bestaand + " bestaat al."); return; }
+    S.settings.soorten = [...cats().filter(c => c !== "Overig"), w, "Overig"]; store.saveSettings(); toast(w + " toegevoegd"); return;
   }
   if (ev.target.id === "winkelForm"){
     const w = ($("#winkelIn").value || "").trim().slice(0,24); if (!w) return;
