@@ -727,6 +727,13 @@ function delenVan(it){
   const k = Math.min(Math.max(1, +o.n || 1), n);
   return [{plek: o.plek, n: k}, ...(n - k > 0 ? [{plek: hoofd, n: n - k}] : [])];
 }
+// Korte tekst bij een product op twee plekken: waar ligt de rest?
+function deelTekst(it, dl){
+  const o = it.ook; if (!dl || !o || !o.plek || o.plek === (it.plek || "Overig")) return "";
+  const k = delenVan(it).find(d => d.plek === o.plek), kn = k ? k.n : 0, rest = (it.aantal || 0) - kn;
+  if (dl.plek === o.plek) return rest > 0 ? `nog ${rest} in ${it.plek}` : `${it.plek}: leeg`;
+  return kn > 0 ? `+${kn} in ${o.plek}` : "";
+}
 function viewVoorraad(){
   const all = [...S.items.values()].filter(i => (i.aantal||0) > 0 || !i.opLijst);
   const ps = S.settings.personen || [];
@@ -791,7 +798,7 @@ function tegelRow(it, dl){
 function itemRow(it, dl){
   const n = dl ? dl.n : (it.aantal || 0);
   const gedeeld = dl && dl.n !== (it.aantal || 0);
-  const meta = [gedeeld ? `${it.aantal} in totaal` : "", it.merk, inhoudTekst(it), openTekst(it), it.tht ? "THT " + fmtDate(it.tht) : "", prijsTekst(it)].filter(Boolean).join(" · ");
+  const meta = [deelTekst(it, dl) || (gedeeld ? `${it.aantal} in totaal` : ""), it.merk, inhoudTekst(it), openTekst(it), it.tht ? "THT " + fmtDate(it.tht) : "", prijsTekst(it)].filter(Boolean).join(" · ");
   return `<div class="item ${n<=0?"leeg":""}">
     <button class="main" data-open="${esc(it.id)}">${fotoHtml(it)}<span class="mtekst"><span class="naam">${esc(it.naam||"Naamloos")}</span>${meta?`<span class="meta">${esc(meta)}</span>`:""}</span>${allergieStippen(it)}</button>
     <div class="stepper"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
@@ -1754,7 +1761,7 @@ function editSheet(item, opts={}){
       <label class="f"><span>Over in de open verpakking (mag leeg)</span><input type="text" id="e-open" autocomplete="off" value="${esc(it.open != null && it.inhoud ? fmtHoeveel(it.open, it.inhoud.e) : "")}" placeholder="bijv. 300 g"></label>
       <label class="f"><span>Gewone prijs per stuk (mag leeg)</span><input type="text" id="e-prijs" inputmode="decimal" autocomplete="off" value="${it.prijs ? String(it.prijs).replace(".", ",") : ""}" placeholder="€ 1,29"></label>
       <label class="f"><span>Op de lijst zetten als er nog … over zijn</span><input type="number" id="e-min" min="0" step="1" inputmode="numeric" value="${esc(it.min||0)}"></label>
-      <label class="f"><span>Ook altijd … in</span><span class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" id="e-ookn" min="1" max="9" inputmode="numeric" value="${esc((it.ook && it.ook.n) || 1)}" style="width:56px;flex:0 0 56px"><select id="e-ookplek" style="flex:1;min-width:0"><option value="">Nee, alles op één plek</option>${PLEKKEN.map(p => `<option ${it.ook && it.ook.plek === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></span></label>
+      <label class="f"><span>Ook altijd … in</span><span class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" id="e-ookn" min="1" max="9" inputmode="numeric" value="${esc((it.ook && it.ook.n) || 1)}" style="width:56px;flex:0 0 56px"><select id="e-ookplek" style="flex:1;min-width:0"><option value="">Nee, alles op één plek</option>${(it.ook && it.ook.plek && !PLEKKEN.includes(it.ook.plek) ? [it.ook.plek, ...PLEKKEN] : PLEKKEN).map(p => `<option ${it.ook && it.ook.plek === p ? "selected" : ""}>${esc(p)}</option>`).join("")}<option value="__anders">Anders… (zelf typen)</option></select></span><input type="text" id="e-ookplekNieuw" maxlength="30" placeholder="bijv. Vriezer in de garage" hidden style="margin-top:6px"></label>
       <label class="f"><span>Plek (de rest)</span><select id="e-plek">${(PLEKKEN.includes(it.plek)?PLEKKEN:[it.plek,...PLEKKEN]).map(p=>`<option ${it.plek===p?"selected":""}>${esc(p)}</option>`).join("")}<option value="__anders">Anders… (zelf typen)</option></select><input type="text" id="e-plekNieuw" maxlength="30" placeholder="bijv. Schuur" hidden style="margin-top:6px"></label>
       <label class="f"><span>Soort</span><select id="e-cat">${CATS.map(p=>`<option ${it.cat===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
     </div>
@@ -1874,7 +1881,8 @@ function readForm(it, sh){
   it.min = Math.max(0, Math.min(99, parseInt((($("#e-min", sh) || {}).value), 10) || 0));
   it.plek = $("#e-plek", sh).value; it.cat = $("#e-cat", sh).value;
   it.tht = $("#e-tht", sh).value || "";
-  const ookPlek = ($("#e-ookplek", sh) || {}).value || "";
+  let ookPlek = ($("#e-ookplek", sh) || {}).value || "";
+  if (ookPlek === "__anders"){ ookPlek = (($("#e-ookplekNieuw", sh) || {}).value || "").trim().slice(0, 30); if (ookPlek) plekErbij(ookPlek); }
   it.ook = ookPlek ? {plek: ookPlek, n: Math.max(1, Math.min(9, parseInt(($("#e-ookn", sh) || {}).value, 10) || 1))} : null;
   const pk = $("#e-plek", sh);
   if (pk && pk.value === "__anders"){
@@ -2391,6 +2399,7 @@ document.addEventListener("toggle", ev => {
 }, true);
 document.addEventListener("change", ev => {
   if (ev.target.id === "fPersoon"){ S.filterPersoon = ev.target.value; render(); }
+  if (ev.target.id === "e-ookplek"){ const n = $("#e-ookplekNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
   if (ev.target.id === "e-plek"){ const n = $("#e-plekNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
   if (ev.target.dataset && ev.target.dataset.lplek && ev.target.value === "__anders"){
     const id = ev.target.dataset.lplek; render();
