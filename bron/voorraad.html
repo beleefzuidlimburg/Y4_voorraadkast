@@ -50,6 +50,12 @@ details.group[open] > summary h3::before{transform:rotate(90deg)}
 .tfoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tletter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 1.6rem var(--f-display);color:var(--muted)}
 .tal{position:absolute;top:4px;right:4px;display:flex}
+.tdatum{position:absolute;top:4px;left:4px;min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:.8rem;color:#fff;padding:0 5px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.tdatum.over{background:#C62828} .tdatum.bijna{background:#E07B00}
+.tegel.d-over{border:2px solid #C62828} .tegel.d-bijna{border:2px solid #E07B00}
+.item.d-over{border-left:5px solid #C62828;background:var(--nee-soft)} .item.d-bijna{border-left:5px solid #E07B00}
+.dbadge{display:inline-block;font-size:.75rem;font-weight:700;border-radius:6px;padding:1px 6px;margin-top:2px;width:fit-content}
+.dbadge.over{background:#C62828;color:#fff} .dbadge.bijna{background:#FFE7C2;color:#8A4B00}
 .tal .stippen{padding:0;margin:0;gap:2px}
 .tal .stip{min-width:20px;height:20px;font-size:.66rem;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .tal .stip.onb,.tal .stip.ok{background:var(--surface)}
@@ -821,17 +827,30 @@ function viewVoorraad(){
 function tegelRow(it, dl){
   const n = dl ? dl.n : (it.aantal || 0);
   const foto = it.foto && /^(data:image\/|https:\/\/)/.test(it.foto) ? `<img src="${esc(it.foto)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="tletter">${esc((it.naam||"?").charAt(0).toUpperCase())}</span>`;
-  return `<div class="tegel ${n<=0?"leeg":""}">
-    <button class="tmain" data-open="${esc(it.id)}" title="${esc([it.naam, inhoudTekst(it)].filter(Boolean).join(" · "))}"><span class="tfoto">${foto}<span class="tal">${allergieStippen(it)}</span></span><span class="tnaam">${esc(it.naam||"Naamloos")}</span></button>
+  const ds = datumStatus(it);
+  return `<div class="tegel ${n<=0?"leeg":""} ${ds ? "d-" + ds.k : ""}">
+    <button class="tmain" data-open="${esc(it.id)}" title="${esc([it.naam, inhoudTekst(it), ds ? ds.tekst : ""].filter(Boolean).join(" · "))}"><span class="tfoto">${foto}<span class="tal">${allergieStippen(it)}</span>${ds ? `<span class="tdatum ${ds.k}" aria-label="${esc(ds.tekst)}">${ds.k === "over" ? "!" : "⏳"}</span>` : ""}</span><span class="tnaam">${esc(it.naam||"Naamloos")}</span></button>
     <div class="tstap"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
   </div>`;
 }
+// Over de datum (rood) of bijna (oranje, binnen 3 dagen)
+function datumStatus(it){
+  if (!it.tht || (it.aantal || 0) <= 0) return null;
+  const [y, m, d] = String(it.tht).split("-").map(Number); if (!y) return null;
+  const t = new Date(y, m - 1, d, 12), nu = new Date(); nu.setHours(12, 0, 0, 0);
+  const dagen = Math.round((t - nu) / 86400000);
+  if (dagen < 0) return {k: "over", tekst: "Over datum", dagen};
+  if (dagen === 0) return {k: "bijna", tekst: "Vandaag op", dagen};
+  if (dagen <= 3) return {k: "bijna", tekst: dagen === 1 ? "Morgen over datum" : `Nog ${dagen} dagen`, dagen};
+  return null;
+}
 function itemRow(it, dl){
   const n = dl ? dl.n : (it.aantal || 0);
+  const ds = datumStatus(it);
   const gedeeld = dl && dl.n !== (it.aantal || 0);
-  const meta = [deelTekst(it, dl) || (gedeeld ? `${it.aantal} in totaal` : ""), it.merk, inhoudTekst(it), openTekst(it), it.tht ? "THT " + fmtDate(it.tht) : "", prijsTekst(it)].filter(Boolean).join(" · ");
-  return `<div class="item ${n<=0?"leeg":""}">
-    <button class="main" data-open="${esc(it.id)}">${fotoHtml(it)}<span class="mtekst"><span class="naam">${esc(it.naam||"Naamloos")}</span>${meta?`<span class="meta">${esc(meta)}</span>`:""}</span>${allergieStippen(it)}</button>
+  const meta = [deelTekst(it, dl) || (gedeeld ? `${it.aantal} in totaal` : ""), it.merk, inhoudTekst(it), openTekst(it), it.tht && !ds ? "THT " + fmtDate(it.tht) : "", prijsTekst(it)].filter(Boolean).join(" · ");
+  return `<div class="item ${n<=0?"leeg":""} ${ds ? "d-" + ds.k : ""}">
+    <button class="main" data-open="${esc(it.id)}">${fotoHtml(it)}<span class="mtekst"><span class="naam">${esc(it.naam||"Naamloos")}</span>${ds ? `<span class="dbadge ${ds.k}">${ds.k === "over" ? "!" : "⏳"} ${esc(ds.tekst)} (${esc(fmtDate(it.tht))})</span>` : ""}${meta?`<span class="meta">${esc(meta)}</span>`:""}</span>${allergieStippen(it)}</button>
     <div class="stepper"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
   </div>`;
 }

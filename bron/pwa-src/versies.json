@@ -1,5 +1,12 @@
 [
  {
+  "versie": "4.7",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Over de datum zie je meteen: rood met een uitroepteken. Binnen 3 dagen: oranje"
+  ]
+ },
+ {
   "versie": "4.6",
   "datum": "29 nov 2026",
   "nieuw": [
