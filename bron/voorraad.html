@@ -171,6 +171,8 @@ svg.geencode{width:16px;height:11px;flex:0 0 auto}
 .stepper button{width:38px;height:38px;border:0;border-radius:10px;background:var(--surface);font-size:1.25rem;font-weight:700;display:flex;align-items:center;justify-content:center}
 .stepper output{min-width:30px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .tag{display:inline-flex;align-items:center;gap:5px;border-radius:8px;padding:3px 8px;font-size:.78rem;font-weight:600;line-height:1.25}
+button.tag{border:0;font-family:inherit;cursor:pointer;text-align:left}
+.tag.geschrapt{background:transparent;border:1px dashed var(--line);color:var(--muted,#888);text-decoration:line-through;font-weight:500}
 .tag svg{width:14px;height:14px;flex:none}
 .tag.nee{background:var(--nee-soft);color:var(--nee)}
 .tag.sporen{background:var(--sporen-soft);color:var(--sporen)}
@@ -1467,9 +1469,10 @@ function ingrMatch(naam){ const s2 = schoneNaam(naam); if (nietGekoppeld(naam)) 
 // Verspakket: wat in het pakket zit hoeft niet gekocht te worden, wat je zelf toevoegt wel
 function receptRegels(g){
   const rec = g.receptId ? S.recepten[g.receptId] : g;
-  const basis = (g.ingredienten || []).slice();
+  const weg = Array.isArray(g.geschrapt) ? g.geschrapt : [];
+  const basis = (g.ingredienten || []).filter(x => !weg.includes(x));
   if (!rec || !rec.pakket) return {lines: basis, pakket: new Set()};
-  const extra = (rec.extra || []).filter(x => x && !basis.includes(x));
+  const extra = (rec.extra || []).filter(x => x && !basis.includes(x) && !weg.includes(x));
   return {lines: [...basis, ...extra], pakket: new Set(basis.filter(x => !(rec.extra || []).includes(x)))};
 }
 // Dingen die altijd in huis zijn (kraanwater, zout): nooit halen, niet koppelen
@@ -1568,7 +1571,7 @@ function viewWeek(){
       ${g.kantKlaar ? (() => { const m = S.items.get(g.kantKlaar); const vr = m && isVriezer(m.plek);
         return `<div class="small">${m ? `${m.cat === MAALTIJD_CAT ? "Al gemaakt" : "Uit de voorraad"} · ${esc((m.plek || "").toLowerCase())}` : "Uit de voorraad"}${g.gekookt || !m || m.cat !== MAALTIJD_CAT ? "" : ` · ${esc(g.kkAantal || 1)} ${(g.kkAantal||1) > 1 ? "bakjes" : "bakje"}`}</div>${!g.gekookt && vr ? `<div class="ingr"><span class="tag ${g.ontdooid ? "thuis" : "halen"}">${g.ontdooid ? "Ligt te ontdooien" : `${dagNaamVan(DAG_KEYS[(DAG_KEYS.indexOf(dagVan(k)) + 6) % 7])} ontdooien`}</span></div>` : ""}`; })() :
       g.meenemen ? meeTags(g) : g.extern ? `<div class="small">Niet koken vandaag</div>` : `<div class="small">${wieTekst(g)}${g.gekookt ? "" : halen ? ` · <b>${halen} nog halen</b>` : info.rows.length ? " · alles in huis" : ""}</div>`}
-      ${info.rows.length ? `<div class="ingr">${info.rows.map(r => `<span class="tag ${g.gekookt?"smaak":r.thuis?"thuis":"halen"}">${r.pakket ? "📦 " : ""}${esc(r.tekst)}</span>`).join("")}</div>` : ""}
+      ${info.rows.length || (g.geschrapt || []).length ? `<div class="ingr">${info.rows.map(r => g.gekookt ? `<span class="tag smaak">${r.pakket ? "📦 " : ""}${esc(r.tekst)}</span>` : `<button type="button" class="tag ${r.thuis?"thuis":"halen"}" data-schrap="${k}" data-wk="${esc(id)}" data-line="${esc(r.line)}" aria-label="${esc(r.tekst)} schrappen voor deze keer">${r.pakket ? "📦 " : ""}${esc(r.tekst)}</button>`).join("")}${g.gekookt ? "" : (g.geschrapt || []).map(l => `<button type="button" class="tag geschrapt" data-terugzet="${k}" data-wk="${esc(id)}" data-line="${esc(l)}" aria-label="${esc(l)} terugzetten">${esc(l)}</button>`).join("")}</div>` : ""}
       <div class="al" style="display:flex;flex-wrap:wrap;gap:5px">${info.rows.length ? allergieTags({allergenen: info.al, wie: g.wie, gastAl: g.gastAl}, true) : ""}${info.onbekendeIngr ? `<span class="tag onb">${I.q}${info.onbekendeIngr} ingrediënt${info.onbekendeIngr>1?"en":""} nog niet in de app</span>` : ""}</div>
       <div class="row">
         <button class="btn small ghost" data-dag="${k}" data-wk="${esc(id)}">Wijzigen</button>
@@ -1584,7 +1587,7 @@ function viewWeek(){
   const andere = Object.keys(S.menu).filter(x => x !== id && Object.values((S.menu[x]||{}).dagen||{}).some(g => g && g.gerecht));
   if (andere.length) html += `<div style="height:12px"></div><button class="btn ghost" data-weekkopie="${esc(id)}">Menu van een eerdere week overnemen</button>`;
   if (totHalen) html += `<div style="height:12px"></div><button class="btn primary" data-weekhalen="${esc(id)}">${I.plus}Alles voor deze week op de lijst (${totHalen})</button>`;
-  html += `<p class="small" style="margin-top:12px">Groen is in huis, oranje moet nog gehaald worden. Tik op Gekookt na het eten: dan gaat er van elk ingrediënt één af, en wat op is komt op de boodschappenlijst.</p>`;
+  html += `<p class="small" style="margin-top:12px">Groen is in huis, oranje moet nog gehaald worden. Tik op een ingrediënt om het voor die keer te schrappen; tik nog eens om het terug te zetten. Tik op Gekookt na het eten: dan gaat er van elk ingrediënt één af, en wat op is komt op de boodschappenlijst.</p>`;
   return html;
 }
 function ruilSheet(wk, k){
@@ -2095,6 +2098,7 @@ function dagSheet(wk, k){
           basisPersonen: gekozen ? gekozen.basis : pers, receptId: gekozen ? gekozen.id : "", gekookt: false};
         if (g.kantKlaar && naam === g.gerecht) Object.assign(ww.dagen[k], {kantKlaar: g.kantKlaar, kkAantal: g.kkAantal || 1, ontdooid: !!g.ontdooid});
         if (g.meenemen && naam === g.gerecht) ww.dagen[k].meenemen = mn;
+        if (g.geschrapt && g.geschrapt.length && naam === g.gerecht) ww.dagen[k].geschrapt = g.geschrapt.filter(x => ww.dagen[k].ingredienten.includes(x));
       }
       let bewaard = false;
       const dg = ww.dagen[k];
@@ -2830,6 +2834,14 @@ document.addEventListener("click", async ev => {
   if (d.ontdooid){ const g = (((S.menu[d.wk]||{}).dagen)||{})[d.ontdooid]; if (g){ g.ontdooid = true; await store.saveWeek(d.wk); toast("Fijn, staat genoteerd"); } return; }
   if (d.kkop){ return maaltijdGegeten(d.wk, d.kkop); }
   if (d.mnop){ return meeGegeten(d.wk, d.mnop); }
+  if (d.schrap || d.terugzet){
+    const k = d.schrap || d.terugzet, w = S.menu[d.wk], g = w && w.dagen && w.dagen[k]; if (!g) return;
+    const l = d.line; const weg = new Set(g.geschrapt || []);
+    if (d.schrap) weg.add(l); else weg.delete(l);
+    g.geschrapt = [...weg]; await store.saveWeek(d.wk);
+    if (d.schrap) toast(`${l} geschrapt voor deze keer`, "Terugzetten", async () => { g.geschrapt = (g.geschrapt || []).filter(x => x !== l); await store.saveWeek(d.wk); });
+    return;
+  }
   if (d.mnhalen){ return meeHalen(d.wk, d.mnhalen); }
   if (d.restje){ const g = (((S.menu[d.wk]||{}).dagen)||{})[d.restje]; if (!g) return; const info = gerechtInfo(g, dagFactor(g));
     return editSheet(newItem({naam: g.gerecht, cat: MAALTIJD_CAT, plek: PLEKKEN.find(isVriezer) || "Koelkast", aantal: 1, bron: "menu", allergenen: Object.assign({}, info.al)}), {titel: "Restje bewaren"}); }

@@ -1,5 +1,12 @@
 [
  {
+  "versie": "6.3",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Weekmenu: tik op een ingrediënt om het voor die keer te schrappen (niet op de lijst, niet van de voorraad af). Nog eens tikken zet het terug"
+  ]
+ },
+ {
   "versie": "6.2",
   "datum": "29 nov 2026",
   "nieuw": [
