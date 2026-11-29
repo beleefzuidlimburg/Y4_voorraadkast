@@ -422,6 +422,7 @@ details.group > summary h3{margin:6px 0}
 <input type="file" id="fileBarcode" accept="image/*" capture="environment" hidden>
 <input type="file" id="fileLabel" accept="image/*" capture="environment" hidden>
 <input type="file" id="fileBon" accept="image/*" hidden>
+<input type="file" id="fileMulti" accept="image/*" multiple hidden>
 
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
@@ -1766,7 +1767,7 @@ function receptEdit(r){
       <label class="f"><span>Soort</span><select id="r-soort">${receptSoorten().map(x => `<option ${(r.soort || "Avondeten") === x ? "selected" : ""}>${esc(x)}</option>`).join("")}<option value="__anders">Anders… (zelf typen)</option></select><input type="text" id="r-soortNieuw" maxlength="24" placeholder="bijv. Feestdagen" hidden style="margin-top:6px"></label>
       <label class="f"><span>Recept is voor (personen of stuks)</span><input type="number" id="r-pers" min="1" max="40" inputmode="numeric" value="${esc(r.personen)}"></label>
     </div>
-    ${S.sample ? `<div class="panel" style="padding:12px"><div class="small" style="font-weight:700">Recept overnemen</div><div class="row">${S.imagesOk ? `<button class="btn ghost" type="button" id="r-foto">${I.cam}Foto of schermafbeelding</button>` : ""}<button class="btn ghost" type="button" id="r-plak">Tekst van website plakken</button></div>
+    ${S.sample ? `<div class="panel" style="padding:12px"><div class="small" style="font-weight:700">Recept overnemen</div><div class="row">${S.imagesOk ? `<button class="btn ghost" type="button" id="r-foto">${I.cam}Foto's of schermafbeeldingen (1 tot 5 pagina's)</button>` : ""}<button class="btn ghost" type="button" id="r-plak">Tekst van website plakken</button></div>
       <div id="r-plakvak" hidden><p class="small" style="margin:0 0 6px">Open het recept in Safari, selecteer de ingrediënten en bereiding, kies Kopieer en plak het hier. Een link alleen kan de app niet openen, maar plak hem er gerust bij: dan bewaart de app hem.</p><textarea id="r-plaktxt" rows="6" placeholder="Plak hier het recept (en eventueel de link)"></textarea><div style="height:8px"></div><button class="btn primary small" type="button" id="r-plakgo">Lees dit recept</button></div>
       <div id="r-inout"></div></div>` : ""}
     ${S.sample ? `<div class="panel" style="padding:12px"><div class="row"><button class="btn ghost" type="button" id="r-claude">Recept laten zoeken door Claude</button><span class="small" style="flex:1 1 180px">Typ eerst een naam, bijvoorbeeld "pepernoten". Claude maakt het zonder de allergieën van jullie gezin.</span></div><div id="r-out"></div></div>` : ""}
@@ -1806,7 +1807,9 @@ function receptEdit(r){
       if (t.replace(/https?:\/\/\S+/g, "").trim().length < 40){ $("#r-inout", sh).innerHTML = `<p class="small" style="margin-top:10px">Ik heb de link bewaard. De app kan zelf geen websites openen: kopieer ook de ingrediënten en bereiding van de pagina en plak die erbij.</p>`; return; }
       return receptInlezen(sh, b, {tekst: t.slice(0, 20000)});
     }
-    if (b.id === "r-foto"){ pickFile("fileBon", f => receptInlezen(sh, b, {foto: f})); return; }
+    if (b.id === "r-foto"){ pickFiles("fileMulti", fs => { sh._paginas = [...(sh._paginas || []), ...fs.map(f => ({f, url: URL.createObjectURL(f)}))].slice(0, 5); paginaVak(sh); }); return; }
+    if (b.dataset.pagweg){ (sh._paginas || []).splice(+b.dataset.pagweg, 1); paginaVak(sh); return; }
+    if (b.id === "r-paglees"){ const fs = (sh._paginas || []).map(p => p.f); if (!fs.length) return; sh._paginas = []; return receptInlezen(sh, b, {foto: fs}); }
     if (b.id === "r-del"){ $("#r-delc", sh).innerHTML = `<div class="banner warn"><div><b>Recept weggooien?</b></div><button class="btn small danger" id="r-del2">Ja, weg</button></div>`; return; }
     if (b.id === "r-del2"){ await store.deleteRecept(r.id); closeSheet(); toast("Recept verwijderd"); return; }
     if (b.id === "r-save"){
@@ -1831,9 +1834,10 @@ async function receptInlezen(sh, btn, bron){
   try{
     sheetCtl = new AbortController();
     const opts = {signal: sheetCtl.signal, cache: false};
-    if (bron.foto) opts.images = [await scaledBlob(bron.foto, 2000)];
+    const fotos = bron.foto ? [].concat(bron.foto) : [];
+    if (fotos.length) opts.images = await Promise.all(fotos.map(f => scaledBlob(f, fotos.length > 1 ? 1600 : 2000)));
     const vm = vermijdLijst();
-    const r = await S.sample.json(`${bron.foto ? "Op de foto staat een recept (kookboek, tijdschrift of schermafbeelding van een website)." : "Hieronder staat tekst die van een receptenwebsite is gekopieerd:\n\n\"\"\"\n" + bron.tekst + "\n\"\"\""}
+    const r = await S.sample.json(`${fotos.length > 1 ? "Op deze " + fotos.length + " foto's staan de pagina's van één recept (kookboek, tijdschrift, receptkaart van een verspakket of schermafbeeldingen), in volgorde. Voeg alles samen tot één recept; noem een ingrediënt dat op meerdere pagina's staat maar één keer." : fotos.length ? "Op de foto staat een recept (kookboek, tijdschrift of schermafbeelding van een website)." : "Hieronder staat tekst die van een receptenwebsite is gekopieerd:\n\n\"\"\"\n" + bron.tekst + "\n\"\"\""}
 Neem het recept over in het Nederlands. Schrijf de ingrediënten één per item met hoeveelheid en eenheid, zoals "250 g bloem". Zet kopjes (zoals "Deeg" of "Vulling"), tips en opmerkingen NIET bij de ingrediënten. Neem de bereiding over in korte genummerde stappen.
 Dit gezin moet vermijden: ${vm.join(", ") || "niets"}. Noem in "problemen" welke ingrediënten daar (mogelijk) onder vallen, en in "vervangers" een veilige vervanger die bij AH, Jumbo of Lidl te koop is. Gebruik als vervanger bij voorkeur de vaste vervangers van het gezin: ${vervangTekst() || "geen"}. Verander de ingrediëntenlijst zelf NIET.
 Antwoord met alleen JSON: {"naam":"...","soort":"Avondeten, Bakken of Snacks & snoep","personen":4,"ingredienten":["..."],"stappen":"1. ...","problemen":["250 g bloem: bevat gluten"],"vervangers":["bloem → glutenvrije bloemmix"]}`, opts);
@@ -2384,6 +2388,20 @@ function findByEan(ean){
 }
 
 // ---------- barcode ----------
+function pickFiles(id, cb){
+  const inp = document.getElementById(id);
+  inp.value = "";
+  inp.onchange = () => { const fs = [...(inp.files || [])]; if (fs.length) cb(fs); };
+  inp.click();
+}
+function paginaVak(sh, o){
+  o = o || {key: "_paginas", out: "#r-inout", nog: "r-foto", lees: "r-paglees", weg: "pagweg"};
+  const ps = sh[o.key] || [], out = $(o.out, sh);
+  if (!ps.length){ out.innerHTML = ""; return; }
+  out.innerHTML = `<div class="panel" style="padding:12px;gap:8px;margin-top:10px"><div class="small" style="font-weight:700">${ps.length} ${ps.length === 1 ? "pagina" : "pagina's"} klaar</div>
+    <div class="row" style="gap:6px">${ps.map((p, i) => `<span style="position:relative;display:inline-block"><img src="${p.url}" alt="Pagina ${i + 1}" style="width:64px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><button class="iconbtn" type="button" data-${o.weg}="${i}" aria-label="Pagina ${i + 1} weghalen" style="position:absolute;top:-8px;right:-8px;width:26px;height:26px;background:var(--surface)">${I.x}</button></span>`).join("")}</div>
+    <div class="row">${ps.length < 5 ? `<button class="btn ghost" type="button" id="${o.nog}">${I.plus}Nog een pagina</button>` : `<span class="small">Meer dan 5 pagina's kan niet.</span>`}<button class="btn primary" type="button" id="${o.lees}">Recept lezen</button></div></div>`;
+}
 function pickFile(id, cb){
   const inp = document.getElementById(id);
   inp.value = "";

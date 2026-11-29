@@ -59,6 +59,7 @@ function receptNakijken(lines){
 }
 // Tekst van een foto lezen op de telefoon zelf (Tesseract, gratis, er gaat niets naar Claude)
 function laadScript(src){ return new Promise((ok, nee) => { if ([...document.scripts].some(x => x.src === src)) return ok(); const el = document.createElement("script"); el.src = src; el.onload = ok; el.onerror = nee; document.head.append(el); }); }
+const OCR_VAK = {key: "_ocrPag", out: "#r-urlout", nog: "r-fotolees", lees: "r-ocrlees", weg: "ocrweg"};
 async function leesFotoTekst(file, voortgang){
   await laadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js");
   const blob = await scaledBlob(file, 2200);
@@ -117,25 +118,32 @@ rep('''    <label class="checkrij" style="display:flex;flex-direction:row;align-
     '''    ${window.receptOphalen ? `<div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Recept van een website</div>
       <p class="small" style="margin:0">Kopieer in Safari de link van het recept (of de tekst) en tik op Plakken. De app vult alles in en kijkt het na. Daarna hoef je alleen nog aan te passen.</p>
       <div class="row"><textarea id="r-url" rows="2" autocomplete="off" placeholder="Link of tekst van het recept" aria-label="Link of tekst van het recept" style="flex:1 1 200px"></textarea><button class="btn small ghost" type="button" id="r-urlplak">Plakken</button></div>
-      <div class="row"><button class="btn primary" type="button" id="r-ophalen">Invullen en nakijken</button><button class="btn ghost" type="button" id="r-fotolees">${I.cam}Foto van recept</button><button class="btn ghost" type="button" id="r-scanhulp">Live scannen</button></div>
-      <div id="r-scanuitleg" hidden class="small" style="line-height:1.55"><b>Zo scan je een recept uit een boek of van een briefje:</b><br>1. Tik in het vak hierboven.<br>2. Kies <b>Tekst scannen</b>. Zie je dat niet, houd het vak dan even ingedrukt.<br>3. Richt de camera op het recept, wacht tot de tekst geel omlijnd is en tik op <b>Voeg in</b>.<br>4. Tik op <b>Invullen en nakijken</b>.<br>Lukt <b>Foto van recept</b> niet goed? Open de foto in Foto's, houd de tekst ingedrukt, kies <b>Selecteer alles</b> en <b>Kopieer</b>, en tik hier op Plakken.</div>
+      <div class="row"><button class="btn primary" type="button" id="r-ophalen">Invullen en nakijken</button><button class="btn ghost" type="button" id="r-fotolees">${I.cam}Foto's van recept</button><button class="btn ghost" type="button" id="r-scanhulp">Live scannen</button></div>
+      <div id="r-scanuitleg" hidden class="small" style="line-height:1.55"><b>Zo scan je een recept uit een boek of van een briefje:</b><br>1. Tik in het vak hierboven.<br>2. Kies <b>Tekst scannen</b>. Zie je dat niet, houd het vak dan even ingedrukt.<br>3. Richt de camera op het recept, wacht tot de tekst geel omlijnd is en tik op <b>Voeg in</b>.<br>4. Tik op <b>Invullen en nakijken</b>.<br>Lukt <b>Foto's van recept</b> niet goed? Open de foto in Foto's, houd de tekst ingedrukt, kies <b>Selecteer alles</b> en <b>Kopieer</b>, en tik hier op Plakken.</div>
       <div id="r-urlout"></div></div>` : ""}
     <label class="checkrij" style="display:flex;flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="r-pakket"''')
 rep('''    if (b.id === "r-claude") return claudeRecept(sh, b);''',
     '''    if (b.id === "r-claude") return claudeRecept(sh, b);
-    if (b.id === "r-fotolees"){
-      pickFile("fileBon", async f => {
-        const out = $("#r-urlout", sh); b.disabled = true;
-        out.innerHTML = `<div class="thinking" style="margin-top:8px"><span class="spin"></span><span id="r-ocrtxt">Tekst op de foto lezen… de eerste keer duurt dit even.</span></div>`;
-        try{
-          const tekst = await leesFotoTekst(f, pct => { const e = document.getElementById("r-ocrtxt"); if (e) e.textContent = "Tekst op de foto lezen… " + pct + "%"; });
+    if (b.id === "r-fotolees"){ pickFiles("fileMulti", fs => { sh._ocrPag = [...(sh._ocrPag || []), ...fs.map(f => ({f, url: URL.createObjectURL(f)}))].slice(0, 5); paginaVak(sh, OCR_VAK); }); return; }
+    if (b.dataset.ocrweg){ (sh._ocrPag || []).splice(+b.dataset.ocrweg, 1); paginaVak(sh, OCR_VAK); return; }
+    if (b.id === "r-ocrlees"){
+      const fs = (sh._ocrPag || []).map(p => p.f); if (!fs.length) return; sh._ocrPag = [];
+      const out = $("#r-urlout", sh); const fb = $("#r-fotolees", sh); if (fb) fb.disabled = true;
+      out.innerHTML = `<div class="thinking" style="margin-top:8px"><span class="spin"></span><span id="r-ocrtxt">Tekst op de foto lezen… de eerste keer duurt dit even.</span></div>`;
+      try{
+        const delen = [];
+        for (let i = 0; i < fs.length; i++){
+          const pre = fs.length > 1 ? "Pagina " + (i + 1) + " van " + fs.length + ": " : "";
+          delen.push(await leesFotoTekst(fs[i], pct => { const e = document.getElementById("r-ocrtxt"); if (e) e.textContent = pre + "tekst lezen… " + pct + "%"; }));
           if (!document.getElementById("sheet")) return;
-          if (!tekst || tekst.trim().length < 20){ out.innerHTML = `<p class="small" style="margin-top:8px">Er stond weinig leesbare tekst op de foto. Probeer een scherpere foto, recht van boven en met goed licht.</p>`; return; }
-          $("#r-url", sh).value = tekst.trim(); $("#r-url", sh).rows = 6;
-          $("#r-ophalen", sh).click();
-        }catch(e){ console.warn(e); out.innerHTML = `<p class="small" style="margin-top:8px">De foto lezen lukte niet${navigator.onLine ? "" : " (geen internet)"}. Probeer Live scannen.</p>`; }
-        finally{ b.disabled = false; }
-      }); return;
+        }
+        const tekst = delen.map(x => (x || "").trim()).filter(Boolean).join("\\n");
+        if (tekst.length < 20){ out.innerHTML = `<p class="small" style="margin-top:8px">Er stond weinig leesbare tekst op de foto. Probeer een scherpere foto, recht van boven en met goed licht.</p>`; return; }
+        $("#r-url", sh).value = tekst; $("#r-url", sh).rows = 6;
+        $("#r-ophalen", sh).click();
+      }catch(e){ console.warn(e); out.innerHTML = `<p class="small" style="margin-top:8px">De foto lezen lukte niet${navigator.onLine ? "" : " (geen internet)"}. Probeer Live scannen.</p>`; }
+      finally{ if (fb) fb.disabled = false; }
+      return;
     }
     if (b.id === "r-scanhulp"){ const u = $("#r-scanuitleg", sh); u.hidden = !u.hidden; if (!u.hidden){ const v = $("#r-url", sh); v.rows = 6; v.focus(); } return; }
     if (b.id === "r-nakijk"){ $("#r-check", sh).innerHTML = nakijkHtml(splitsSpullen($("#r-ingr", sh).value.split("\\n")).ingr); return; }
