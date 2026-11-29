@@ -60,6 +60,9 @@ details.group[open] > summary h3::before{transform:rotate(90deg)}
 .item.d-over{border-left:5px solid #C62828;background:var(--nee-soft)} .item.d-bijna{border-left:5px solid #E07B00}
 .dbadge{display:inline-block;font-size:.75rem;font-weight:700;border-radius:6px;padding:1px 6px;margin-top:2px;width:fit-content}
 .dbadge.over{background:#C62828;color:#fff} .dbadge.bijna{background:#FFE7C2;color:#8A4B00}
+.dbadge.halen{background:#E3EEFF;color:#1F4E9A} .dbadge.op{background:#ECECEC;color:#555}
+.item.leeg{background:color-mix(in srgb, #E3EEFF 45%, transparent)}
+.tegel .tlijst{position:absolute;left:4px;bottom:4px;font-size:.9rem;background:#fff;border-radius:6px;padding:0 3px;line-height:1.3}
 .tal .stippen{padding:0;margin:0;gap:2px}
 .tal .stip{min-width:20px;height:20px;font-size:.66rem;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .tal .stip.onb,.tal .stip.ok{background:var(--surface)}
@@ -832,7 +835,8 @@ function deelTekst(it, dl){
   return kn > 0 ? `+${kn} in ${o.plek}` : "";
 }
 function viewVoorraad(){
-  const all = [...S.items.values()].filter(i => (i.aantal||0) > 0 || !i.opLijst);
+  // Alles blijft zichtbaar, ook op 0 (behalve wat alleen voor de lijst is aangemaakt en nog nooit in huis was)
+  const all = [...S.items.values()].filter(i => (i.aantal||0) > 0 || !i.opLijst || !i.nieuw);
   const ps = S.settings.personen || [];
   let list = all;
   if (S.filterPlek !== "Alles") list = list.filter(i => delenVan(i).some(d => d.plek === S.filterPlek));
@@ -891,7 +895,7 @@ function tegelRow(it, dl){
   const foto = it.foto && /^(data:image\/|https:\/\/)/.test(it.foto) ? `<img src="${esc(it.foto)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="tletter">${esc((it.naam||"?").charAt(0).toUpperCase())}</span>`;
   const ds = datumStatus(it);
   return `<div class="tegel ${n<=0?"leeg":""} ${ds ? "d-" + ds.k : ""}">
-    <button class="tmain" data-open="${esc(it.id)}" title="${esc([it.naam, inhoudTekst(it), ds ? ds.tekst : ""].filter(Boolean).join(" · "))}"><span class="tfoto">${foto}<span class="tal">${allergieStippen(it)}</span>${ds ? `<span class="tdatum ${ds.k}" aria-label="${esc(ds.tekst)}">${ds.k === "over" ? "!" : "⏳"}</span>` : ""}</span><span class="tnaam">${esc(it.naam||"Naamloos")}</span></button>
+    <button class="tmain" data-open="${esc(it.id)}" title="${esc([it.naam, inhoudTekst(it), ds ? ds.tekst : ""].filter(Boolean).join(" · "))}"><span class="tfoto">${foto}<span class="tal">${allergieStippen(it)}</span>${(it.aantal || 0) <= 0 || it.besteld ? `<span class="tlijst" aria-label="${it.besteld ? "Besteld" : it.opLijst ? "Op de lijst" : "Op"}">${it.besteld ? "📦" : it.opLijst ? "🛍" : "∅"}</span>` : ""}${ds ? `<span class="tdatum ${ds.k}" aria-label="${esc(ds.tekst)}">${ds.k === "over" ? "!" : "⏳"}</span>` : ""}</span><span class="tnaam">${esc(it.naam||"Naamloos")}</span></button>
     <div class="tstap"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
   </div>`;
 }
@@ -913,6 +917,12 @@ function nogScannen(it){
   if (it.bron === "los" || it.geenEtiket || it.cat === MAALTIJD_CAT || it.cat === "Groente & fruit") return false;
   return true;
 }
+function lijstBadge(it){
+  if ((it.aantal || 0) > 0 && !it.besteld) return "";
+  if (it.besteld) return `<span class="dbadge halen">📦 besteld</span>`;
+  if (it.opLijst) return `<span class="dbadge halen">🛍 op de lijst</span>`;
+  return `<span class="dbadge op">op</span>`;
+}
 function itemRow(it, dl){
   const n = dl ? dl.n : (it.aantal || 0);
   const ds = datumStatus(it);
@@ -921,7 +931,7 @@ function itemRow(it, dl){
   const meta = [deelTekst(it, dl) || (gedeeld ? `${it.aantal} in totaal` : ""), openTekst(it)].filter(Boolean).join(" · ");
   const laag = n > 0 && (it.aantal || 0) <= (it.min || 0);
   return `<div class="item ${n<=0?"leeg":""} ${ds ? "d-" + ds.k : ""}">
-    <button class="main" data-open="${esc(it.id)}">${fotoHtml(it)}<span class="mtekst"><span class="naam">${esc(it.naam||"Naamloos")}${nogScannen(it) ? `<span class="geencodewrap" title="Nog geen barcode">${GEEN_CODE_ICOON}</span>` : ""}</span>${ds ? `<span class="dbadge ${ds.k}">${ds.k === "over" ? "! over datum" : "⏳ " + esc(ds.tekst.toLowerCase())}</span>` : ""}${meta?`<span class="meta">${esc(meta)}</span>`:""}</span>${allergieStippen(it)}</button>
+    <button class="main" data-open="${esc(it.id)}">${fotoHtml(it)}<span class="mtekst"><span class="naam">${esc(it.naam||"Naamloos")}${nogScannen(it) ? `<span class="geencodewrap" title="Nog geen barcode">${GEEN_CODE_ICOON}</span>` : ""}</span>${ds ? `<span class="dbadge ${ds.k}">${ds.k === "over" ? "! over datum" : "⏳ " + esc(ds.tekst.toLowerCase())}</span>` : ""}${lijstBadge(it)}${meta?`<span class="meta">${esc(meta)}</span>`:""}</span>${allergieStippen(it)}</button>
     <div class="stepper ${n <= 0 ? "nul" : laag ? "laag" : ""}"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
   </div>`;
 }
