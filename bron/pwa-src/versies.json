@@ -1,5 +1,13 @@
 [
  {
+  "versie": "7.6",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Weekmenu volgt het recept: pas je een recept aan, dan klopt het weekmenu meteen ook (groen = in huis, oranje = nog halen)",
+   "\"Zak aardappelen\" wordt nu herkend als aardappelen"
+  ]
+ },
+ {
   "versie": "7.5",
   "datum": "29 nov 2026",
   "nieuw": [
