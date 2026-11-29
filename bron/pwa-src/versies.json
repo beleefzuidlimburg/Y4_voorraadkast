@@ -1,5 +1,13 @@
 [
  {
+  "versie": "4.2",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Samenvoegen: knop 'Nee' als het voorstel niet klopt",
+   "Strengere voorstellen: het hoofdwoord moet kloppen (havermeel is geen brood)"
+  ]
+ },
+ {
   "versie": "4.1",
   "datum": "29 nov 2026",
   "nieuw": [

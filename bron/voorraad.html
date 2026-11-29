@@ -933,10 +933,10 @@ function samenKandidaten(it){
 }
 function samenHtml(it){
   if (!it.nieuw || it.ean || (it.aantal || 0) > 0) return "";
-  const k = samenKandidaten(it), lijkt = k.filter(o => o.sc >= 0.4).sort((a, b) => b.sc - a.sc), best = lijkt[0];
+  const k = samenKandidaten(it), lijkt = k.filter(o => o.sc >= 0.4 && !(it.geenSamen || []).includes(o.x.id)).sort((a, b) => b.sc - a.sc), best = lijkt[0];
   const rest = k.filter(o => !lijkt.includes(o)).map(o => o.x).sort((a, b) => a.naam.localeCompare(b.naam, "nl"));
   const opt = x => `<option value="${esc(x.id)}">${esc(x.naam)}${x.merk ? " (" + esc(x.merk) + ")" : ""}</option>`;
-  return `<div class="samen">${best ? `<button class="btn small primary" data-samen="${esc(it.id)}" data-met="${esc(best.x.id)}">Is dit ${esc(best.x.naam)}? Samenvoegen</button>` : ""}
+  return `<div class="samen">${best ? `<button class="btn small primary" data-samen="${esc(it.id)}" data-met="${esc(best.x.id)}">Is dit ${esc(best.x.naam)}? Samenvoegen</button><button class="btn small ghost" data-nietsamen="${esc(it.id)}" data-met="${esc(best.x.id)}" aria-label="Nee, dit is iets anders">Nee</button>` : ""}
     <select data-lkop="${esc(it.id)}" aria-label="Hoort bij product uit de voorraad"><option value="">${best ? "Ander product…" : "Hebben we dit al? Kies product…"}</option>${lijkt.length > 1 ? `<optgroup label="Lijkt erop">${lijkt.slice(1, 6).map(o => opt(o.x)).join("")}</optgroup>` : ""}<optgroup label="Alle producten">${rest.map(opt).join("")}</optgroup></select></div>`;
 }
 async function samenvoegen(nieuwId, bestaandId){
@@ -1262,13 +1262,22 @@ function lev(a, b){
 function woordLijkt(a, b){
   if (a === b) return 1;
   const k = Math.min(a.length, b.length);
-  if (k >= 4){ const d = lev(a, b); if (d === 1 || (d === 2 && k >= 7)) return 0.9; }
+  // Tikfout mag, maar niet aan het eind van het woord: havermeel is geen havermelk
+  if (k >= 4 && a.slice(-3) === b.slice(-3)){ const d = lev(a, b); if (d === 1 || (d === 2 && k >= 7)) return 0.9; }
   if (k >= 5 && Math.abs(a.length - b.length) <= 3 && (a.startsWith(b) || b.startsWith(a))) return 0.8;
   return 0;
+}
+// Het hoofdwoord (meestal het laatste: glutenvrij HAVERMEEL) moet echt overeenkomen
+function hoofdwoordOk(n, m){
+  const tn = n.split(" ").filter(w => w.length > 1), tm = m.split(" ");
+  if (!tn.length) return false;
+  const hn = tn[tn.length - 1], hm = tm[tm.length - 1];
+  return tm.some(b => woordLijkt(hn, b) >= 0.8) || tn.some(a => woordLijkt(a, hm) >= 0.8);
 }
 function naamScore(naam, itemNaam){
   const n = norm(naam), m = norm(itemNaam); if (!n || !m) return 0;
   if (n === m) return 1;
+  if (!hoofdwoordOk(n, m)) return 0;
   const tn = [...new Set(n.split(" "))], tm = [...new Set(m.split(" "))];
   const som = tn.reduce((t, a) => t + Math.max(0, ...tm.map(b => woordLijkt(a, b))), 0);
   const gem = som / tn.length;
@@ -2430,6 +2439,7 @@ document.addEventListener("click", async ev => {
   if (d.gekookt){ return menuGekookt(d.wk, d.gekookt); }
   if (d.act === "controle") return controleSheet();
   if (d.samen){ return samenvoegen(d.samen, d.met); }
+  if (d.nietsamen){ const it = clone(S.items.get(d.nietsamen)); if (!it) return; it.geenSamen = [...new Set([...(it.geenSamen || []), d.met])]; await store.saveItem(it); toast("Oké, dan is het een ander product"); return; }
   if (d.ontdooid){ const g = (((S.menu[d.wk]||{}).dagen)||{})[d.ontdooid]; if (g){ g.ontdooid = true; await store.saveWeek(d.wk); toast("Fijn, staat genoteerd"); } return; }
   if (d.kkop){ return maaltijdGegeten(d.wk, d.kkop); }
   if (d.restje){ const g = (((S.menu[d.wk]||{}).dagen)||{})[d.restje]; if (!g) return; const info = gerechtInfo(g, dagFactor(g));
