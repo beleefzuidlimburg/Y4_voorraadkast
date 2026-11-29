@@ -283,6 +283,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .hrow.uit{opacity:.6}
 .hrow .hwat{display:flex;flex-direction:column;gap:4px;min-width:0}
 .hrow select,.kopsel{font-size:.85rem;padding:4px 6px;max-width:100%}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .vvrij{display:flex;flex-direction:column;gap:4px;flex:1 1 200px;min-width:0}
 .vvrij input{font-size:.95rem;padding:6px 8px}
 .samen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
@@ -441,7 +442,7 @@ nav.tabs button{min-height:54px}
   <div class="deur links"></div><div class="deur rechts"></div>
 </div>
 <div class="stekst">Voorraad bijwerken<span>.</span><span>.</span><span>.</span></div>
-<div class="sversie">Versie 4.4</div>
+<div class="sversie">Versie 4.5</div>
 </div>
 <script>
 (function(){
@@ -1128,8 +1129,8 @@ function viewFinancieel(){
     </div>
   </div>`;
 }
-const APP_VERSIE = "4.4";
-const APP_VERSIES = [{"versie": "4.4", "datum": "29 nov 2026", "nieuw": ["Vervanger kiezen uit de voorraad: veilige producten staan bovenaan", "Instellingen: bij 'Door' stelt de app producten uit de voorraad voor"]}, {"versie": "4.3", "datum": "29 nov 2026", "nieuw": ["Vervangers in een recept: pas de tekst aan (bijv. de hoeveelheid) voordat je op Vervangen tikt", "Instellingen: vervangers kun je nu aanpassen"]}, {"versie": "4.2", "datum": "29 nov 2026", "nieuw": ["Samenvoegen: knop 'Nee' als het voorstel niet klopt", "Strengere voorstellen: het hoofdwoord moet kloppen (havermeel is geen brood)"]}, {"versie": "4.1", "datum": "29 nov 2026", "nieuw": ["Boodschappenlijst: staat er een product van een recept op dat jullie al hebben? Tik op 'Is dit … ? Samenvoegen' of kies het juiste product"]}, {"versie": "4.0", "datum": "29 nov 2026", "nieuw": ["Ingrediënten koppelen kan nu ook in het recept zelf, met producten die erop lijken bovenaan", "Tikfouten zoals magarine/margarine worden herkend", "Een gekoppeld ingrediënt komt nooit als extra product op de lijst, het blijft hetzelfde product"]}, {"versie": "3.9", "datum": "29 nov 2026", "nieuw": ["Zelfgemaakte maaltijden en restjes in de voorraad (bijv. lasagne in de vriezer)", "Menu: kies 'Al gemaakt' en zet een ingevroren maaltijd op een dag. De dag ervoor krijg je een seintje om te ontdooien", "Na het eten: 'Restje bewaren' zet wat over is in de voorraad"]}, {"versie": "3.8", "datum": "29 nov 2026", "nieuw": ["Menu: bij 'Op de lijst' zie je eerst welk product bij elk ingrediënt hoort. Klopt het niet? Kies een ander product, de app onthoudt het", "Wat genoeg in huis is, staat al uitgevinkt"]}, {"versie": "3.7", "datum": "29 nov 2026", "nieuw": ["Product op twee plekken: je ziet nu meteen hoeveel er nog in de vriezer (of andere plek) ligt", "Bij 'Ook altijd … in' kun je nu ook 'Anders…' kiezen en zelf een plek typen"]}, {"versie": "3.6", "datum": "29 nov 2026", "nieuw": ["Allergenen: met de rij 'Alles' kies je in één keer een hele kolom (bijv. alles Vrij), daarna pas je los aan"]}, {"versie": "3.5", "datum": "29 nov 2026", "nieuw": ["Producten zonder etiket, zoals vlees van de slager: tik op 'Zelf nagevraagd: zit niets in' of kies zelf per allergeen", "Bij 'Zonder barcode' een knop voor slager, bakker of markt"]}, {"versie": "3.4", "datum": "29 nov 2026", "nieuw": ["Gekozen winkel bij een product is nu geel met een vinkje, en goed leesbaar", "Datumveld past weer netjes op de iPad"]}, {"versie": "3.3", "datum": "29 nov 2026", "nieuw": ["Eén product op twee plekken: bijv. altijd 1 pak melk in de koelkast en de rest in de kelder. Is het pak in de koelkast op, dan schuift de app er vanzelf een uit de kelder naar de koelkast"]}, {"versie": "3.2", "datum": "29 nov 2026", "nieuw": ["Nieuw in Instellingen: Financieel. Uitgaven per maand, top 3 duurder en goedkoper geworden, en jullie vaste producten", "Eten jullie meer of minder? De app telt wat er op gaat en vergelijkt de laatste 3 maanden met eerder, later met vorig jaar", "Prijzen komen mee met kassabonnen. Zet in Financieel aan dat de app naar de prijs vraagt als je boodschappen in de voorraad zet", "Bij elk product een prijs per stuk", "Bij elk product staat klein de laatste prijs. 'Actie' betekent: gekocht met korting", "Prijzen met korting tellen mee voor de uitgaven, maar niet voor duurder of goedkoper"]}, {"versie": "3.1", "datum": "29 nov 2026", "nieuw": ["Winkelknoppen bij een product zijn weer klein en netjes"]}, {"versie": "3.0", "datum": "28 nov 2026", "nieuw": ["Toevoegen is duidelijker: vier grote knoppen (Scannen, Zonder barcode, Kassabonnen, Recept) en apart 'Iets is op'", "Ligt iets ergens anders of koop je het in een andere winkel? Kies 'Anders…' of 'Andere winkel' en typ de naam. Die komt dan ook in je lijst bij Instellingen"]}, {"versie": "2.9", "datum": "28 nov 2026", "nieuw": ["Geen kopregel meer bovenin: meer ruimte voor je producten", "Instellingen zit in het kleine tandwieltje rechtsboven, met een bolletje: groen = gedeeld en bijgewerkt, oranje = bezig of alleen op dit apparaat, rood = geen verbinding", "Het versienummer zie je bij het opstarten en in Instellingen"]}, {"versie": "2.8", "datum": "28 nov 2026", "nieuw": ["Fout opgelost: de boodschappenlijst liet maar 1 product zien terwijl er meer op stonden", "Kies je één winkel, dan zie je hoeveel producten er bij andere winkels staan, met een knop 'Toon alles'", "Tegels kleiner (3 naast elkaar op de iPhone) en ze verspringen niet meer"]}, {"versie": "2.7", "datum": "28 nov 2026", "nieuw": ["Eén product bij meerdere winkels: kies bij het product bijv. AH én Lidl. Het staat dan onder beide winkels op de boodschappenlijst", "Nieuwe barcode van iets dat je al hebt (bijv. melk van Lidl)? Kies 'Hoort bij: Melk'. Beide barcodes tellen dan bij hetzelfde product"]}, {"versie": "2.6", "datum": "28 nov 2026", "nieuw": ["Kortere regels in de voorraad: allergie als gekleurd bolletje met de voorletter (rood = mag niet, oranje = sporen, grijs ? = nog controleren, groen ✓ = veilig)", "Boodschappenlijst ook korter: dezelfde gekleurde bolletjes en kleinere knoppen", "Zelfde voorletter? Dan maakt de app er vanzelf een afkorting van, zoals Ti en To. Zelf aanpassen kan bij Instellingen", "Lekker en niet lekker staan niet meer in de lijst, alleen nog bij het product zelf"]}, {"versie": "2.5", "datum": "28 nov 2026", "nieuw": ["Opstartscherm: het Y4-logo en een kastje waarvan de deurtjes opengaan, terwijl de voorraad wordt bijgewerkt. Tik erop om het over te slaan", "Weekmenu: meerdere gerechten per dag, zoals ontbijt, lunch, avondeten, toetje of bakken. Elk gerecht met eigen allergiecheck en boodschappen"]}, {"versie": "2.4", "datum": "28 nov 2026", "nieuw": ["Veel compacter: geen dubbele titel meer bovenin, kleinere kop, zodat je meer producten ziet", "Voorraad: zoeken en één rij filters (Bijna op, Datum, plekken). Persoon, tellen en weekcontrole zitten achter de knop met schuifjes", "Knop naast zoeken om te wisselen tussen lijst en tegels", "Toevoegen: kleinere knoppen"]}, {"versie": "2.3", "datum": "28 nov 2026", "nieuw": ["Instellingen zit nu rechtsboven (tandwieltje), niet meer in de balk onderin", "De vraag 'Wijzigingen opslaan?' komt nu ook als je in Instellingen iets aanvinkt, een naam verandert of een winkel of plek weghaalt. 'Niet opslaan' zet alles terug zoals het was"]}, {"versie": "2.2", "datum": "28 nov 2026", "nieuw": ["Per product de inhoud: bijv. pot appelmoes 700 g of knijpzakjes 100 g. Bij scannen vult de app dit zelf in als Open Food Facts het weet", "Recepten rekenen met de inhoud: is er te weinig, dan staat er 'Te weinig' en gaat het op de boodschappenlijst", "Gemaakt of Gekookt haalt precies de gebruikte hoeveelheid eraf; een open pak zie je als 'open, nog ±500 g'"]}, {"versie": "2.1", "datum": "28 nov 2026", "nieuw": ["Iets veranderd en nog niet opgeslagen? De app vraagt eerst 'Wijzigingen opslaan?' voordat je naar een ander scherm gaat of een venster sluit"]}, {"versie": "2.0", "datum": "28 nov 2026", "nieuw": ["Gezin staat nu onder Instellingen (tandwieltje), samen met winkels, plekken, vervangers en versie", "Plekken in huis zelf toevoegen of weghalen", "Op de boodschappenlijst zie en kies je waar iets thuis komt te liggen", "Per product een winkel kiezen en een foto toevoegen; gescande producten krijgen de foto van Open Food Facts", "Frisser uiterlijk in de Y4-kleuren", "Voorraad overzichtelijker: groepen per plek in- en uitklappen, filters 'Bijna op' en 'Datum bijna/over', en weergave als tegels met foto", "Iets op? Tik op − of scan de lege verpakking bij Toevoegen > 'Iets is op'", "Per product instellen wanneer het op de lijst moet, bijv. melk al bij 1 pak over"]}, {"versie": "1.11", "datum": "28 nov 2026", "nieuw": ["Inzoomen met knijpen of dubbel tikken staat nu helemaal uit"]}, {"versie": "1.10", "datum": "28 nov 2026", "nieuw": ["Zoekknop in de boodschappenlijst hoort nu bij de winkel die je per product kiest: AH, Jumbo, Lidl, Plus of een eigen winkel", "Zonder gekozen winkel geen zoekknop meer"]}, {"versie": "1.9", "datum": "28 nov 2026", "nieuw": ["Boodschappenlijst toont 'Zout' in plaats van 'snufje zout', en wat je al in huis hebt komt er niet op", "Bij elk product een link naar de webwinkel (bijv. ah.nl), met in de lijst 'Open product' of 'Zoek bij AH'", "Knop 'Lijst delen' om de lijst naar WhatsApp, Notities of iemand anders te sturen", "Twee keer tikken zoomt niet meer in"]}, {"versie": "1.8", "datum": "28 nov 2026", "nieuw": ["Recept van een foto lezen: maak een foto of kies er een uit je fotobibliotheek", "Recept live scannen met Tekst scannen van de iPhone", "Foto van het gerecht bij een recept, ook uit je fotobibliotheek", "Slimmer invullen als er kopjes als Ingrediënten en Bereiding in de tekst staan"]}, {"versie": "1.7", "datum": "28 nov 2026", "nieuw": ["App herkent veel meer keukenspullen, zoals keukenfolie, keukenpapier en vormpjes", "Knop 'Geen eten' bij elk ingrediënt in een recept: het gaat dan naar Benodigdheden en de app onthoudt het", "Knop 'Is eten' als de app iets ten onrechte bij Benodigdheden zet"]}, {"versie": "1.6", "datum": "28 nov 2026", "nieuw": ["Versienummer staat nu bovenin elk scherm: tik erop voor wat er nieuw is", "Na een update zie je één keer wat er veranderd is", "Keukenspullen in oude recepten komen niet meer op de boodschappenlijst"]}, {"versie": "1.5", "datum": "28 nov 2026", "nieuw": ["Versienummer en 'Wat is nieuw' onder Gezin", "Melding als er een nieuwe versie klaarstaat", "Keukenspullen (bakplaat, mengkom...) apart onder Benodigdheden"]}, {"versie": "1.4", "datum": "28 nov 2026", "nieuw": ["App laadt altijd de nieuwste versie", "Duidelijker foutmelding bij recept ophalen"]}, {"versie": "1.3", "datum": "28 nov 2026", "nieuw": ["Nieuwe barcodescanner voor iPhone en iPad", "Camera gaat uit na scannen, er wordt niets opgenomen"]}, {"versie": "1.2", "datum": "28 nov 2026", "nieuw": ["Recept van een website ophalen met een link of geplakte tekst", "Recept nakijken op allergieën per persoon en op voorraad", "Hoeveelheid per persoon in het receptenboek"]}, {"versie": "1.1", "datum": "28 nov 2026", "nieuw": ["Duidelijker melding als de opslag niet bereikbaar is"]}, {"versie": "1.0", "datum": "28 nov 2026", "nieuw": ["Eerste losse versie: live barcode scannen, bonnen importeren, gedeelde voorraad, Y4-icoon"]}];
+const APP_VERSIE = "4.5";
+const APP_VERSIES = [{"versie": "4.5", "datum": "29 nov 2026", "nieuw": ["Recepten: alle soorten (ontbijt, lunch, tussendoor, avondeten, toetje, bakken, snacks & snoep) en 'Anders…' om zelf een soort te typen", "Foto van een recept aanpassen of weghalen, ook vanuit het weekmenu (tik op de naam van het gerecht)", "Vervangers slimmer: niet bij iets dat al veilig is (zonder ei, glutenvrij, plantaardig), en tips of kopjes zoals 'Vulling' tellen niet als ingrediënt"]}, {"versie": "4.4", "datum": "29 nov 2026", "nieuw": ["Vervanger kiezen uit de voorraad: veilige producten staan bovenaan", "Instellingen: bij 'Door' stelt de app producten uit de voorraad voor"]}, {"versie": "4.3", "datum": "29 nov 2026", "nieuw": ["Vervangers in een recept: pas de tekst aan (bijv. de hoeveelheid) voordat je op Vervangen tikt", "Instellingen: vervangers kun je nu aanpassen"]}, {"versie": "4.2", "datum": "29 nov 2026", "nieuw": ["Samenvoegen: knop 'Nee' als het voorstel niet klopt", "Strengere voorstellen: het hoofdwoord moet kloppen (havermeel is geen brood)"]}, {"versie": "4.1", "datum": "29 nov 2026", "nieuw": ["Boodschappenlijst: staat er een product van een recept op dat jullie al hebben? Tik op 'Is dit … ? Samenvoegen' of kies het juiste product"]}, {"versie": "4.0", "datum": "29 nov 2026", "nieuw": ["Ingrediënten koppelen kan nu ook in het recept zelf, met producten die erop lijken bovenaan", "Tikfouten zoals magarine/margarine worden herkend", "Een gekoppeld ingrediënt komt nooit als extra product op de lijst, het blijft hetzelfde product"]}, {"versie": "3.9", "datum": "29 nov 2026", "nieuw": ["Zelfgemaakte maaltijden en restjes in de voorraad (bijv. lasagne in de vriezer)", "Menu: kies 'Al gemaakt' en zet een ingevroren maaltijd op een dag. De dag ervoor krijg je een seintje om te ontdooien", "Na het eten: 'Restje bewaren' zet wat over is in de voorraad"]}, {"versie": "3.8", "datum": "29 nov 2026", "nieuw": ["Menu: bij 'Op de lijst' zie je eerst welk product bij elk ingrediënt hoort. Klopt het niet? Kies een ander product, de app onthoudt het", "Wat genoeg in huis is, staat al uitgevinkt"]}, {"versie": "3.7", "datum": "29 nov 2026", "nieuw": ["Product op twee plekken: je ziet nu meteen hoeveel er nog in de vriezer (of andere plek) ligt", "Bij 'Ook altijd … in' kun je nu ook 'Anders…' kiezen en zelf een plek typen"]}, {"versie": "3.6", "datum": "29 nov 2026", "nieuw": ["Allergenen: met de rij 'Alles' kies je in één keer een hele kolom (bijv. alles Vrij), daarna pas je los aan"]}, {"versie": "3.5", "datum": "29 nov 2026", "nieuw": ["Producten zonder etiket, zoals vlees van de slager: tik op 'Zelf nagevraagd: zit niets in' of kies zelf per allergeen", "Bij 'Zonder barcode' een knop voor slager, bakker of markt"]}, {"versie": "3.4", "datum": "29 nov 2026", "nieuw": ["Gekozen winkel bij een product is nu geel met een vinkje, en goed leesbaar", "Datumveld past weer netjes op de iPad"]}, {"versie": "3.3", "datum": "29 nov 2026", "nieuw": ["Eén product op twee plekken: bijv. altijd 1 pak melk in de koelkast en de rest in de kelder. Is het pak in de koelkast op, dan schuift de app er vanzelf een uit de kelder naar de koelkast"]}, {"versie": "3.2", "datum": "29 nov 2026", "nieuw": ["Nieuw in Instellingen: Financieel. Uitgaven per maand, top 3 duurder en goedkoper geworden, en jullie vaste producten", "Eten jullie meer of minder? De app telt wat er op gaat en vergelijkt de laatste 3 maanden met eerder, later met vorig jaar", "Prijzen komen mee met kassabonnen. Zet in Financieel aan dat de app naar de prijs vraagt als je boodschappen in de voorraad zet", "Bij elk product een prijs per stuk", "Bij elk product staat klein de laatste prijs. 'Actie' betekent: gekocht met korting", "Prijzen met korting tellen mee voor de uitgaven, maar niet voor duurder of goedkoper"]}, {"versie": "3.1", "datum": "29 nov 2026", "nieuw": ["Winkelknoppen bij een product zijn weer klein en netjes"]}, {"versie": "3.0", "datum": "28 nov 2026", "nieuw": ["Toevoegen is duidelijker: vier grote knoppen (Scannen, Zonder barcode, Kassabonnen, Recept) en apart 'Iets is op'", "Ligt iets ergens anders of koop je het in een andere winkel? Kies 'Anders…' of 'Andere winkel' en typ de naam. Die komt dan ook in je lijst bij Instellingen"]}, {"versie": "2.9", "datum": "28 nov 2026", "nieuw": ["Geen kopregel meer bovenin: meer ruimte voor je producten", "Instellingen zit in het kleine tandwieltje rechtsboven, met een bolletje: groen = gedeeld en bijgewerkt, oranje = bezig of alleen op dit apparaat, rood = geen verbinding", "Het versienummer zie je bij het opstarten en in Instellingen"]}, {"versie": "2.8", "datum": "28 nov 2026", "nieuw": ["Fout opgelost: de boodschappenlijst liet maar 1 product zien terwijl er meer op stonden", "Kies je één winkel, dan zie je hoeveel producten er bij andere winkels staan, met een knop 'Toon alles'", "Tegels kleiner (3 naast elkaar op de iPhone) en ze verspringen niet meer"]}, {"versie": "2.7", "datum": "28 nov 2026", "nieuw": ["Eén product bij meerdere winkels: kies bij het product bijv. AH én Lidl. Het staat dan onder beide winkels op de boodschappenlijst", "Nieuwe barcode van iets dat je al hebt (bijv. melk van Lidl)? Kies 'Hoort bij: Melk'. Beide barcodes tellen dan bij hetzelfde product"]}, {"versie": "2.6", "datum": "28 nov 2026", "nieuw": ["Kortere regels in de voorraad: allergie als gekleurd bolletje met de voorletter (rood = mag niet, oranje = sporen, grijs ? = nog controleren, groen ✓ = veilig)", "Boodschappenlijst ook korter: dezelfde gekleurde bolletjes en kleinere knoppen", "Zelfde voorletter? Dan maakt de app er vanzelf een afkorting van, zoals Ti en To. Zelf aanpassen kan bij Instellingen", "Lekker en niet lekker staan niet meer in de lijst, alleen nog bij het product zelf"]}, {"versie": "2.5", "datum": "28 nov 2026", "nieuw": ["Opstartscherm: het Y4-logo en een kastje waarvan de deurtjes opengaan, terwijl de voorraad wordt bijgewerkt. Tik erop om het over te slaan", "Weekmenu: meerdere gerechten per dag, zoals ontbijt, lunch, avondeten, toetje of bakken. Elk gerecht met eigen allergiecheck en boodschappen"]}, {"versie": "2.4", "datum": "28 nov 2026", "nieuw": ["Veel compacter: geen dubbele titel meer bovenin, kleinere kop, zodat je meer producten ziet", "Voorraad: zoeken en één rij filters (Bijna op, Datum, plekken). Persoon, tellen en weekcontrole zitten achter de knop met schuifjes", "Knop naast zoeken om te wisselen tussen lijst en tegels", "Toevoegen: kleinere knoppen"]}, {"versie": "2.3", "datum": "28 nov 2026", "nieuw": ["Instellingen zit nu rechtsboven (tandwieltje), niet meer in de balk onderin", "De vraag 'Wijzigingen opslaan?' komt nu ook als je in Instellingen iets aanvinkt, een naam verandert of een winkel of plek weghaalt. 'Niet opslaan' zet alles terug zoals het was"]}, {"versie": "2.2", "datum": "28 nov 2026", "nieuw": ["Per product de inhoud: bijv. pot appelmoes 700 g of knijpzakjes 100 g. Bij scannen vult de app dit zelf in als Open Food Facts het weet", "Recepten rekenen met de inhoud: is er te weinig, dan staat er 'Te weinig' en gaat het op de boodschappenlijst", "Gemaakt of Gekookt haalt precies de gebruikte hoeveelheid eraf; een open pak zie je als 'open, nog ±500 g'"]}, {"versie": "2.1", "datum": "28 nov 2026", "nieuw": ["Iets veranderd en nog niet opgeslagen? De app vraagt eerst 'Wijzigingen opslaan?' voordat je naar een ander scherm gaat of een venster sluit"]}, {"versie": "2.0", "datum": "28 nov 2026", "nieuw": ["Gezin staat nu onder Instellingen (tandwieltje), samen met winkels, plekken, vervangers en versie", "Plekken in huis zelf toevoegen of weghalen", "Op de boodschappenlijst zie en kies je waar iets thuis komt te liggen", "Per product een winkel kiezen en een foto toevoegen; gescande producten krijgen de foto van Open Food Facts", "Frisser uiterlijk in de Y4-kleuren", "Voorraad overzichtelijker: groepen per plek in- en uitklappen, filters 'Bijna op' en 'Datum bijna/over', en weergave als tegels met foto", "Iets op? Tik op − of scan de lege verpakking bij Toevoegen > 'Iets is op'", "Per product instellen wanneer het op de lijst moet, bijv. melk al bij 1 pak over"]}, {"versie": "1.11", "datum": "28 nov 2026", "nieuw": ["Inzoomen met knijpen of dubbel tikken staat nu helemaal uit"]}, {"versie": "1.10", "datum": "28 nov 2026", "nieuw": ["Zoekknop in de boodschappenlijst hoort nu bij de winkel die je per product kiest: AH, Jumbo, Lidl, Plus of een eigen winkel", "Zonder gekozen winkel geen zoekknop meer"]}, {"versie": "1.9", "datum": "28 nov 2026", "nieuw": ["Boodschappenlijst toont 'Zout' in plaats van 'snufje zout', en wat je al in huis hebt komt er niet op", "Bij elk product een link naar de webwinkel (bijv. ah.nl), met in de lijst 'Open product' of 'Zoek bij AH'", "Knop 'Lijst delen' om de lijst naar WhatsApp, Notities of iemand anders te sturen", "Twee keer tikken zoomt niet meer in"]}, {"versie": "1.8", "datum": "28 nov 2026", "nieuw": ["Recept van een foto lezen: maak een foto of kies er een uit je fotobibliotheek", "Recept live scannen met Tekst scannen van de iPhone", "Foto van het gerecht bij een recept, ook uit je fotobibliotheek", "Slimmer invullen als er kopjes als Ingrediënten en Bereiding in de tekst staan"]}, {"versie": "1.7", "datum": "28 nov 2026", "nieuw": ["App herkent veel meer keukenspullen, zoals keukenfolie, keukenpapier en vormpjes", "Knop 'Geen eten' bij elk ingrediënt in een recept: het gaat dan naar Benodigdheden en de app onthoudt het", "Knop 'Is eten' als de app iets ten onrechte bij Benodigdheden zet"]}, {"versie": "1.6", "datum": "28 nov 2026", "nieuw": ["Versienummer staat nu bovenin elk scherm: tik erop voor wat er nieuw is", "Na een update zie je één keer wat er veranderd is", "Keukenspullen in oude recepten komen niet meer op de boodschappenlijst"]}, {"versie": "1.5", "datum": "28 nov 2026", "nieuw": ["Versienummer en 'Wat is nieuw' onder Gezin", "Melding als er een nieuwe versie klaarstaat", "Keukenspullen (bakplaat, mengkom...) apart onder Benodigdheden"]}, {"versie": "1.4", "datum": "28 nov 2026", "nieuw": ["App laadt altijd de nieuwste versie", "Duidelijker foutmelding bij recept ophalen"]}, {"versie": "1.3", "datum": "28 nov 2026", "nieuw": ["Nieuwe barcodescanner voor iPhone en iPad", "Camera gaat uit na scannen, er wordt niets opgenomen"]}, {"versie": "1.2", "datum": "28 nov 2026", "nieuw": ["Recept van een website ophalen met een link of geplakte tekst", "Recept nakijken op allergieën per persoon en op voorraad", "Hoeveelheid per persoon in het receptenboek"]}, {"versie": "1.1", "datum": "28 nov 2026", "nieuw": ["Duidelijker melding als de opslag niet bereikbaar is"]}, {"versie": "1.0", "datum": "28 nov 2026", "nieuw": ["Eerste losse versie: live barcode scannen, bonnen importeren, gedeelde voorraad, Y4-icoon"]}];
 // Nieuwe versie online? Dan een melding om te verversen.
 async function checkVersie(){
   try{
@@ -1421,7 +1422,7 @@ function naamScore(naam, itemNaam){
 function nietGekoppeld(naam){ const k = (S.settings && S.settings.koppel) || {}; return k[norm(schoneNaam(naam))] === "-"; }
 function ingrMatch(naam){ const s2 = schoneNaam(naam); if (nietGekoppeld(naam)) return null; return koppelVan(naam) || findByName(s2) || matchItem(s2) || findByName(naam) || matchItem(naam); }
 function gerechtInfo(g, factor){
-  const ingr = (g.ingredienten || []).filter(x => x && !isSpullen(x));
+  const ingr = (g.ingredienten || []).filter(x => x && !isSpullen(x) && !isNotitie(x));
   const rows = ingr.map(line => {
     const pr = parseRegel(line); const it = ingrMatch(pr.naam);
     const row = {n: schoneNaam(pr.naam), tekst: regelTekst(pr, factor), it, thuis: !!(it && (it.aantal||0) > 0)};
@@ -1452,6 +1453,14 @@ function viewMenu(){
   const sub = `<div class="subtabs" role="group"><button data-mview="week" aria-pressed="${S.menuView!=="recepten"}">Weekmenu</button><button data-mview="recepten" aria-pressed="${S.menuView==="recepten"}">Receptenboek</button></div>`;
   return sub + (S.menuView === "recepten" ? viewRecepten() : viewWeek());
 }
+const STD_SOORTEN = ["Ontbijt", "Lunch", "Tussendoor", "Avondeten", "Toetje", "Bakken", "Snacks & snoep"];
+function receptSoorten(){
+  const eigen = (S.settings && Array.isArray(S.settings.receptSoorten)) ? S.settings.receptSoorten : [];
+  const inGebruik = Object.values(S.recepten || {}).map(r => r && r.soort).filter(Boolean);
+  return [...new Set([...STD_SOORTEN, ...eigen, ...inGebruik])];
+}
+const isStuks = soort => soort === "Bakken" || soort === "Snacks & snoep";
+const soortMoment = soort => ["Ontbijt","Lunch","Tussendoor","Avondeten","Toetje","Bakken"].includes(soort) ? soort : soort === "Snacks & snoep" ? "Tussendoor" : "Avondeten";
 const MOMENTEN = ["Ontbijt", "Lunch", "Tussendoor", "Avondeten", "Toetje", "Bakken"];
 function dagVan(k){ return String(k).split("_")[0]; }
 function dagNaamVan(k){ return DAGEN[DAG_KEYS.indexOf(dagVan(k))] || ""; }
@@ -1488,7 +1497,7 @@ function viewWeek(){
     const halen = info.rows.filter(r => !r.thuis).length;
     if (!g.gekookt) totHalen += halen;
     return `<div class="dgerecht">${keys.length > 1 || g.moment && g.moment !== "Avondeten" ? `<div class="moment">${esc(g.moment || "Avondeten")}</div>` : ""}
-      <div class="gerecht">${esc(g.gerecht)}${g.gekookt?` <span class="tag ok">${I.ok}Gegeten</span>`:""}</div>
+      <div class="gerecht">${g.receptId && S.recepten[g.receptId] ? `<button class="linkbtn" data-recept="${esc(g.receptId)}">${esc(g.gerecht)} ›</button>` : esc(g.gerecht)}${g.gekookt?` <span class="tag ok">${I.ok}Gegeten</span>`:""}</div>
       ${g.kantKlaar ? (() => { const m = S.items.get(g.kantKlaar); const vr = m && isVriezer(m.plek);
         return `<div class="small">${m ? `Al gemaakt · uit de ${esc(m.plek.toLowerCase())}` : "Al gemaakt"}${g.gekookt ? "" : ` · ${esc(g.kkAantal || 1)} ${(g.kkAantal||1) > 1 ? "bakjes" : "bakje"}`}</div>${!g.gekookt && vr ? `<div class="ingr"><span class="tag ${g.ontdooid ? "thuis" : "halen"}">${g.ontdooid ? "Ligt te ontdooien" : `${dagNaamVan(DAG_KEYS[(DAG_KEYS.indexOf(dagVan(k)) + 6) % 7])} ontdooien`}</span></div>` : ""}`; })() :
       g.extern ? `<div class="small">Niet koken vandaag</div>` : `<div class="small">Voor ${esc(g.personen || stdPersonen())} personen${g.gekookt ? "" : halen ? ` · <b>${halen} nog halen</b>` : info.rows.length ? " · alles in huis" : ""}</div>`}
@@ -1552,14 +1561,14 @@ function receptStatus(r){
 }
 function viewRecepten(){
   const all = receptenLijst();
-  const chips = ["Alles","Avondeten","Bakken"].map(c => `<button class="chip" data-rfilter="${c}" aria-pressed="${S.receptFilter===c}">${c}</button>`).join("");
+  const chips = ["Alles", ...receptSoorten().filter(c => Object.values(S.recepten || {}).some(x => x && (x.soort || "Avondeten") === c) || S.receptFilter === c)].map(c => `<button class="chip" data-rfilter="${c}" aria-pressed="${S.receptFilter===c}">${c}</button>`).join("");
   let html = `<div class="toolbar"><div class="row"><div class="chips" style="flex:1 1 auto">${chips}</div><button class="btn primary small" data-act="rnieuw" style="flex:none">${I.plus}Nieuw recept</button></div></div>`;
   const list = all.filter(r => S.receptFilter === "Alles" || r.soort === S.receptFilter);
   if (!all.length) return html + `<div class="empty"><h2>Nog geen recepten</h2><p>Zet hier jullie vaste gerechten en bakrecepten neer, zoals cake, pepernoten of vlaai. Dan zie je meteen of het veilig is en wat je in huis hebt.</p><button class="btn primary" data-act="rnieuw">${I.plus}Eerste recept</button></div>`;
   if (!list.length) return html + `<div class="empty"><p>Nog geen recepten in deze groep.</p></div>`;
   return html + `<div class="cols two"><div class="list">` + list.map(r => {
     const st = receptStatus(r);
-    return `<button class="rcard" data-recept="${esc(r.id)}"><span class="small">${esc(r.soort||"Avondeten")} · ${esc(r.personen||stdPersonen())} ${r.soort==="Bakken"?"stuks/porties":"personen"}</span><span class="naam">${esc(r.naam)}</span>
+    return `<button class="rcard" data-recept="${esc(r.id)}"><span class="small">${esc(r.soort||"Avondeten")} · ${esc(r.personen||stdPersonen())} ${isStuks(r.soort)?"stuks/porties":"personen"}</span><span class="naam">${esc(r.naam)}</span>
       <span class="small">${st.totaal ? (st.thuis === st.totaal ? "Alles in huis" : `${st.thuis} van ${st.totaal} in huis`) : "Nog geen ingrediënten"}</span>
       <span class="al" style="display:flex;flex-wrap:wrap;gap:5px">${st.totaal ? allergieTags({allergenen: st.info.al}, true) : ""}${st.info.onbekendeIngr ? `<span class="tag onb">${I.q}${st.info.onbekendeIngr} nog niet in de app</span>` : ""}</span></button>`;
   }).join("") + `</div></div>`;
@@ -1574,6 +1583,18 @@ const RE_SPULLEN_EIND = /[a-zà-ÿ]{2,}(folie|papier|vormpjes|vorm|vormen|rooste
 const RE_TOCH_ETEN = /(rijstpapier|ouwel|filodeeg|pannenkoek\w*|komkommer|vormbare|plaatjes chocola\w*)/i;
 function geenEtenLijst(){ return (S && S.settings && S.settings.geenEten) || []; }
 function etenLijst(){ return (S && S.settings && S.settings.welEten) || []; }
+// Kopjes ("Vulling:"), tips ("👉 Geen ei nodig: …") en streepjes zijn geen ingrediënt
+const KOPJES = ["deeg","vulling","saus","topping","bodem","beslag","garnering","glazuur","crumble","marinade","dressing","voor het deeg","voor de vulling","voor de saus","voor de topping","extra","optioneel"];
+function isNotitie(line){
+  let t = String(line || "").trim().replace(/^[-•*·]\s*/, "");
+  if (!t) return true;
+  if (!/\p{L}/u.test(t)) return true;
+  if (/^[^\p{L}\p{N}½¼¾⅓⅔(]/u.test(t)) return true;
+  if (/^(tip|tips|let op|opmerking|nb|n\.b\.|note|weetje)\b/i.test(t)) return true;
+  if (/:\s*$/.test(t)) return true;
+  if (t.includes(":") && t.split(/\s+/).length > 5) return true;
+  return KOPJES.includes(norm(t));
+}
 function isSpullen(line){
   const t = String(line || "").toLowerCase().trim(); if (!t) return false;
   const naam = norm(parseRegel(t).naam);
@@ -1584,7 +1605,7 @@ function isSpullen(line){
 }
 function splitsSpullen(lines){ const ingr = [], spullen = []; for (const l of lines.map(x => String(x).trim()).filter(Boolean)) (isSpullen(l) ? spullen : ingr).push(l); return {ingr, spullen}; }
 function perPersoon(ingr, i, basis){
-  const line = (ingr || []).filter(x => x && !isSpullen(x))[i]; if (!line || !(basis > 1)) return "";
+  const line = (ingr || []).filter(x => x && !isSpullen(x) && !isNotitie(x))[i]; if (!line || !(basis > 1)) return "";
   const pr = parseRegel(line); if (pr.aantal == null) return "";
   return fmtGetal(pr.aantal / basis, pr.eenheid) + (pr.eenheid ? " " + pr.eenheid : "");
 }
@@ -1598,7 +1619,8 @@ function receptSheet(id){
     const halen = info.rows.filter(x => !x.thuis);
     $("#rbody", sh).innerHTML = `
       ${r.foto && /^data:image\//.test(r.foto) ? `<img src="${esc(r.foto)}" alt="${esc(r.naam)}" style="width:100%;max-height:240px;object-fit:cover;border-radius:14px">` : ""}
-      <div class="pers"><span><b>Voor hoeveel ${r.soort==="Bakken"?"stuks/porties":"personen"}?</b></span><div class="stepper"><button data-rp="-1" aria-label="Minder">−</button><output>${pers}</output><button data-rp="1" aria-label="Meer">+</button></div></div>
+      <div class="row" style="gap:6px;margin-top:-4px"><button class="btn small ghost" id="r-fotowissel">${I.cam}${r.foto ? "Andere foto" : "Foto toevoegen"}</button>${r.foto ? `<button class="btn small ghost" id="r-fotoweg2">Foto weg</button>` : ""}</div>
+      <div class="pers"><span><b>Voor hoeveel ${isStuks(r.soort)?"stuks/porties":"personen"}?</b></span><div class="stepper"><button data-rp="-1" aria-label="Minder">−</button><output>${pers}</output><button data-rp="1" aria-label="Meer">+</button></div></div>
       <div id="verdict">${info.onbekendeIngr ? `<div class="small" style="font-weight:700">Nagekeken op de woorden in het recept</div>${nakijkHtml(r.ingredienten || [], true)}` : verdictHtml({allergenen: info.al})}</div>
       ${info.onbekendeIngr ? `<p class="small">${info.onbekendeIngr} ingrediënt${info.onbekendeIngr>1?"en staan":" staat"} nog niet in de app. Daarvan weet de app de allergenen nog niet.</p>` : ""}
       <div class="ilist">${info.rows.map((x, i) => { const pp = perPersoon(r.ingredienten, i, basis); return `<div class="irow"><span class="st ${x.thuis?"thuis":"halen"}">${x.thuis?"In huis":x.teWeinig?"Te weinig":"Halen"}</span><span style="flex:1">${esc(x.tekst)}${x.teWeinig ? `<span class="small" style="display:block">Nog maar ±${esc(fmtHoeveel(x.heb, x.it.inhoud.e))} in huis</span>` : ""}${pp ? `<span class="small" style="display:block">${esc(pp)} per ${r.soort==="Bakken"?"stuk":"persoon"}</span>` : ""}${koppelSelect(x, "data-rkop", i)}</span><button class="btn small ghost" data-geeneten="${i}" aria-label="${esc(x.n)} is geen eten" title="Geen eten, verplaats naar benodigdheden">Geen eten</button></div>`; }).join("")}</div>
@@ -1636,9 +1658,17 @@ function receptSheet(id){
       for (const v of vs) if (b.dataset.vv === "alle" || +b.dataset.vv === v.i){ const inp = sh.querySelector(`[data-vvin="${v.i}"]`); const t = inp ? inp.value.trim().slice(0, 80) : ""; nieuw[v.i] = t || v.nieuw; }
       r.ingredienten = nieuw; await store.saveRecept(r); teken(); toast("Vervangen in het recept"); return;
     }
+    if (b.id === "r-fotowissel"){
+      pickFile("fileBon", async f => {
+        try{ const blob = await scaledBlob(f, 720); r.foto = await new Promise((ok, nee) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = nee; fr.readAsDataURL(blob); });
+          await store.saveRecept(r); teken(); toast("Foto aangepast"); }
+        catch{ toast("Deze foto kon niet geopend worden."); }
+      }); return;
+    }
+    if (b.id === "r-fotoweg2"){ r.foto = ""; await store.saveRecept(r); teken(); toast("Foto weggehaald"); return; }
     if (b.dataset.rp){ pers = Math.max(1, Math.min(40, pers + +b.dataset.rp)); teken(); return; }
     if (b.dataset.geeneten){
-      const lijn = (r.ingredienten || []).filter(x => x && !isSpullen(x))[+b.dataset.geeneten]; if (!lijn) return;
+      const lijn = (r.ingredienten || []).filter(x => x && !isSpullen(x) && !isNotitie(x))[+b.dataset.geeneten]; if (!lijn) return;
       const naam = norm(parseRegel(lijn).naam);
       S.settings.geenEten = [...new Set([...geenEtenLijst(), naam])].slice(-200);
       S.settings.welEten = etenLijst().filter(x => x !== naam);
@@ -1669,7 +1699,7 @@ function receptSheet(id){
     if (b.dataset.rdag){
       const wk = weekId(maandagVan(S.weekOffset)); const w = S.menu[wk] = S.menu[wk] || {dagen:{}}; w.dagen = w.dagen || {};
       const rk = nieuweKey(w, b.dataset.rdag);
-      w.dagen[rk] = {moment: r.soort === "Bakken" ? "Bakken" : "Avondeten", gerecht: r.naam, ingredienten: r.ingredienten || [], receptId: r.id, basisPersonen: basis, personen: pers, gekookt: false};
+      w.dagen[rk] = {moment: soortMoment(r.soort), gerecht: r.naam, ingredienten: r.ingredienten || [], receptId: r.id, basisPersonen: basis, personen: pers, gekookt: false};
       await store.saveWeek(wk); closeSheet(); S.menuView = "week"; lsSet("vk.menuView","week"); render();
       toast(`${r.naam} staat op ${dagNaamVan(b.dataset.rdag).toLowerCase()}`); return;
     }
@@ -1681,7 +1711,7 @@ function receptEdit(r){
   const sh = openSheet(sheetHead(isNew ? "Nieuw recept" : "Recept bewerken") + `<div class="body">
     <label class="f"><span>Naam</span><input type="text" id="r-naam" value="${esc(r.naam)}" placeholder="bijv. Glutenvrije cake"></label>
     <div class="grid2">
-      <label class="f"><span>Soort</span><select id="r-soort"><option ${r.soort!=="Bakken"?"selected":""}>Avondeten</option><option ${r.soort==="Bakken"?"selected":""}>Bakken</option></select></label>
+      <label class="f"><span>Soort</span><select id="r-soort">${receptSoorten().map(x => `<option ${(r.soort || "Avondeten") === x ? "selected" : ""}>${esc(x)}</option>`).join("")}<option value="__anders">Anders… (zelf typen)</option></select><input type="text" id="r-soortNieuw" maxlength="24" placeholder="bijv. Feestdagen" hidden style="margin-top:6px"></label>
       <label class="f"><span>Voor hoeveel</span><input type="number" id="r-pers" min="1" max="40" inputmode="numeric" value="${esc(r.personen)}"></label>
     </div>
     ${S.sample ? `<div class="panel" style="padding:12px"><div class="small" style="font-weight:700">Recept overnemen</div><div class="row">${S.imagesOk ? `<button class="btn ghost" type="button" id="r-foto">${I.cam}Foto of schermafbeelding</button>` : ""}<button class="btn ghost" type="button" id="r-plak">Tekst van website plakken</button></div>
@@ -1790,7 +1820,9 @@ function receptEdit(r){
     if (b.id === "r-del2"){ await store.deleteRecept(r.id); closeSheet(); toast("Recept verwijderd"); return; }
     if (b.id === "r-save"){
       r.naam = $("#r-naam", sh).value.trim(); if (!r.naam){ toast("Vul een naam in."); return; }
-      r.soort = $("#r-soort", sh).value; r.personen = Math.max(1, parseInt($("#r-pers", sh).value,10) || stdPersonen());
+      r.soort = $("#r-soort", sh).value;
+      if (r.soort === "__anders"){ const nw = ($("#r-soortNieuw", sh).value || "").trim().slice(0, 24); r.soort = nw || "Avondeten";
+        if (nw && !receptSoorten().some(x => norm(x) === norm(nw))){ S.settings.receptSoorten = [...(S.settings.receptSoorten || []), nw]; await store.saveSettings(); } } r.personen = Math.max(1, parseInt($("#r-pers", sh).value,10) || stdPersonen());
       const sp = splitsSpullen($("#r-ingr", sh).value.split("\n"));
       r.ingredienten = sp.ingr.slice(0,40);
       r.benodigdheden = [...new Set([...$("#r-spullen", sh).value.split("\n").map(x => x.trim()).filter(Boolean), ...sp.spullen])].slice(0,30);
@@ -1810,13 +1842,13 @@ async function receptInlezen(sh, btn, bron){
     if (bron.foto) opts.images = [await scaledBlob(bron.foto, 2000)];
     const vm = vermijdLijst();
     const r = await S.sample.json(`${bron.foto ? "Op de foto staat een recept (kookboek, tijdschrift of schermafbeelding van een website)." : "Hieronder staat tekst die van een receptenwebsite is gekopieerd:\n\n\"\"\"\n" + bron.tekst + "\n\"\"\""}
-Neem het recept over in het Nederlands. Schrijf de ingrediënten één per item met hoeveelheid en eenheid, zoals "250 g bloem". Neem de bereiding over in korte genummerde stappen.
+Neem het recept over in het Nederlands. Schrijf de ingrediënten één per item met hoeveelheid en eenheid, zoals "250 g bloem". Zet kopjes (zoals "Deeg" of "Vulling"), tips en opmerkingen NIET bij de ingrediënten. Neem de bereiding over in korte genummerde stappen.
 Dit gezin moet vermijden: ${vm.join(", ") || "niets"}. Noem in "problemen" welke ingrediënten daar (mogelijk) onder vallen, en in "vervangers" een veilige vervanger die bij AH, Jumbo of Lidl te koop is. Gebruik als vervanger bij voorkeur de vaste vervangers van het gezin: ${vervangTekst() || "geen"}. Verander de ingrediëntenlijst zelf NIET.
-Antwoord met alleen JSON: {"naam":"...","soort":"Avondeten of Bakken","personen":4,"ingredienten":["..."],"stappen":"1. ...","problemen":["250 g bloem: bevat gluten"],"vervangers":["bloem → glutenvrije bloemmix"]}`, opts);
+Antwoord met alleen JSON: {"naam":"...","soort":"Avondeten, Bakken of Snacks & snoep","personen":4,"ingredienten":["..."],"stappen":"1. ...","problemen":["250 g bloem: bevat gluten"],"vervangers":["bloem → glutenvrije bloemmix"]}`, opts);
     if (!document.getElementById("sheet")) return;
     if (!r || !Array.isArray(r.ingredienten) || !r.ingredienten.length){ out.innerHTML = `<p class="small" style="margin-top:10px">Ik kon er geen recept in vinden. Probeer een duidelijkere foto of plak meer tekst.</p>`; return; }
     if (r.naam) $("#r-naam", sh).value = String(r.naam).slice(0,80);
-    if (r.soort === "Bakken" || r.soort === "Avondeten") $("#r-soort", sh).value = r.soort;
+    if (receptSoorten().includes(r.soort)) $("#r-soort", sh).value = r.soort;
     if (+r.personen > 0) $("#r-pers", sh).value = Math.min(40, Math.round(+r.personen));
     $("#r-ingr", sh).value = r.ingredienten.map(x => String(x).slice(0,80)).slice(0,40).join("\n");
     if (r.stappen) $("#r-stappen", sh).value = String(r.stappen).slice(0,4000);
@@ -1877,6 +1909,9 @@ function vervangers(){ const v = S.settings && S.settings.vervangers; return Arr
 function regelPast(line, rule){
   const pr = parseRegel(line); const naam = norm(pr.naam); const v = norm(rule.van);
   if (!v || naam.includes(norm(rule.naar))) return null;
+  // Al veilig? (zonder ei, glutenvrij, plantaardige melk): dan geen vervanger
+  const hel = norm(line);
+  if (new RegExp("\\b(zonder|geen)\\b[a-z ]*\\b" + v + "\\b").test(hel) || /\b(plantaardige?|vegan|veganistische?)\b/.test(hel) || hel.split(" ").some(w => w === v + "vrij" || w === v + "vrije" || (/^(gluten|tarwe)vrije?$/.test(w) && /^(bloem|meel|pasta|brood|paneermeel|bladerdeeg|deeg|cake|koek|crackers?|beschuit|mix)/.test(v)) || (/^(zuivel|melk)vrije?$/.test(w) && /^(melk|boter|room|kaas|yoghurt)/.test(v)))) return null;
   const woorden = naam.split(" ");
   const ok = woorden.some(w => w === v || w === v + "en" || w === v + "eren" || w === v + "s" || w === v + "e");
   if (!ok) return null;
@@ -1992,7 +2027,7 @@ function nakijkHtml(lines, kort){
 }
 function vervangVoorstellen(lines){
   const out = [];
-  (lines||[]).forEach((line, i) => { for (const rule of vervangers()){ const nieuw = regelPast(line, rule); if (nieuw){ out.push({i, oud: line, nieuw}); break; } } });
+  (lines||[]).forEach((line, i) => { if (isNotitie(line)) return; for (const rule of vervangers()){ const nieuw = regelPast(line, rule); if (nieuw){ out.push({i, oud: line, nieuw}); break; } } });
   return out;
 }
 function vervangTekst(){ return vervangers().map(r => (r.hoeveel ? "1 " + r.van + " = " + r.hoeveel + " " + r.eenheid + " " + r.naar : r.van + " → " + r.naar)).join("; "); }
@@ -2007,8 +2042,8 @@ async function claudeRecept(sh, btn){
   btn.disabled = true; out.innerHTML = `<div class="thinking" style="margin-top:10px"><span class="spin"></span>Claude zoekt een recept…</div>`;
   try{
     sheetCtl = new AbortController();
-    const soort = $("#r-soort", sh).value, pers = parseInt($("#r-pers", sh).value,10) || stdPersonen();
-    const r = await S.sample.json(`Geef een betrouwbaar, eenvoudig Nederlands recept voor: "${naam.slice(0,80)}" (${soort.toLowerCase()}), voor ${pers} ${soort==="Bakken"?"stuks of porties":"personen"}.
+    const soort = $("#r-soort", sh).value === "__anders" ? (($("#r-soortNieuw", sh).value || "").trim() || "Avondeten") : $("#r-soort", sh).value, pers = parseInt($("#r-pers", sh).value,10) || stdPersonen();
+    const r = await S.sample.json(`Geef een betrouwbaar, eenvoudig Nederlands recept voor: "${naam.slice(0,80)}" (${soort.toLowerCase()}), voor ${pers} ${isStuks(soort)?"stuks of porties":"personen"}.
 Het MOET helemaal vrij zijn van: ${vermijdLijst().join(", ") || "geen beperkingen"}. Gebruik eerst de vaste vervangers van het gezin (${vervangTekst() || "geen"}), en verder vervangers die in Nederland bij Albert Heijn of Lidl te koop zijn (bijv. glutenvrije bloemmix, havermelk of sojamelk als soja mag, plantaardige boter zonder melk, ei-vervanger of banaan/lijnzaad).
 Schrijf ingrediënten als "250 g glutenvrije bloemmix", één per item, met hoeveelheid en eenheid (g, ml, el, tl, stuks) waar dat kan.
 Antwoord met alleen JSON: {"naam":"...","ingredienten":["250 g glutenvrije bloemmix","..."],"stappen":"1. ...\\n2. ...","let_op":"korte zin over waar je op het etiket moet letten"}`, {signal: sheetCtl.signal, cache: false});
@@ -2086,7 +2121,7 @@ function dagSheet(wk, k){
       let bewaard = false;
       const dg = ww.dagen[k];
       if (dg && !dg.receptId && !dg.extern && !dg.kantKlaar && !receptenLijst().some(r => norm(r.naam) === norm(dg.gerecht))){
-        const r = {id: "r-" + Date.now().toString(36), naam: dg.gerecht, soort: dg.moment === "Bakken" ? "Bakken" : "Avondeten", personen: dg.personen || stdPersonen(), ingredienten: dg.ingredienten || [], stappen: ""};
+        const r = {id: "r-" + Date.now().toString(36), naam: dg.gerecht, soort: dg.moment === "Bakken" ? "Bakken" : dg.moment === "Tussendoor" ? "Snacks & snoep" : "Avondeten", personen: dg.personen || stdPersonen(), ingredienten: dg.ingredienten || [], stappen: ""};
         await store.saveRecept(r); dg.receptId = r.id; dg.basisPersonen = r.personen; bewaard = true;
       }
       await store.saveWeek(wk); closeSheet(); toast(b.id === "g-del" ? "Gerecht weggehaald" : bewaard ? "Op het menu gezet en bewaard in het receptenboek" : "Op het menu gezet");
@@ -3019,6 +3054,7 @@ document.addEventListener("toggle", ev => {
 }, true);
 document.addEventListener("change", ev => {
   if (ev.target.id === "fPersoon"){ S.filterPersoon = ev.target.value; render(); }
+  if (ev.target.id === "r-soort"){ const n = $("#r-soortNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
   if (ev.target.id === "e-ookplek"){ const n = $("#e-ookplekNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
   if (ev.target.id === "e-plek"){ const n = $("#e-plekNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
   if (ev.target.dataset && ev.target.dataset.lkop && ev.target.value){ return samenvoegen(ev.target.dataset.lkop, ev.target.value); }

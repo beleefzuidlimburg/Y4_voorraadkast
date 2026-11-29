@@ -271,6 +271,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .hrow.uit{opacity:.6}
 .hrow .hwat{display:flex;flex-direction:column;gap:4px;min-width:0}
 .hrow select,.kopsel{font-size:.85rem;padding:4px 6px;max-width:100%}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .vvrij{display:flex;flex-direction:column;gap:4px;flex:1 1 200px;min-width:0}
 .vvrij input{font-size:.95rem;padding:6px 8px}
 .samen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
@@ -1288,7 +1289,7 @@ function naamScore(naam, itemNaam){
 function nietGekoppeld(naam){ const k = (S.settings && S.settings.koppel) || {}; return k[norm(schoneNaam(naam))] === "-"; }
 function ingrMatch(naam){ const s2 = schoneNaam(naam); if (nietGekoppeld(naam)) return null; return koppelVan(naam) || findByName(s2) || matchItem(s2) || findByName(naam) || matchItem(naam); }
 function gerechtInfo(g, factor){
-  const ingr = (g.ingredienten || []).filter(x => x && !isSpullen(x));
+  const ingr = (g.ingredienten || []).filter(x => x && !isSpullen(x) && !isNotitie(x));
   const rows = ingr.map(line => {
     const pr = parseRegel(line); const it = ingrMatch(pr.naam);
     const row = {n: schoneNaam(pr.naam), tekst: regelTekst(pr, factor), it, thuis: !!(it && (it.aantal||0) > 0)};
@@ -1319,6 +1320,14 @@ function viewMenu(){
   const sub = `<div class="subtabs" role="group"><button data-mview="week" aria-pressed="${S.menuView!=="recepten"}">Weekmenu</button><button data-mview="recepten" aria-pressed="${S.menuView==="recepten"}">Receptenboek</button></div>`;
   return sub + (S.menuView === "recepten" ? viewRecepten() : viewWeek());
 }
+const STD_SOORTEN = ["Ontbijt", "Lunch", "Tussendoor", "Avondeten", "Toetje", "Bakken", "Snacks & snoep"];
+function receptSoorten(){
+  const eigen = (S.settings && Array.isArray(S.settings.receptSoorten)) ? S.settings.receptSoorten : [];
+  const inGebruik = Object.values(S.recepten || {}).map(r => r && r.soort).filter(Boolean);
+  return [...new Set([...STD_SOORTEN, ...eigen, ...inGebruik])];
+}
+const isStuks = soort => soort === "Bakken" || soort === "Snacks & snoep";
+const soortMoment = soort => ["Ontbijt","Lunch","Tussendoor","Avondeten","Toetje","Bakken"].includes(soort) ? soort : soort === "Snacks & snoep" ? "Tussendoor" : "Avondeten";
 const MOMENTEN = ["Ontbijt", "Lunch", "Tussendoor", "Avondeten", "Toetje", "Bakken"];
 function dagVan(k){ return String(k).split("_")[0]; }
 function dagNaamVan(k){ return DAGEN[DAG_KEYS.indexOf(dagVan(k))] || ""; }
@@ -1355,7 +1364,7 @@ function viewWeek(){
     const halen = info.rows.filter(r => !r.thuis).length;
     if (!g.gekookt) totHalen += halen;
     return `<div class="dgerecht">${keys.length > 1 || g.moment && g.moment !== "Avondeten" ? `<div class="moment">${esc(g.moment || "Avondeten")}</div>` : ""}
-      <div class="gerecht">${esc(g.gerecht)}${g.gekookt?` <span class="tag ok">${I.ok}Gegeten</span>`:""}</div>
+      <div class="gerecht">${g.receptId && S.recepten[g.receptId] ? `<button class="linkbtn" data-recept="${esc(g.receptId)}">${esc(g.gerecht)} ›</button>` : esc(g.gerecht)}${g.gekookt?` <span class="tag ok">${I.ok}Gegeten</span>`:""}</div>
       ${g.kantKlaar ? (() => { const m = S.items.get(g.kantKlaar); const vr = m && isVriezer(m.plek);
         return `<div class="small">${m ? `Al gemaakt · uit de ${esc(m.plek.toLowerCase())}` : "Al gemaakt"}${g.gekookt ? "" : ` · ${esc(g.kkAantal || 1)} ${(g.kkAantal||1) > 1 ? "bakjes" : "bakje"}`}</div>${!g.gekookt && vr ? `<div class="ingr"><span class="tag ${g.ontdooid ? "thuis" : "halen"}">${g.ontdooid ? "Ligt te ontdooien" : `${dagNaamVan(DAG_KEYS[(DAG_KEYS.indexOf(dagVan(k)) + 6) % 7])} ontdooien`}</span></div>` : ""}`; })() :
       g.extern ? `<div class="small">Niet koken vandaag</div>` : `<div class="small">Voor ${esc(g.personen || stdPersonen())} personen${g.gekookt ? "" : halen ? ` · <b>${halen} nog halen</b>` : info.rows.length ? " · alles in huis" : ""}</div>`}
@@ -1419,14 +1428,14 @@ function receptStatus(r){
 }
 function viewRecepten(){
   const all = receptenLijst();
-  const chips = ["Alles","Avondeten","Bakken"].map(c => `<button class="chip" data-rfilter="${c}" aria-pressed="${S.receptFilter===c}">${c}</button>`).join("");
+  const chips = ["Alles", ...receptSoorten().filter(c => Object.values(S.recepten || {}).some(x => x && (x.soort || "Avondeten") === c) || S.receptFilter === c)].map(c => `<button class="chip" data-rfilter="${c}" aria-pressed="${S.receptFilter===c}">${c}</button>`).join("");
   let html = `<div class="toolbar"><div class="row"><div class="chips" style="flex:1 1 auto">${chips}</div><button class="btn primary small" data-act="rnieuw" style="flex:none">${I.plus}Nieuw recept</button></div></div>`;
   const list = all.filter(r => S.receptFilter === "Alles" || r.soort === S.receptFilter);
   if (!all.length) return html + `<div class="empty"><h2>Nog geen recepten</h2><p>Zet hier jullie vaste gerechten en bakrecepten neer, zoals cake, pepernoten of vlaai. Dan zie je meteen of het veilig is en wat je in huis hebt.</p><button class="btn primary" data-act="rnieuw">${I.plus}Eerste recept</button></div>`;
   if (!list.length) return html + `<div class="empty"><p>Nog geen recepten in deze groep.</p></div>`;
   return html + `<div class="cols two"><div class="list">` + list.map(r => {
     const st = receptStatus(r);
-    return `<button class="rcard" data-recept="${esc(r.id)}"><span class="small">${esc(r.soort||"Avondeten")} · ${esc(r.personen||stdPersonen())} ${r.soort==="Bakken"?"stuks/porties":"personen"}</span><span class="naam">${esc(r.naam)}</span>
+    return `<button class="rcard" data-recept="${esc(r.id)}"><span class="small">${esc(r.soort||"Avondeten")} · ${esc(r.personen||stdPersonen())} ${isStuks(r.soort)?"stuks/porties":"personen"}</span><span class="naam">${esc(r.naam)}</span>
       <span class="small">${st.totaal ? (st.thuis === st.totaal ? "Alles in huis" : `${st.thuis} van ${st.totaal} in huis`) : "Nog geen ingrediënten"}</span>
       <span class="al" style="display:flex;flex-wrap:wrap;gap:5px">${st.totaal ? allergieTags({allergenen: st.info.al}, true) : ""}${st.info.onbekendeIngr ? `<span class="tag onb">${I.q}${st.info.onbekendeIngr} nog niet in de app</span>` : ""}</span></button>`;
   }).join("") + `</div></div>`;
@@ -1441,6 +1450,18 @@ const RE_SPULLEN_EIND = /[a-zà-ÿ]{2,}(folie|papier|vormpjes|vorm|vormen|rooste
 const RE_TOCH_ETEN = /(rijstpapier|ouwel|filodeeg|pannenkoek\w*|komkommer|vormbare|plaatjes chocola\w*)/i;
 function geenEtenLijst(){ return (S && S.settings && S.settings.geenEten) || []; }
 function etenLijst(){ return (S && S.settings && S.settings.welEten) || []; }
+// Kopjes ("Vulling:"), tips ("👉 Geen ei nodig: …") en streepjes zijn geen ingrediënt
+const KOPJES = ["deeg","vulling","saus","topping","bodem","beslag","garnering","glazuur","crumble","marinade","dressing","voor het deeg","voor de vulling","voor de saus","voor de topping","extra","optioneel"];
+function isNotitie(line){
+  let t = String(line || "").trim().replace(/^[-•*·]\s*/, "");
+  if (!t) return true;
+  if (!/\p{L}/u.test(t)) return true;
+  if (/^[^\p{L}\p{N}½¼¾⅓⅔(]/u.test(t)) return true;
+  if (/^(tip|tips|let op|opmerking|nb|n\.b\.|note|weetje)\b/i.test(t)) return true;
+  if (/:\s*$/.test(t)) return true;
+  if (t.includes(":") && t.split(/\s+/).length > 5) return true;
+  return KOPJES.includes(norm(t));
+}
 function isSpullen(line){
   const t = String(line || "").toLowerCase().trim(); if (!t) return false;
   const naam = norm(parseRegel(t).naam);
@@ -1451,7 +1472,7 @@ function isSpullen(line){
 }
 function splitsSpullen(lines){ const ingr = [], spullen = []; for (const l of lines.map(x => String(x).trim()).filter(Boolean)) (isSpullen(l) ? spullen : ingr).push(l); return {ingr, spullen}; }
 function perPersoon(ingr, i, basis){
-  const line = (ingr || []).filter(x => x && !isSpullen(x))[i]; if (!line || !(basis > 1)) return "";
+  const line = (ingr || []).filter(x => x && !isSpullen(x) && !isNotitie(x))[i]; if (!line || !(basis > 1)) return "";
   const pr = parseRegel(line); if (pr.aantal == null) return "";
   return fmtGetal(pr.aantal / basis, pr.eenheid) + (pr.eenheid ? " " + pr.eenheid : "");
 }
@@ -1465,7 +1486,8 @@ function receptSheet(id){
     const halen = info.rows.filter(x => !x.thuis);
     $("#rbody", sh).innerHTML = `
       ${r.foto && /^data:image\//.test(r.foto) ? `<img src="${esc(r.foto)}" alt="${esc(r.naam)}" style="width:100%;max-height:240px;object-fit:cover;border-radius:14px">` : ""}
-      <div class="pers"><span><b>Voor hoeveel ${r.soort==="Bakken"?"stuks/porties":"personen"}?</b></span><div class="stepper"><button data-rp="-1" aria-label="Minder">−</button><output>${pers}</output><button data-rp="1" aria-label="Meer">+</button></div></div>
+      <div class="row" style="gap:6px;margin-top:-4px"><button class="btn small ghost" id="r-fotowissel">${I.cam}${r.foto ? "Andere foto" : "Foto toevoegen"}</button>${r.foto ? `<button class="btn small ghost" id="r-fotoweg2">Foto weg</button>` : ""}</div>
+      <div class="pers"><span><b>Voor hoeveel ${isStuks(r.soort)?"stuks/porties":"personen"}?</b></span><div class="stepper"><button data-rp="-1" aria-label="Minder">−</button><output>${pers}</output><button data-rp="1" aria-label="Meer">+</button></div></div>
       <div id="verdict">${verdictHtml({allergenen: info.al})}</div>
       ${info.onbekendeIngr ? `<p class="small">${info.onbekendeIngr} ingrediënt${info.onbekendeIngr>1?"en staan":" staat"} nog niet in de app. Daarvan weet de app de allergenen nog niet.</p>` : ""}
       <div class="ilist">${info.rows.map((x, i) => { const pp = perPersoon(r.ingredienten, i, basis); return `<div class="irow"><span class="st ${x.thuis?"thuis":"halen"}">${x.thuis?"In huis":x.teWeinig?"Te weinig":"Halen"}</span><span style="flex:1">${esc(x.tekst)}${x.teWeinig ? `<span class="small" style="display:block">Nog maar ±${esc(fmtHoeveel(x.heb, x.it.inhoud.e))} in huis</span>` : ""}${pp ? `<span class="small" style="display:block">${esc(pp)} per ${r.soort==="Bakken"?"stuk":"persoon"}</span>` : ""}${koppelSelect(x, "data-rkop", i)}</span><button class="btn small ghost" data-geeneten="${i}" aria-label="${esc(x.n)} is geen eten" title="Geen eten, verplaats naar benodigdheden">Geen eten</button></div>`; }).join("")}</div>
@@ -1503,9 +1525,17 @@ function receptSheet(id){
       for (const v of vs) if (b.dataset.vv === "alle" || +b.dataset.vv === v.i){ const inp = sh.querySelector(`[data-vvin="${v.i}"]`); const t = inp ? inp.value.trim().slice(0, 80) : ""; nieuw[v.i] = t || v.nieuw; }
       r.ingredienten = nieuw; await store.saveRecept(r); teken(); toast("Vervangen in het recept"); return;
     }
+    if (b.id === "r-fotowissel"){
+      pickFile("fileBon", async f => {
+        try{ const blob = await scaledBlob(f, 720); r.foto = await new Promise((ok, nee) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = nee; fr.readAsDataURL(blob); });
+          await store.saveRecept(r); teken(); toast("Foto aangepast"); }
+        catch{ toast("Deze foto kon niet geopend worden."); }
+      }); return;
+    }
+    if (b.id === "r-fotoweg2"){ r.foto = ""; await store.saveRecept(r); teken(); toast("Foto weggehaald"); return; }
     if (b.dataset.rp){ pers = Math.max(1, Math.min(40, pers + +b.dataset.rp)); teken(); return; }
     if (b.dataset.geeneten){
-      const lijn = (r.ingredienten || []).filter(x => x && !isSpullen(x))[+b.dataset.geeneten]; if (!lijn) return;
+      const lijn = (r.ingredienten || []).filter(x => x && !isSpullen(x) && !isNotitie(x))[+b.dataset.geeneten]; if (!lijn) return;
       const naam = norm(parseRegel(lijn).naam);
       S.settings.geenEten = [...new Set([...geenEtenLijst(), naam])].slice(-200);
       S.settings.welEten = etenLijst().filter(x => x !== naam);
@@ -1536,7 +1566,7 @@ function receptSheet(id){
     if (b.dataset.rdag){
       const wk = weekId(maandagVan(S.weekOffset)); const w = S.menu[wk] = S.menu[wk] || {dagen:{}}; w.dagen = w.dagen || {};
       const rk = nieuweKey(w, b.dataset.rdag);
-      w.dagen[rk] = {moment: r.soort === "Bakken" ? "Bakken" : "Avondeten", gerecht: r.naam, ingredienten: r.ingredienten || [], receptId: r.id, basisPersonen: basis, personen: pers, gekookt: false};
+      w.dagen[rk] = {moment: soortMoment(r.soort), gerecht: r.naam, ingredienten: r.ingredienten || [], receptId: r.id, basisPersonen: basis, personen: pers, gekookt: false};
       await store.saveWeek(wk); closeSheet(); S.menuView = "week"; lsSet("vk.menuView","week"); render();
       toast(`${r.naam} staat op ${dagNaamVan(b.dataset.rdag).toLowerCase()}`); return;
     }
@@ -1548,7 +1578,7 @@ function receptEdit(r){
   const sh = openSheet(sheetHead(isNew ? "Nieuw recept" : "Recept bewerken") + `<div class="body">
     <label class="f"><span>Naam</span><input type="text" id="r-naam" value="${esc(r.naam)}" placeholder="bijv. Glutenvrije cake"></label>
     <div class="grid2">
-      <label class="f"><span>Soort</span><select id="r-soort"><option ${r.soort!=="Bakken"?"selected":""}>Avondeten</option><option ${r.soort==="Bakken"?"selected":""}>Bakken</option></select></label>
+      <label class="f"><span>Soort</span><select id="r-soort">${receptSoorten().map(x => `<option ${(r.soort || "Avondeten") === x ? "selected" : ""}>${esc(x)}</option>`).join("")}<option value="__anders">Anders… (zelf typen)</option></select><input type="text" id="r-soortNieuw" maxlength="24" placeholder="bijv. Feestdagen" hidden style="margin-top:6px"></label>
       <label class="f"><span>Voor hoeveel</span><input type="number" id="r-pers" min="1" max="40" inputmode="numeric" value="${esc(r.personen)}"></label>
     </div>
     ${S.sample ? `<div class="panel" style="padding:12px"><div class="small" style="font-weight:700">Recept overnemen</div><div class="row">${S.imagesOk ? `<button class="btn ghost" type="button" id="r-foto">${I.cam}Foto of schermafbeelding</button>` : ""}<button class="btn ghost" type="button" id="r-plak">Tekst van website plakken</button></div>
@@ -1594,7 +1624,9 @@ function receptEdit(r){
     if (b.id === "r-del2"){ await store.deleteRecept(r.id); closeSheet(); toast("Recept verwijderd"); return; }
     if (b.id === "r-save"){
       r.naam = $("#r-naam", sh).value.trim(); if (!r.naam){ toast("Vul een naam in."); return; }
-      r.soort = $("#r-soort", sh).value; r.personen = Math.max(1, parseInt($("#r-pers", sh).value,10) || stdPersonen());
+      r.soort = $("#r-soort", sh).value;
+      if (r.soort === "__anders"){ const nw = ($("#r-soortNieuw", sh).value || "").trim().slice(0, 24); r.soort = nw || "Avondeten";
+        if (nw && !receptSoorten().some(x => norm(x) === norm(nw))){ S.settings.receptSoorten = [...(S.settings.receptSoorten || []), nw]; await store.saveSettings(); } } r.personen = Math.max(1, parseInt($("#r-pers", sh).value,10) || stdPersonen());
       const sp = splitsSpullen($("#r-ingr", sh).value.split("\n"));
       r.ingredienten = sp.ingr.slice(0,40);
       r.benodigdheden = [...new Set([...$("#r-spullen", sh).value.split("\n").map(x => x.trim()).filter(Boolean), ...sp.spullen])].slice(0,30);
@@ -1614,13 +1646,13 @@ async function receptInlezen(sh, btn, bron){
     if (bron.foto) opts.images = [await scaledBlob(bron.foto, 2000)];
     const vm = vermijdLijst();
     const r = await S.sample.json(`${bron.foto ? "Op de foto staat een recept (kookboek, tijdschrift of schermafbeelding van een website)." : "Hieronder staat tekst die van een receptenwebsite is gekopieerd:\n\n\"\"\"\n" + bron.tekst + "\n\"\"\""}
-Neem het recept over in het Nederlands. Schrijf de ingrediënten één per item met hoeveelheid en eenheid, zoals "250 g bloem". Neem de bereiding over in korte genummerde stappen.
+Neem het recept over in het Nederlands. Schrijf de ingrediënten één per item met hoeveelheid en eenheid, zoals "250 g bloem". Zet kopjes (zoals "Deeg" of "Vulling"), tips en opmerkingen NIET bij de ingrediënten. Neem de bereiding over in korte genummerde stappen.
 Dit gezin moet vermijden: ${vm.join(", ") || "niets"}. Noem in "problemen" welke ingrediënten daar (mogelijk) onder vallen, en in "vervangers" een veilige vervanger die bij AH, Jumbo of Lidl te koop is. Gebruik als vervanger bij voorkeur de vaste vervangers van het gezin: ${vervangTekst() || "geen"}. Verander de ingrediëntenlijst zelf NIET.
-Antwoord met alleen JSON: {"naam":"...","soort":"Avondeten of Bakken","personen":4,"ingredienten":["..."],"stappen":"1. ...","problemen":["250 g bloem: bevat gluten"],"vervangers":["bloem → glutenvrije bloemmix"]}`, opts);
+Antwoord met alleen JSON: {"naam":"...","soort":"Avondeten, Bakken of Snacks & snoep","personen":4,"ingredienten":["..."],"stappen":"1. ...","problemen":["250 g bloem: bevat gluten"],"vervangers":["bloem → glutenvrije bloemmix"]}`, opts);
     if (!document.getElementById("sheet")) return;
     if (!r || !Array.isArray(r.ingredienten) || !r.ingredienten.length){ out.innerHTML = `<p class="small" style="margin-top:10px">Ik kon er geen recept in vinden. Probeer een duidelijkere foto of plak meer tekst.</p>`; return; }
     if (r.naam) $("#r-naam", sh).value = String(r.naam).slice(0,80);
-    if (r.soort === "Bakken" || r.soort === "Avondeten") $("#r-soort", sh).value = r.soort;
+    if (receptSoorten().includes(r.soort)) $("#r-soort", sh).value = r.soort;
     if (+r.personen > 0) $("#r-pers", sh).value = Math.min(40, Math.round(+r.personen));
     $("#r-ingr", sh).value = r.ingredienten.map(x => String(x).slice(0,80)).slice(0,40).join("\n");
     if (r.stappen) $("#r-stappen", sh).value = String(r.stappen).slice(0,4000);
@@ -1681,6 +1713,9 @@ function vervangers(){ const v = S.settings && S.settings.vervangers; return Arr
 function regelPast(line, rule){
   const pr = parseRegel(line); const naam = norm(pr.naam); const v = norm(rule.van);
   if (!v || naam.includes(norm(rule.naar))) return null;
+  // Al veilig? (zonder ei, glutenvrij, plantaardige melk): dan geen vervanger
+  const hel = norm(line);
+  if (new RegExp("\\b(zonder|geen)\\b[a-z ]*\\b" + v + "\\b").test(hel) || /\b(plantaardige?|vegan|veganistische?)\b/.test(hel) || hel.split(" ").some(w => w === v + "vrij" || w === v + "vrije" || (/^(gluten|tarwe)vrije?$/.test(w) && /^(bloem|meel|pasta|brood|paneermeel|bladerdeeg|deeg|cake|koek|crackers?|beschuit|mix)/.test(v)) || (/^(zuivel|melk)vrije?$/.test(w) && /^(melk|boter|room|kaas|yoghurt)/.test(v)))) return null;
   const woorden = naam.split(" ");
   const ok = woorden.some(w => w === v || w === v + "en" || w === v + "eren" || w === v + "s" || w === v + "e");
   if (!ok) return null;
@@ -1690,7 +1725,7 @@ function regelPast(line, rule){
 }
 function vervangVoorstellen(lines){
   const out = [];
-  (lines||[]).forEach((line, i) => { for (const rule of vervangers()){ const nieuw = regelPast(line, rule); if (nieuw){ out.push({i, oud: line, nieuw}); break; } } });
+  (lines||[]).forEach((line, i) => { if (isNotitie(line)) return; for (const rule of vervangers()){ const nieuw = regelPast(line, rule); if (nieuw){ out.push({i, oud: line, nieuw}); break; } } });
   return out;
 }
 function vervangTekst(){ return vervangers().map(r => (r.hoeveel ? "1 " + r.van + " = " + r.hoeveel + " " + r.eenheid + " " + r.naar : r.van + " → " + r.naar)).join("; "); }
@@ -1705,8 +1740,8 @@ async function claudeRecept(sh, btn){
   btn.disabled = true; out.innerHTML = `<div class="thinking" style="margin-top:10px"><span class="spin"></span>Claude zoekt een recept…</div>`;
   try{
     sheetCtl = new AbortController();
-    const soort = $("#r-soort", sh).value, pers = parseInt($("#r-pers", sh).value,10) || stdPersonen();
-    const r = await S.sample.json(`Geef een betrouwbaar, eenvoudig Nederlands recept voor: "${naam.slice(0,80)}" (${soort.toLowerCase()}), voor ${pers} ${soort==="Bakken"?"stuks of porties":"personen"}.
+    const soort = $("#r-soort", sh).value === "__anders" ? (($("#r-soortNieuw", sh).value || "").trim() || "Avondeten") : $("#r-soort", sh).value, pers = parseInt($("#r-pers", sh).value,10) || stdPersonen();
+    const r = await S.sample.json(`Geef een betrouwbaar, eenvoudig Nederlands recept voor: "${naam.slice(0,80)}" (${soort.toLowerCase()}), voor ${pers} ${isStuks(soort)?"stuks of porties":"personen"}.
 Het MOET helemaal vrij zijn van: ${vermijdLijst().join(", ") || "geen beperkingen"}. Gebruik eerst de vaste vervangers van het gezin (${vervangTekst() || "geen"}), en verder vervangers die in Nederland bij Albert Heijn of Lidl te koop zijn (bijv. glutenvrije bloemmix, havermelk of sojamelk als soja mag, plantaardige boter zonder melk, ei-vervanger of banaan/lijnzaad).
 Schrijf ingrediënten als "250 g glutenvrije bloemmix", één per item, met hoeveelheid en eenheid (g, ml, el, tl, stuks) waar dat kan.
 Antwoord met alleen JSON: {"naam":"...","ingredienten":["250 g glutenvrije bloemmix","..."],"stappen":"1. ...\\n2. ...","let_op":"korte zin over waar je op het etiket moet letten"}`, {signal: sheetCtl.signal, cache: false});
@@ -1784,7 +1819,7 @@ function dagSheet(wk, k){
       let bewaard = false;
       const dg = ww.dagen[k];
       if (dg && !dg.receptId && !dg.extern && !dg.kantKlaar && !receptenLijst().some(r => norm(r.naam) === norm(dg.gerecht))){
-        const r = {id: "r-" + Date.now().toString(36), naam: dg.gerecht, soort: dg.moment === "Bakken" ? "Bakken" : "Avondeten", personen: dg.personen || stdPersonen(), ingredienten: dg.ingredienten || [], stappen: ""};
+        const r = {id: "r-" + Date.now().toString(36), naam: dg.gerecht, soort: dg.moment === "Bakken" ? "Bakken" : dg.moment === "Tussendoor" ? "Snacks & snoep" : "Avondeten", personen: dg.personen || stdPersonen(), ingredienten: dg.ingredienten || [], stappen: ""};
         await store.saveRecept(r); dg.receptId = r.id; dg.basisPersonen = r.personen; bewaard = true;
       }
       await store.saveWeek(wk); closeSheet(); toast(b.id === "g-del" ? "Gerecht weggehaald" : bewaard ? "Op het menu gezet en bewaard in het receptenboek" : "Op het menu gezet");
@@ -2583,6 +2618,7 @@ document.addEventListener("toggle", ev => {
 }, true);
 document.addEventListener("change", ev => {
   if (ev.target.id === "fPersoon"){ S.filterPersoon = ev.target.value; render(); }
+  if (ev.target.id === "r-soort"){ const n = $("#r-soortNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
   if (ev.target.id === "e-ookplek"){ const n = $("#e-ookplekNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
   if (ev.target.id === "e-plek"){ const n = $("#e-plekNieuw"); if (n){ n.hidden = ev.target.value !== "__anders"; if (!n.hidden) n.focus(); } return; }
   if (ev.target.dataset && ev.target.dataset.lkop && ev.target.value){ return samenvoegen(ev.target.dataset.lkop, ev.target.value); }
