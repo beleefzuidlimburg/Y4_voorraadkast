@@ -1208,6 +1208,13 @@ function viewGezin(){
   </div>
   <div style="height:14px"></div>
   <div class="panel">
+    <h2>Altijd in huis</h2>
+    <p class="small">Dit staat in recepten, maar hoef je nooit te kopen of te koppelen, zoals kraanwater. Het komt nooit op de boodschappenlijst.</p>
+    <div class="quick">${altijdLijst().map(w => `<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${esc(w)}<button class="iconbtn" style="width:26px;height:26px" data-altdel="${esc(w)}" aria-label="${esc(w)} weghalen">${I.x}</button></span>`).join("")}</div>
+    <form class="row" id="altijdForm"><input type="text" id="altijdIn" maxlength="30" placeholder="bijv. olie" aria-label="Altijd in huis toevoegen" style="flex:1 1 160px"><button class="btn small ghost" type="submit">${I.plus}Toevoegen</button></form>
+  </div>
+  <div style="height:14px"></div>
+  <div class="panel">
     <h2>Soorten in de voorraad</h2>
     <p class="small">Hier kun je soorten toevoegen, een andere naam geven of weghalen. Producten van een soort die je weghaalt komen bij Overig.</p>
     <div class="list">${cats().map(c => `<div class="row" style="justify-content:space-between;gap:6px"><span>${esc(c)}</span>${VASTE_CATS.includes(c) ? `<span class="small">vast</span>` : `<span class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn small ghost" data-catedit="${esc(c)}">Andere naam</button><button class="iconbtn" data-catdel="${esc(c)}" aria-label="${esc(c)} weghalen">${I.x}</button></span>`}</div>`).join("")}</div>
@@ -1453,12 +1460,24 @@ function receptRegels(g){
   const extra = (rec.extra || []).filter(x => x && !basis.includes(x));
   return {lines: [...basis, ...extra], pakket: new Set(basis.filter(x => !(rec.extra || []).includes(x)))};
 }
+// Dingen die altijd in huis zijn (kraanwater, zout): nooit halen, niet koppelen
+const STD_ALTIJD = ["water", "kraanwater", "ijsblokjes", "zout", "peper"];
+function altijdLijst(){ return (S.settings && Array.isArray(S.settings.altijd)) ? S.settings.altijd : STD_ALTIJD; }
+function isAltijd(naam){
+  const l = altijdLijst().map(norm).filter(Boolean); if (!l.length) return false;
+  const n = norm(schoneNaam(naam || "")).replace(/\b(lauw|lauwwarm|koud|ijskoud|heet|warm|kokend|gekookt|wat|beetje|snufje|naar smaak|vers gemalen|versgemalen|zwarte|witte|grof|fijn)\b/g, " ").replace(/\s+/g, " ").trim();
+  if (!n) return false;
+  if (l.includes(n)) return true;
+  const w = n.split(" ").filter(x => x !== "en" && x !== "of");
+  return w.length > 1 && w.every(d => l.includes(d));
+}
 function gerechtInfo(g, factor){
   const rr = receptRegels(g);
   const ingr = rr.lines.filter(x => x && !isSpullen(x) && !isNotitie(x));
   const rows = ingr.map(line => {
     const pr = parseRegel(line);
     if (rr.pakket.has(line)) return {n: schoneNaam(pr.naam), tekst: regelTekst(pr, factor), it: null, thuis: true, pakket: true, line};
+    if (isAltijd(pr.naam)) return {n: schoneNaam(pr.naam), tekst: regelTekst(pr, factor), it: null, thuis: true, altijd: true, line};
     const it = ingrMatch(pr.naam);
     const row = {n: schoneNaam(pr.naam), tekst: regelTekst(pr, factor), it, thuis: !!(it && (it.aantal||0) > 0), line};
     const nodig = pr.aantal != null ? (/^(zak|zakje|zakjes)$/i.test(pr.eenheid || "") && perZakje(it) ? {n: pr.aantal * (factor||1) * perZakje(it), e: it.inhoud.e} : naarBasis(pr.aantal * (factor||1), pr.eenheid || (it && it.inhoud && it.inhoud.e === "st" ? "st" : ""))) : null;
@@ -1473,6 +1492,7 @@ function gerechtInfo(g, factor){
   const al = {}; for (const a of AL()) al[a.k] = "vrij";
   let onbekendeIngr = 0;
   for (const r of rows){
+    if (r.altijd) continue;
     if (!r.it){ onbekendeIngr++; continue; }
     for (const a of AL()){ const v = (r.it.allergenen||{})[a.k] || (r.it.bron === "los" && !a.k.startsWith("e-") ? "vrij" : "onbekend"); if (rank[v] > rank[al[a.k]]) al[a.k] = v; }
   }
@@ -1661,7 +1681,7 @@ function receptSheet(id){
       <div class="pers"><span><b>${isStuks(r.soort) ? "Hoeveel stuks maken we?" : "Met hoeveel personen eten we?"}</b><span class="small" style="display:block">Het recept is voor ${esc(basis)}. De hoeveelheden rekent de app om.</span></span><div class="stepper"><button data-rp="-1" aria-label="Minder">−</button><output>${pers}</output><button data-rp="1" aria-label="Meer">+</button></div></div>
       <div id="verdict">${verdictHtml({allergenen: info.al})}</div>
       ${info.onbekendeIngr ? `<p class="small">${info.onbekendeIngr} ingrediënt${info.onbekendeIngr>1?"en staan":" staat"} nog niet in de app. Daarvan weet de app de allergenen nog niet.</p>` : ""}
-      <div class="ilist">${info.rows.map((x, i) => { const pp = perPersoon(receptRegels(r).lines, i, basis); return `<div class="irow"><span class="st ${x.thuis?"thuis":"halen"}">${x.pakket?"In pakket":x.thuis?"In huis":x.teWeinig?"Te weinig":"Halen"}</span><span style="flex:1">${esc(x.tekst)}${x.teWeinig ? `<span class="small" style="display:block">Nog maar ±${esc(fmtHoeveel(x.heb, x.it.inhoud.e))} in huis</span>` : ""}${pp ? `<span class="small" style="display:block">${esc(pp)} per ${r.soort==="Bakken"?"stuk":"persoon"}</span>` : ""}${x.pakket ? "" : koppelSelect(x, "data-rkop", i)}</span>${x.pakket ? `<button class="btn small ghost" data-weg="${i}" aria-label="${esc(x.n)} weglaten">Weglaten</button>` : `<button class="btn small ghost" data-geeneten="${i}" aria-label="${esc(x.n)} is geen eten" title="Geen eten, verplaats naar benodigdheden">Geen eten</button>`}</div>`; }).join("")}</div>
+      <div class="ilist">${info.rows.map((x, i) => { const pp = perPersoon(receptRegels(r).lines, i, basis); return `<div class="irow"><span class="st ${x.thuis?"thuis":"halen"}">${x.pakket?"In pakket":x.altijd?"Altijd":x.thuis?"In huis":x.teWeinig?"Te weinig":"Halen"}</span><span style="flex:1">${esc(x.tekst)}${x.teWeinig ? `<span class="small" style="display:block">Nog maar ±${esc(fmtHoeveel(x.heb, x.it.inhoud.e))} in huis</span>` : ""}${pp ? `<span class="small" style="display:block">${esc(pp)} per ${r.soort==="Bakken"?"stuk":"persoon"}</span>` : ""}${x.pakket || x.altijd ? "" : koppelSelect(x, "data-rkop", i)}</span>${x.altijd ? "" : x.pakket ? `<button class="btn small ghost" data-weg="${i}" aria-label="${esc(x.n)} weglaten">Weglaten</button>` : `<button class="btn small ghost" data-geeneten="${i}" aria-label="${esc(x.n)} is geen eten" title="Geen eten, verplaats naar benodigdheden">Geen eten</button>`}</div>`; }).join("")}</div>
       ${r.pakket && (r.weggelaten || []).length ? `<details><summary><b>Weggelaten uit het pakket</b> <span class="small">(${r.weggelaten.length})</span></summary>${r.weggelaten.map((x, j) => `<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(x)}</span><button class="btn small ghost" data-terug="${j}">Terugzetten</button></div>`).join("")}</details>` : ""}
       ${r.pakket ? `<form class="row" id="r-extraForm" style="gap:6px"><input type="text" id="r-extraIn" placeholder="Zelf erbij, bijv. 200 g glutenvrije tortilla's" style="flex:1 1 200px"><button class="btn small primary" type="submit">${I.plus}Erbij</button></form>` : ""}
       ${(() => { const vs = vervangVoorstellen(r.ingredienten); return vs.length ? `<div class="panel" style="padding:12px;gap:8px"><div class="small" style="font-weight:700">Jullie vervangers</div>${vs.map(v => `<div class="row" style="justify-content:space-between"><div class="vvrij"><span class="small">${esc(v.oud)} wordt:</span><input type="text" data-vvin="${v.i}" value="${esc(v.nieuw)}" aria-label="Vervanger voor ${esc(v.oud)}, pas gerust aan">${voorraadKeuze(v.i)}</div><button class="btn small ghost" data-vv="${v.i}">Vervangen</button></div>`).join("")}<p class="small" style="margin:0">Pas de tekst gerust aan voordat je op Vervangen tikt, bijvoorbeeld de hoeveelheid.</p>${vs.length > 1 ? `<button class="btn small primary" data-vv="alle">Alles vervangen</button>` : ""}</div>` : ""; })()}
@@ -2814,6 +2834,7 @@ document.addEventListener("click", async ev => {
   if (d.catdel){ const c = d.catdel; if (VASTE_CATS.includes(c)) return; (async () => { const n = [...S.items.values()].filter(x => x.cat === c);
       for (const it of n){ it.cat = "Overig"; await store.saveItem(it); }
       S.settings.soorten = cats().filter(x => x !== c); await store.saveSettings(); toast(c + " weggehaald" + (n.length ? ", " + n.length + " product" + (n.length === 1 ? "" : "en") + " nu bij Overig" : "")); })(); return; }
+  if (d.altdel){ S.settings.altijd = altijdLijst().filter(x => x !== d.altdel); store.saveSettings(); return; }
   if (d.wdel){ const lijst = winkels().filter(x => x !== d.wdel); if (!lijst.length){ toast("Er moet minstens één winkel blijven."); return; } S.settings.winkels = lijst; store.saveSettings(); return; }
   if (d.act === "barcode"){ S.scanOp = false; S.scanKoppel = null; return barcodeFlow(); }
   if (d.act === "opscan"){ S.scanOp = true; S.scanKoppel = null; return barcodeFlow(); }
@@ -2976,6 +2997,11 @@ document.addEventListener("submit", ev => {
     if (oud && cats().includes(oud)){ if (bestaand){ toast(bestaand + " bestaat al."); render(); return; } catHernoem(oud, w).then(() => toast("Nieuwe naam: " + w)); return; }
     if (bestaand){ toast(bestaand + " bestaat al."); return; }
     S.settings.soorten = [...cats().filter(c => c !== "Overig"), w, "Overig"]; store.saveSettings(); toast(w + " toegevoegd"); return;
+  }
+  if (ev.target.id === "altijdForm"){
+    const w = ($("#altijdIn").value || "").trim().toLowerCase().slice(0,30); if (!w) return;
+    if (!altijdLijst().some(x => norm(x) === norm(w))){ S.settings.altijd = [...altijdLijst(), w]; store.saveSettings(); }
+    toast(w + " staat nu bij Altijd in huis"); return;
   }
   if (ev.target.id === "winkelForm"){
     const w = ($("#winkelIn").value || "").trim().slice(0,24); if (!w) return;
