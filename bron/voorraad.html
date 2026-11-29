@@ -144,6 +144,19 @@ label.f > span{letter-spacing:.02em}
 .item .main{gap:8px}
 .item .naam{font-size:.98rem}
 .item .meta{font-size:.8rem}
+/* compacte voorraadlijst */
+.item{padding:5px 8px 5px 10px;gap:4px 6px;border-radius:12px}
+.item .naam{font-size:.9rem;font-weight:600;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
+.item .meta{font-size:.72rem;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .main{gap:7px}
+.item .main .thumb{width:30px;height:30px;border-radius:7px}
+.item .stepper{padding:2px;border-radius:10px}
+.item .stepper button{width:30px;height:30px;font-size:1.05rem;border-radius:8px}
+.item .stepper output{min-width:24px;font-size:.92rem}
+.item .stepper.laag output{color:#B85C00}
+.item .stepper.nul output{color:var(--muted)}
+.item .dbadge{font-size:.68rem;padding:0 5px;margin-top:1px}
+.list{gap:5px}
 .stippen{display:inline-flex;gap:3px;flex:none;margin-left:auto;padding-left:4px;align-items:center}
 .stip{min-width:22px;height:22px;padding:0 5px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;line-height:1;box-sizing:border-box}
 .stip.nee{background:var(--nee);color:#fff}
@@ -856,10 +869,12 @@ function itemRow(it, dl){
   const n = dl ? dl.n : (it.aantal || 0);
   const ds = datumStatus(it);
   const gedeeld = dl && dl.n !== (it.aantal || 0);
-  const meta = [deelTekst(it, dl) || (gedeeld ? `${it.aantal} in totaal` : ""), it.merk, inhoudTekst(it), openTekst(it), it.tht && !ds ? "THT " + fmtDate(it.tht) : "", prijsTekst(it)].filter(Boolean).join(" · ");
+  // Compact: alleen wat telt. Merk, inhoud, prijs en datum zie je als je op het product tikt
+  const meta = [deelTekst(it, dl) || (gedeeld ? `${it.aantal} in totaal` : ""), openTekst(it)].filter(Boolean).join(" · ");
+  const laag = n > 0 && (it.aantal || 0) <= (it.min || 0);
   return `<div class="item ${n<=0?"leeg":""} ${ds ? "d-" + ds.k : ""}">
-    <button class="main" data-open="${esc(it.id)}">${fotoHtml(it)}<span class="mtekst"><span class="naam">${esc(it.naam||"Naamloos")}</span>${ds ? `<span class="dbadge ${ds.k}">${ds.k === "over" ? "!" : "⏳"} ${esc(ds.tekst)} (${esc(fmtDate(it.tht))})</span>` : ""}${meta?`<span class="meta">${esc(meta)}</span>`:""}</span>${allergieStippen(it)}</button>
-    <div class="stepper"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
+    <button class="main" data-open="${esc(it.id)}">${fotoHtml(it)}<span class="mtekst"><span class="naam">${esc(it.naam||"Naamloos")}</span>${ds ? `<span class="dbadge ${ds.k}">${ds.k === "over" ? "! over datum" : "⏳ " + esc(ds.tekst.toLowerCase())}</span>` : ""}${meta?`<span class="meta">${esc(meta)}</span>`:""}</span>${allergieStippen(it)}</button>
+    <div class="stepper ${n <= 0 ? "nul" : laag ? "laag" : ""}"><button data-min="${esc(it.id)}" aria-label="Eén minder">−</button><output>${n}</output><button data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>
   </div>`;
 }
 function fotoHtml(it, klein){
