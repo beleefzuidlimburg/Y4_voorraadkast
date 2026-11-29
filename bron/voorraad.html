@@ -1058,7 +1058,7 @@ function viewLijst(){
   const alle = [...S.items.values()].filter(i => i.opLijst && !i.besteld);
   const items = alle.filter(i => winkelOk(i));
   const wchips = ["Alles", ...winkels(), "Maakt niet uit"].map(w => `<button class="chip" data-wfilter="${esc(w)}" aria-pressed="${S.winkelFilter===w}">${esc(w)}${w!=="Alles"?` (${alle.filter(i => winkelOk(i, w)).length})`:""}</button>`).join("");
-  let html = besteldHtml() + `<div class="chips" role="group" aria-label="Winkel" style="margin-bottom:10px">${wchips}</div><form class="row" id="lijstForm" style="margin-bottom:14px"><input type="text" id="lijstIn" placeholder="Iets toevoegen aan de lijst…" aria-label="Product voor de lijst" style="flex:1 1 200px"><button class="btn primary" type="submit">${I.plus}Toevoegen</button></form>`;
+  let html = besteldHtml() + `<div class="chips" role="group" aria-label="Winkel" style="margin-bottom:10px">${wchips}</div><form class="row" id="lijstForm" style="margin-bottom:14px"><input type="text" id="lijstIn" placeholder="Iets toevoegen aan de lijst…" aria-label="Product voor de lijst" style="flex:1 1 200px"><button class="btn primary" type="submit">${I.plus}Toevoegen</button></form><div id="lijstSugg" class="quick" style="margin:-6px 0 12px"></div>`;
   const nOpen = alle.filter(i => !i.inMandje).length, nHier = items.filter(i => !i.inMandje).length;
   if (S.winkelFilter !== "Alles" && nHier < nOpen) html += `<div class="banner info" style="justify-content:space-between"><span>Je ziet alleen <b style="display:inline">${esc(S.winkelFilter)}</b>: ${nHier} van de ${nOpen} producten.</span><button class="btn small ghost" data-wfilter="Alles">Toon alles</button></div>`;
   if (!items.length && alle.length) return html + `<div class="empty"><p>Niets voor deze winkel.</p></div>`;
@@ -3092,6 +3092,7 @@ document.addEventListener("click", async ev => {
     if (werdOp) toast(it.aantal ? `Nog ${it.aantal} ${it.naam}: staat op de lijst` : `${it.naam} is op en staat op de lijst`, "Toch niet", async () => { const x = clone(S.items.get(id)); x.opLijst = false; await store.saveItem(x); });
     return;
   }
+  if (d.lsug){ const it = clone(S.items.get(d.lsug)); if (!it) return; it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; await store.saveItem(it); toast(`${it.naam} staat op de lijst`); return; }
   if (d.mand){ const it = clone(S.items.get(d.mand)); if (!it) return; it.inMandje = !it.inMandje; await store.saveItem(it); return; }
   if (d.week){ S.weekOffset += +d.week; render(); return; }
   if (d.mview){ S.menuView = d.mview; lsSet("vk.menuView", d.mview); render(); return; }
@@ -3256,6 +3257,14 @@ document.addEventListener("click", async ev => {
   }
 }, true);
 document.addEventListener("input", ev => { const sh = ev.target.closest && ev.target.closest("#sheet"); if (sh) sh.dataset.vuil = "1"; }, true);
+// Boodschappenlijst: zoeken in alles wat de app kent (ook wat je niet meer koopt)
+document.addEventListener("input", ev => {
+  if (ev.target.id !== "lijstIn") return; const box = $("#lijstSugg"); if (!box) return;
+  const q = norm(ev.target.value); if (q.length < 2){ box.innerHTML = ""; return; }
+  const l = [...S.items.values()].filter(i => i.naam && !i.opLijst && norm(i.naam + " " + (i.merk || "")).includes(q))
+    .sort((a, b) => norm(a.naam).indexOf(q) - norm(b.naam).indexOf(q) || a.naam.localeCompare(b.naam, "nl")).slice(0, 8);
+  box.innerHTML = l.map(i => `<button class="chip" type="button" data-lsug="${esc(i.id)}">${I.plus}${esc(i.naam)}${i.merk ? ` <span class="small">${esc(i.merk)}</span>` : ""}${i.archief ? ` <span class="small">· niet meer gekocht</span>` : (i.aantal || 0) > 0 ? ` <span class="small">· ${i.aantal} in huis</span>` : ""}</button>`).join("");
+});
 document.addEventListener("change", ev => { const sh = ev.target.closest && ev.target.closest("#sheet"); if (sh) sh.dataset.vuil = "1"; }, true);
 let naamTimer = null;
 document.addEventListener("input", ev => {
