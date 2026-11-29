@@ -38,11 +38,18 @@ grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.docs to authenticated;
 grant select, insert on public.leden to authenticated;
 
+-- Adressen altijd in kleine letters bewaren (hoofdletters maken dan niet uit)
+create or replace function public.leden_klein() returns trigger language plpgsql as $$
+begin new.email := lower(trim(new.email)); return new; end $$;
+drop trigger if exists leden_klein on public.leden;
+create trigger leden_klein before insert or update on public.leden
+  for each row execute function public.leden_klein();
+
 -- Gezinsleden mogen in de app een ander e-mailadres toegang geven
 drop policy if exists "gezin voegt lid toe" on public.leden;
 create policy "gezin voegt lid toe" on public.leden
   for insert to authenticated
-  with check (exists (select 1 from public.leden l where l.email = lower(auth.jwt() ->> 'email')) and email = lower(email));
+  with check (exists (select 1 from public.leden l where l.email = lower(auth.jwt() ->> 'email'))));
 
 -- Live bijwerken tussen telefoons
 alter table public.docs replica identity full;

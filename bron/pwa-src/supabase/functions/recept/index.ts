@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
   });
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return antwoord({ error: "Niet ingelogd" }, 401);
-  const { data: lid } = await sb.from("leden").select("email").eq("email", (user.email ?? "").toLowerCase()).maybeSingle();
+  const { data: lid } = await sb.from("leden").select("email").ilike("email", (user.email ?? "").toLowerCase().replace(/[%_\\]/g, "\\$&")).maybeSingle();
   if (!lid) return antwoord({ error: "Geen gezinslid" }, 403);
 
   let url: URL;

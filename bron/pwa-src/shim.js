@@ -55,7 +55,7 @@ async function lidCheck(){
   const mail = ((sessie && sessie.user && sessie.user.email) || "").toLowerCase();
   window.voorraadEmail = mail;
   try{
-    const {data, error} = await client.from("leden").select("email").eq("email", mail).maybeSingle();
+    const {data, error} = await client.from("leden").select("email").ilike("email", mail.replace(/[%_\\]/g, "\\$&")).limit(1).maybeSingle();
     if (!error && !data){ toonGeenLid(mail); return; }
   }catch{}
   klaarZetten(true);
