@@ -1941,12 +1941,19 @@ function dagSheet(wk, k){
     ${recepten.length ? `<div><div class="small" style="font-weight:600;margin-bottom:6px">Uit het receptenboek</div><div class="quick">${recepten.slice(0,30).map(r=>`<button class="chip" data-kies="${esc(r.id)}" aria-pressed="${gekozen&&gekozen.id===r.id}">${esc(r.naam)}</button>`).join("")}</div></div>` : `<p class="small">Tip: zet vaste gerechten in het Receptenboek, dan kies je ze hier met één tik.</p>`}
     ${eerder.length ? `<div><div class="small" style="font-weight:600;margin-bottom:6px">Eerder gegeten</div><div class="quick">${eerder.slice(0,20).map((e,i)=>`<button class="chip" data-eerder="${i}">${esc(e.gerecht)}</button>`).join("")}</div></div>` : ""}
     <label class="f"><span>Gerecht</span><input type="text" id="g-naam" value="${esc(g.gerecht)}" placeholder="bijv. Pasta bolognese"></label>
-    <label class="f"><span>Ingrediënten (één per regel)</span><textarea id="g-ingr" rows="6" placeholder="400 g glutenvrije pasta&#10;300 g gehakt&#10;1 pot tomatensaus&#10;1 ui">${esc((g.ingredienten||[]).join("\n"))}</textarea></label>
+    <label class="f"><span>Ingrediënten (één per regel)</span><textarea id="g-ingr" rows="6" placeholder="1 kg aardappelen&#10;400 g sperziebonen&#10;4 gehaktballen">${esc((g.ingredienten||[]).join("\n"))}</textarea></label>
+    ${(() => { const its = [...S.items.values()].filter(i => i.naam && !isGeenEten(i)).sort((a, b) => a.naam.localeCompare(b.naam, "nl")); return its.length ? `<select id="g-uitvoorraad" style="width:100%"><option value="">+ Ingrediënt uit de voorraad toevoegen…</option>${its.map(i => `<option value="${esc(i.id)}">${esc(i.naam)}${(i.aantal||0) > 0 ? " · in huis" : ""}</option>`).join("")}</select>` : ""; })()}
+    <label class="checkrij" style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="g-bewaar" ${g.receptId ? "disabled" : "checked"} style="width:22px;height:22px;flex:0 0 22px"><span>${g.receptId ? "Staat al in het receptenboek" : "<b>Bewaren in het receptenboek</b>, dan kun je het later weer kiezen"}</span></label>
     <p class="small" id="g-hint">${gekozen ? `Hoeveelheden uit het recept zijn voor ${gekozen.basis}. De app rekent ze om naar het aantal eters.` : ""}</p>
     ${S.sample ? `<div class="panel" style="padding:12px"><div class="row"><button class="btn ghost" type="button" id="g-idee">Idee van Claude</button><span class="small" style="flex:1 1 180px">Een veilig gerecht met wat er in huis is.</span></div><div id="g-out"></div></div>` : ""}
     <div class="row"><button class="btn primary" id="g-save" style="flex:1 1 160px">${I.check}Opslaan</button>${g.gerecht?`<button class="btn danger" id="g-del">${I.trash}Leegmaken</button>`:""}</div>
   </div>`);
   sh.addEventListener("change", ev => {
+    if (ev.target.id === "g-uitvoorraad" && ev.target.value){
+      const it = S.items.get(ev.target.value); const ta = $("#g-ingr", sh);
+      if (it && ta){ const regels = ta.value.split("\n").map(x => x.trim()).filter(Boolean); regels.push(it.naam.toLowerCase()); ta.value = regels.join("\n"); koppelZet(it.naam, it.id); }
+      ev.target.value = ""; return;
+    }
     if (ev.target.id !== "g-kksel" || !ev.target.value) return;
     const b = document.createElement("button"); b.dataset.kk = ev.target.value; b.hidden = true; sh.querySelector(".body").append(b); b.click();
   });
@@ -1985,7 +1992,7 @@ function dagSheet(wk, k){
       }
       let bewaard = false;
       const dg = ww.dagen[k];
-      if (dg && !dg.receptId && !dg.extern && !dg.kantKlaar && !receptenLijst().some(r => norm(r.naam) === norm(dg.gerecht))){
+      if (dg && !dg.receptId && !dg.extern && !dg.kantKlaar && (!$("#g-bewaar", sh) || $("#g-bewaar", sh).checked) && !receptenLijst().some(r => norm(r.naam) === norm(dg.gerecht))){
         const r = {id: "r-" + Date.now().toString(36), naam: dg.gerecht, soort: dg.moment === "Bakken" ? "Bakken" : dg.moment === "Tussendoor" ? "Snacks & snoep" : "Avondeten", personen: dg.personen || stdPersonen(), ingredienten: dg.ingredienten || [], stappen: ""};
         await store.saveRecept(r); dg.receptId = r.id; dg.basisPersonen = r.personen; bewaard = true;
       }
