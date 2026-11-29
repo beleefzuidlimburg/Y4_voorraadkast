@@ -1012,6 +1012,30 @@ function opKiesSheet(){
   });
 }
 
+// Barcode koppelen aan een product dat er al is (bijv. van de kassabon): gegevens aanvullen
+async function koppelBarcode(id, code, ex){
+  const it0 = S.items.get(id); if (!it0) return;
+  if (ex && ex.id !== id){ toast(`Deze barcode hoort al bij ${ex.naam}.`); return editSheet(it0); }
+  toast("Opzoeken in Open Food Facts…");
+  const off = await zoekOFF(code);
+  const c = clone(S.items.get(id) || it0);
+  if (!c.ean) c.ean = code; else if (c.ean !== code) c.eans = [...new Set([...(c.eans || []), code])];
+  let aangevuld = [];
+  if (off){
+    if (!c.merk && off.merk){ c.merk = off.merk; aangevuld.push("merk"); }
+    if (!c.foto && off.foto){ c.foto = off.foto; aangevuld.push("foto"); }
+    if (!(c.inhoud && c.inhoud.n) && off.inhoud){ c.inhoud = off.inhoud; aangevuld.push("inhoud"); }
+    if ((!c.cat || c.cat === "Overig") && off.cat && off.cat !== "Overig"){ c.cat = off.cat; }
+    c.allergenen = Object.assign({}, c.allergenen || {});
+    let al = false;
+    for (const [k, v] of Object.entries(off.allergenen || {})) if (v !== "onbekend" && (!c.allergenen[k] || c.allergenen[k] === "onbekend")){ c.allergenen[k] = v; al = true; }
+    if (al){ aangevuld.push("allergenen"); if (!["etiket", "zelf", "handmatig"].includes(c.bron)) c.bron = "off"; }
+    if (!c.winkel){ const w = herkenWinkel(off.merk); if (w) c.winkel = w; }
+  }
+  await store.saveItem(c);
+  editSheet(c);
+  toast(aangevuld.length ? `Barcode gekoppeld. Aangevuld: ${aangevuld.join(", ")}. Kijk even of het klopt.` : off ? "Barcode gekoppeld. Er was niets nieuws om aan te vullen." : "Barcode gekoppeld. Dit product staat niet in de database: maak eventueel een foto van het etiket.");
+}
 // ---------- geld en verbruik ----------
 function vandaagISO(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
 function maandVan(iso){ return String(iso || vandaagISO()).slice(0, 7); }
@@ -2064,6 +2088,7 @@ function editSheet(item, opts={}){
       <label class="f"><span>Soort</span><select id="e-cat">${CATS.map(p=>`<option ${it.cat===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
     </div>
     <label class="f"><span>Houdbaar tot (mag leeg)</span><input type="date" id="e-tht" value="${esc(it.tht||"")}"></label>
+    ${!isNew && !it.ean && !(it.eans || []).length ? `<div class="banner info" style="justify-content:space-between"><div><b>Nog geen barcode</b>Scan de barcode van de verpakking. Dan vult de app merk, foto en allergenen aan, en herkent hij het product voortaan.</div><button class="btn small primary" type="button" id="e-scan">${I.barcode}Scannen</button></div>` : ""}
     <div class="fotorij"><div id="e-fotovak">${it.foto ? `<img class="thumb groot" src="${esc(it.foto)}" alt="">` : `<span class="thumb groot leeg">${I.cam}</span>`}</div><div class="row" style="gap:8px"><button class="btn small ghost" type="button" id="e-foto">${I.cam}${it.foto ? "Andere foto" : "Foto van product"}</button>${it.foto ? `<button class="btn small ghost" type="button" id="e-fotoweg">Foto weg</button>` : ""}</div></div>
     <div class="f"><span>Te koop bij (kies er één of meer)</span><div class="quick" id="e-winkels">${[...new Set([...winkels(), ...winkelsVan(it)])].map(w => `<button type="button" class="chip" data-ewinkel="${esc(w)}" aria-pressed="${winkelsVan(it).includes(w)}">${esc(w)}</button>`).join("")}<button type="button" class="chip" id="e-winkelAnders">${I.plus}Andere winkel</button></div>
       <div class="row" id="e-winkelRij" hidden style="gap:8px;margin-top:6px"><input type="text" id="e-winkelNieuw" maxlength="24" placeholder="bijv. Slager of Markt" style="flex:1 1 140px"><button type="button" class="btn small ghost" id="e-winkelErbij">Erbij</button></div></div>
@@ -2121,6 +2146,7 @@ function editSheet(item, opts={}){
       it.bron = "handmatig"; $("#bronTxt", sh).textContent = bronTekst(it); upd(); return;
     }
     if (b.id === "labelBtn"){ pickFile("fileLabel", f => leesEtiket(f, it, sh, upd)); return; }
+    if (b.id === "e-scan"){ readForm(it, sh); if (it.naam.trim()) await store.saveItem(it); S.scanOp = false; S.scanKoppel = {id: it.id, t: Date.now()}; closeSheet(); return barcodeFlow(); }
     if (b.id === "e-foto"){
       pickFile("fileBon", async f => {
         try{ const blob = await scaledBlob(f, 360); it.foto = await new Promise((ok, nee) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = nee; fr.readAsDataURL(blob); });
@@ -2353,6 +2379,7 @@ async function handleEan(code){
   code = String(code).replace(/\D/g, "");
   if (!code) return;
   const ex = findByEan(code);
+  if (S.scanKoppel){ const k = S.scanKoppel; S.scanKoppel = null; if (Date.now() - k.t < 180000) return koppelBarcode(k.id, code, ex); }
   if (S.scanOp){
     if (!ex){ toast("Dit product kent de app nog niet. Kies het bij 'Iets is op, uit de lijst kiezen'."); S.scanOp = false; return; }
     return ietsOp(ex, false);
@@ -2590,8 +2617,8 @@ document.addEventListener("click", async ev => {
     toast(d.pldel + " weggehaald" + (n ? `. ${n} product${n > 1 ? "en blijven" : " blijft"} daar staan tot je ze verplaatst.` : "")); return;
   }
   if (d.wdel){ const lijst = winkels().filter(x => x !== d.wdel); if (!lijst.length){ toast("Er moet minstens één winkel blijven."); return; } S.settings.winkels = lijst; store.saveSettings(); return; }
-  if (d.act === "barcode"){ S.scanOp = false; return barcodeFlow(); }
-  if (d.act === "opscan"){ S.scanOp = true; return barcodeFlow(); }
+  if (d.act === "barcode"){ S.scanOp = false; S.scanKoppel = null; return barcodeFlow(); }
+  if (d.act === "opscan"){ S.scanOp = true; S.scanKoppel = null; return barcodeFlow(); }
   if (d.act === "opkies"){ return opKiesSheet(); }
   if (d.act === "bon") return bonFlow();
   if (d.act === "los") return losSheet();

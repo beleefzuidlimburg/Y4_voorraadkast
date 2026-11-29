@@ -1,5 +1,12 @@
 [
  {
+  "versie": "4.9",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Product zonder barcode (bijv. van de kassabon): tik op 'Scannen' bij het product. De app koppelt de barcode en vult merk, foto en allergenen aan"
+  ]
+ },
+ {
   "versie": "4.8",
   "datum": "29 nov 2026",
   "nieuw": [
