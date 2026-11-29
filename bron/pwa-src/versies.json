@@ -1,5 +1,13 @@
 [
  {
+  "versie": "4.8",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Iets is op: nu ook uit de lijst kiezen, zonder scannen (met zoeken)",
+   "Scannen probeert staand te blijven"
+  ]
+ },
+ {
   "versie": "4.7",
   "datum": "29 nov 2026",
   "nieuw": [

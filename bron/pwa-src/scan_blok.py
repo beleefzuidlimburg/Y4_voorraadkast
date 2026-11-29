@@ -43,6 +43,7 @@ async function barcodeFlow(){
     return;
   }
   if (!document.getElementById("sheet")){ stopScan(); return; }
+  try{ if (screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(() => {}); }catch{}
   video.srcObject = scanStroom;
   try{ await video.play(); }catch{}
   const Z = window.ZXing;

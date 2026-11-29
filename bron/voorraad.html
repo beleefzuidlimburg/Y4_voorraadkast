@@ -49,6 +49,10 @@ details.group[open] > summary h3::before{transform:rotate(90deg)}
 .tfoto{position:relative;display:block;width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:var(--surface-2)}
 .tfoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tletter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 1.6rem var(--f-display);color:var(--muted)}
+.oprij{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer}
+.oprij .optekst{display:flex;flex-direction:column;min-width:0}
+.oprij .opmin{font-weight:800;color:var(--nee);background:var(--nee-soft);border-radius:8px;padding:4px 10px}
+#opLijst{display:grid;gap:6px;margin-top:10px}
 .tal{position:absolute;top:4px;right:4px;display:flex}
 .tdatum{position:absolute;top:4px;left:4px;min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:.8rem;color:#fff;padding:0 5px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .tdatum.over{background:#C62828} .tdatum.bijna{background:#E07B00}
@@ -873,6 +877,7 @@ function viewToevoegen(){
   </div>
   <h3 class="tkop">Iets op</h3>
   <button class="keuze breed op" data-act="opscan"><span class="ic">${leeg}</span><strong>Iets is op</strong><span>Scan de lege verpakking. Is het op, dan komt het op de boodschappenlijst.</span></button>
+  <button class="keuze breed op" data-act="opkies"><span class="ic">${leeg}</span><strong>Iets is op, uit de lijst kiezen</strong><span>Zonder scannen, bijv. fruit of iets zonder barcode.</span></button>
   <details class="intypen"><summary>Lukt scannen niet? Barcode intypen</summary>
     <form class="row" id="eanForm"><input type="text" id="eanIn" inputmode="numeric" pattern="[0-9]*" placeholder="bijv. 8710400000000" aria-label="Barcode cijfers" style="flex:1 1 200px"><button class="btn primary" type="submit">Zoeken</button></form>
   </details>`;
@@ -971,6 +976,40 @@ async function samenvoegen(nieuwId, bestaandId){
   ex.lijstNotitie = notities.join(" + ");
   await store.saveItem(ex); await store.deleteItem(nw.id); await koppelZet(nw.naam, ex.id);
   toast(`Samengevoegd met ${ex.naam}. De app onthoudt dit voor volgende recepten.`);
+}
+
+// Eén van dit product is op: tel af en zet het zo nodig op de lijst
+async function ietsOp(ex, vanLijst){
+  {
+    const it = clone(ex); if ((it.aantal||0) > 0) verbruikErbij(it, 1); it.aantal = Math.max(0, (it.aantal||0) - 1);
+    const naarLijst = it.aantal <= (it.min || 0) && !it.opLijst;
+    if (naarLijst){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; }
+    await store.saveItem(it);
+    const sh = openSheet(sheetHead(it.naam) + `<div class="body"><p>${it.aantal ? `Er ${it.aantal === 1 ? "is" : "zijn"} er nog <b>${it.aantal}</b>.` : "<b>Op.</b>"} ${it.opLijst ? "Staat op de boodschappenlijst." : ""}</p>
+      <div class="row"><button class="btn primary" id="nog">${vanLijst ? "" : I.barcode}Nog iets is op</button><button class="btn ghost" id="ontdoe">Toch niet</button></div></div>`);
+    sh.querySelector(".head [data-close]").onclick = () => { S.scanOp = false; closeSheet(); };
+    $("#nog", sh).onclick = () => { closeSheet(); if (vanLijst) opKiesSheet(); else barcodeFlow(); };
+    $("#ontdoe", sh).onclick = async () => { const b = clone(S.items.get(it.id) || it); b.aantal = (b.aantal||0) + 1; if (naarLijst) b.opLijst = false; await store.saveItem(b); S.scanOp = false; closeSheet(); toast("Teruggezet"); };
+    return;
+  }
+
+}
+function opKiesSheet(){
+  const sh = openSheet(sheetHead("Iets is op") + `<div class="body">
+    <input type="search" id="opZoek" placeholder="Zoek, bijv. melk of bananen" autocomplete="off" aria-label="Zoek een product">
+    <div id="opLijst"></div></div>`);
+  const teken = () => {
+    const q = norm($("#opZoek", sh).value);
+    const lijst = [...S.items.values()].filter(i => (i.aantal || 0) > 0 && i.naam && (!q || norm(i.naam + " " + (i.merk || "")).includes(q))).sort((a, b) => a.naam.localeCompare(b.naam, "nl")).slice(0, 80);
+    $("#opLijst", sh).innerHTML = lijst.length ? lijst.map(i => `<button class="oprij" data-opid="${esc(i.id)}">${fotoHtml(i, true) || "<span></span>"}<span class="optekst"><b>${esc(i.naam)}</b><span class="small">${esc([i.merk, i.plek, "nog " + i.aantal].filter(Boolean).join(" · "))}</span></span><span class="opmin">−1</span></button>`).join("") : `<p class="small">Niets gevonden.</p>`;
+  };
+  teken();
+  $("#opZoek", sh).addEventListener("input", teken);
+  sh.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-close")) return closeSheet();
+    if (b.dataset.opid){ const it = S.items.get(b.dataset.opid); if (it){ closeSheet(); await ietsOp(it, true); } }
+  });
 }
 
 // ---------- geld en verbruik ----------
@@ -2315,17 +2354,8 @@ async function handleEan(code){
   if (!code) return;
   const ex = findByEan(code);
   if (S.scanOp){
-    if (!ex){ toast("Dit product kent de app nog niet. Scan het eerst bij Barcode scannen."); S.scanOp = false; return; }
-    const it = clone(ex); if ((it.aantal||0) > 0) verbruikErbij(it, 1); it.aantal = Math.max(0, (it.aantal||0) - 1);
-    const naarLijst = it.aantal <= (it.min || 0) && !it.opLijst;
-    if (naarLijst){ it.opLijst = true; it.inMandje = false; it.lijstAantal = 1; }
-    await store.saveItem(it);
-    const sh = openSheet(sheetHead(it.naam) + `<div class="body"><p>${it.aantal ? `Er ${it.aantal === 1 ? "is" : "zijn"} er nog <b>${it.aantal}</b>.` : "<b>Op.</b>"} ${it.opLijst ? "Staat op de boodschappenlijst." : ""}</p>
-      <div class="row"><button class="btn primary" id="nog">${I.barcode}Nog iets is op</button><button class="btn ghost" id="ontdoe">Toch niet</button></div></div>`);
-    sh.querySelector(".head [data-close]").onclick = () => { S.scanOp = false; closeSheet(); };
-    $("#nog", sh).onclick = () => { closeSheet(); barcodeFlow(); };
-    $("#ontdoe", sh).onclick = async () => { const b = clone(S.items.get(it.id) || it); b.aantal = (b.aantal||0) + 1; if (naarLijst) b.opLijst = false; await store.saveItem(b); S.scanOp = false; closeSheet(); toast("Teruggezet"); };
-    return;
+    if (!ex){ toast("Dit product kent de app nog niet. Kies het bij 'Iets is op, uit de lijst kiezen'."); S.scanOp = false; return; }
+    return ietsOp(ex, false);
   }
   if (ex){
     const it = clone(ex); it.aantal = (it.aantal||0) + 1; it.opLijst = false; it.inMandje = false; gekochtErbij(it, 1);
@@ -2562,6 +2592,7 @@ document.addEventListener("click", async ev => {
   if (d.wdel){ const lijst = winkels().filter(x => x !== d.wdel); if (!lijst.length){ toast("Er moet minstens één winkel blijven."); return; } S.settings.winkels = lijst; store.saveSettings(); return; }
   if (d.act === "barcode"){ S.scanOp = false; return barcodeFlow(); }
   if (d.act === "opscan"){ S.scanOp = true; return barcodeFlow(); }
+  if (d.act === "opkies"){ return opKiesSheet(); }
   if (d.act === "bon") return bonFlow();
   if (d.act === "los") return losSheet();
   if (d.act === "mandje"){
