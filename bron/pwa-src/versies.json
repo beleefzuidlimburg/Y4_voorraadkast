@@ -1,5 +1,14 @@
 [
  {
+  "versie": "4.0",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Ingrediënten koppelen kan nu ook in het recept zelf, met producten die erop lijken bovenaan",
+   "Tikfouten zoals magarine/margarine worden herkend",
+   "Een gekoppeld ingrediënt komt nooit als extra product op de lijst, het blijft hetzelfde product"
+  ]
+ },
+ {
   "versie": "3.9",
   "datum": "29 nov 2026",
   "nieuw": [
