@@ -1,5 +1,14 @@
 [
  {
+  "versie": "3.9",
+  "datum": "29 nov 2026",
+  "nieuw": [
+   "Zelfgemaakte maaltijden en restjes in de voorraad (bijv. lasagne in de vriezer)",
+   "Menu: kies 'Al gemaakt' en zet een ingevroren maaltijd op een dag. De dag ervoor krijg je een seintje om te ontdooien",
+   "Na het eten: 'Restje bewaren' zet wat over is in de voorraad"
+  ]
+ },
+ {
   "versie": "3.8",
   "datum": "29 nov 2026",
   "nieuw": [
