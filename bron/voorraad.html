@@ -630,6 +630,9 @@ const store = {
     item.bijgewerkt = Date.now();
     // Weer gekocht, gescand of op de lijst gezet? Dan komt het vanzelf terug uit 'niet meer kopen'
     if (item.archief && (item.opLijst || (item.aantal || 0) > 0)) delete item.archief;
+    // Raakt iets op (van meer dan 0 naar 0), op welke manier ook: dan komt het altijd op de boodschappenlijst
+    const vorig = S.items.get(item.id);
+    if (vorig && (vorig.aantal || 0) > 0 && !((item.aantal || 0) > 0) && !item.opLijst && !item.archief){ item.opLijst = true; item.inMandje = false; item.lijstAantal = item.lijstAantal || 1; }
     S.items.set(item.id, item);
     render();
     if (S.mode === "gedeeld"){
